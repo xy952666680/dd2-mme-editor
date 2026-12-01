@@ -1090,11 +1090,9 @@ function jsonPathOf(s) {
 function renderCurrentJson(host) {
   if (!S.cur) return;
   const d = diffStyle(S.cur);
-  const box = el('details', 'jsonbox');
-  const sum = el('summary', 'dim');
+  const box = el('div', 'jsonbox');
   const n = d ? Object.keys(d).length : 0;
-  sum.textContent = T('json.summary', { n });
-  box.appendChild(sum);
+  box.appendChild(el('div', 'dim jsonhead', T('json.summary', { n })));
   const pre = el('pre', 'jsonpre', d ? JSON.stringify(d, null, 2) : '{}');
   box.appendChild(pre);
 

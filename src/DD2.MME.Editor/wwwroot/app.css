@@ -189,8 +189,8 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .jsonbox { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .jsonbox > summary { padding: 6px 10px; cursor: pointer; list-style: none; }
 .jsonbox > summary::-webkit-details-marker { display: none; }
-.jsonpre { margin: 0; padding: 8px 10px; max-height: 200px; overflow: auto; font-family: var(--mono);
-           font-size: 11.5px; line-height: 1.45; color: #cfd6e2; border-top: 1px solid var(--line); }
+.jsonpre { margin: 4px 0 0; padding: 6px 8px; font-size: 11px; line-height: 1.45;
+           border: 1px solid var(--line); border-radius: 5px; white-space: pre-wrap; word-break: break-all; }
 
 /* 底部状态条 + JSON 操作按钮 */
 .foot { display: flex; gap: 10px; align-items: center; padding: 5px 10px 7px; border-top: 1px solid var(--line); }
@@ -229,7 +229,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .gtrow .cell.btns button { padding: 0 6px; font-size: 10.5px; line-height: 18px; }
 .gtrow .midx { width: 150px; font-size: 11px; text-align: left; }
 .gtrow .hex { font-size: 10px; color: var(--muted); }
-.glist { max-height: 230px; overflow: auto; }
+.glist { max-height: none; overflow: visible; }
 .gitem:hover { background: var(--card); }
 .gitem .gno { color: var(--muted); margin-right: 6px; font-size: 11px; }
 .gitem input[type=checkbox] { accent-color: var(--accent); }
@@ -248,3 +248,5 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 
 #editor, #editor * { text-align: left; }
 #editor .gitem .c0 { display: none; }
+
+.jsonhead { font-size: 11px; margin-top: 8px; }
