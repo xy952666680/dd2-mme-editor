@@ -157,7 +157,9 @@
     "facewear": "フェイスウェア",
     "underwear": "下着",
     "scopeTip": "メッシュの取得範囲（カテゴリを跨いで選択可）",
-    "genderTip": "ファイル名の _f / _m で絞り込み"
+    "genderTip": "ファイル名の _f / _m で絞り込み",
+    "tops": "上半身",
+    "pants": "下半身"
   },
   "dep": {
     "dep.line": "付随ファイル: ",

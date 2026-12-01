@@ -157,7 +157,9 @@
     "facewear": "面饰",
     "underwear": "内衣",
     "scopeTip": "网格来源范围：可以跨类别挑（例如把内衣网格塞进上衣槽位）",
-    "genderTip": "按文件名 _f/_m 过滤"
+    "genderTip": "按文件名 _f/_m 过滤",
+    "tops": "上衣",
+    "pants": "下装"
   },
   "dep": {
     "dep.line": "依赖文件：",

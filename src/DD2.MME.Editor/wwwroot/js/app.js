@@ -219,16 +219,23 @@ function selectStyle(s) {
 }
 
 /* ---------------- 中栏 ---------------- */
+// 不再有“本类”，默认就是当前样式所属分类（上衣样式默认选中上衣）
+const CAT_PFX = { Tops: 'tops', Pants: 'pants', Helm: 'helm', Mantle: 'mantle', Facewear: 'facewear', Underwear: 'underwear' };
+
 const SCOPES = [
-  ['SELF', 'filter.self'], ['ALL', 'filter.all'],
+  ['ALL', 'filter.all'],
+  ['tops', 'filter.tops'], ['pants', 'filter.pants'],
   ['tops:am', 'filter.topsAm'], ['tops:bd', 'filter.topsBd'], ['tops:bt', 'filter.topsBt'], ['tops:wb', 'filter.topsWb'],
   ['pants:lg', 'filter.pantsLg'], ['pants:wl', 'filter.pantsWl'],
   ['helm', 'filter.helm'], ['mantle', 'filter.mantle'], ['facewear', 'filter.facewear'], ['underwear', 'filter.underwear'],
 ];
 
 function filterOf(part) {
-  if (!S.meshFilter[part]) S.meshFilter[part] = { scope: 'SELF', gen: 'ALL' };
-  return S.meshFilter[part];
+  const cat = CAT_PFX[S.cur?.c] || 'ALL';
+  let f = S.meshFilter[part];
+  if (!f) f = S.meshFilter[part] = { scope: cat, gen: 'ALL' };
+  if (f.scope === 'SELF') f.scope = cat;      // 老数据里存过“本类”，迁移成具体分类
+  return f;
 }
 function saveFilters() {
   localStorage.setItem('mmMeshFilter', JSON.stringify(S.meshFilter));
@@ -855,8 +862,8 @@ function pickGid(ev) {
 /* ---------------- 候选列表 ---------------- */
 function meshCandidates(part) {
   const flt = filterOf(part);
-  const catPfx = { Tops: 'tops', Pants: 'pants', Helm: 'helm', Mantle: 'mantle', Facewear: 'facewear', Underwear: 'underwear' }[S.cur?.c] || 'tops';
-  const scope = flt.scope || 'SELF';
+  const catPfx = CAT_PFX[S.cur?.c] || 'tops';
+  const scope = flt.scope || catPfx;
 
   let catPfxFilter = null, partFilter = null;
   if (scope === 'SELF') catPfxFilter = catPfx;
