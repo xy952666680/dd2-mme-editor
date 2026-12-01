@@ -186,11 +186,12 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .switch.on { border-color: var(--accent); color: var(--accent); }
 
 /* 差异 JSON 预览 */
-.jsonwrap { flex: none; margin-top: 8px; }
-.jsonbox { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.jsonwrap { flex: none; margin: 0; padding: 14px 0 12px; border-top: 1px solid var(--line); }
+.jsonbox { border: 0; border-radius: 0; background: transparent; }
 .jsonbox > summary { padding: 6px 10px; cursor: pointer; list-style: none; }
 .jsonbox > summary::-webkit-details-marker { display: none; }
-.jsonpre { margin: 4px 0 0; padding: 6px 8px; font-size: 11px; line-height: 1.45;
+.jsonpre { margin: 0; padding: 6px 8px; font-size: 11px; line-height: 1.45;
+           border: 1px solid var(--line); border-radius: 6px; background: var(--panel);
            border: 1px solid var(--line); border-radius: 5px; white-space: pre-wrap; word-break: break-all; }
 
 /* 底部状态条 + JSON 操作按钮 */
@@ -248,10 +249,10 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 #editor, #editor * { text-align: left; }
 #editor .gitem .c0 { display: none; }
 
-.jsonhead { font-size: 11px; margin-top: 8px; }
+.jsonhead { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); margin: 0 0 6px; }
 
 .jsonwrap { padding: 0 0 12px; }
-.jsonhead { margin-top: 0; }
+.jsonhead button { padding: 0 8px; font-size: 11px; line-height: 18px; }
 
 /* G 行：色块 + 位值 */
 .gitem .sw { width: 8px; height: 8px; border-radius: 2px; flex: none; opacity: .9; }

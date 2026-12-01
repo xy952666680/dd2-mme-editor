@@ -186,7 +186,8 @@
     "copied": "コピー済み",
     "saveOne": "この件を書き出す",
     "openMods": "Mods フォルダを開く",
-    "openModsShort": "フォルダを開く"
+    "openModsShort": "フォルダを開く",
+    "copyTip": "差分 JSON をコピー"
   },
   "pack": {
     "summary": "差分 JSON（{n} 項目）",

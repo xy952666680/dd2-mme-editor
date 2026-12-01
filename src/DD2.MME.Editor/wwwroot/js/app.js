@@ -1110,8 +1110,21 @@ function renderCurrentJson(host) {
   const d = diffStyle(S.cur);
   const box = el('div', 'jsonbox');
   const n = d ? Object.keys(d).length : 0;
-  box.appendChild(el('div', 'dim jsonhead', T('json.summary', { n })));
+  const head = el('div', 'jsonhead');
+  head.appendChild(el('span', null, T('json.summary', { n })));
   const pre = el('pre', 'jsonpre', d ? JSON.stringify(d, null, 2) : '{}');
+  const cp = el('button', null, T('json.copy'));
+  cp.title = T('json.copyTip');
+  cp.disabled = !d;
+  cp.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(pre.textContent);
+      cp.textContent = T('json.copied');
+      setTimeout(() => cp.textContent = T('json.copy'), 1200);
+    } catch { }
+  };
+  head.appendChild(cp);
+  box.appendChild(head);
   box.appendChild(pre);
 
   host.appendChild(box);

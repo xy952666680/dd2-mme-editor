@@ -186,7 +186,8 @@
     "copied": "Copied",
     "saveOne": "Export this",
     "openMods": "Open Mods folder",
-    "openModsShort": "Open folder"
+    "openModsShort": "Open folder",
+    "copyTip": "Copy the diff JSON"
   },
   "pack": {
     "summary": "Diff JSON ({n} fields)",
