@@ -415,7 +415,6 @@ function renderPart(box, k) {
 
   const bar = el('div', 'warnrow');
   if (Number(v[7] || 0) === 1 && info && info.clsp == null) bar.appendChild(el('span', 'warn', T('dep.clothWarn')));
-  bar.appendChild(el('span', 'grow'));
   const alignBtn = el('button', null, T('dep.align'));
   alignBtn.title = T('dep.alignTip');
   alignBtn.onclick = () => {
