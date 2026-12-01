@@ -7,6 +7,7 @@ public sealed class AppHost
     public GameFiles Files { get; } = new();
     public string LoadState { get; private set; } = "未载入";
     public StylesBuilder.DataPayload? Styles { get; private set; }
+    public MaterialIndex Materials { get; } = new();
     public string? Url { get; set; }
 
     public AppHost()
@@ -45,6 +46,7 @@ public sealed class AppHost
             {
                 LoadState = "正在读取样式数据";
                 Styles = StylesBuilder.Build(Files, dir, AppPaths.Log);
+                Materials.Build(Files, log: AppPaths.Log);
                 LoadState = Styles.error == null
                     ? $"就绪：{n} 个文件 / {Styles.styles.Count} 个样式"
                     : "样式数据缺失：" + Styles.error;

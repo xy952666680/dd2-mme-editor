@@ -85,6 +85,27 @@ public sealed class ApiServer
         app.MapGet("/api/meshes", () => Json(_host.Files.MeshNames.ToArray()));
         app.MapGet("/api/mdfs", () => Json(_host.Files.MdfNames.ToArray()));
 
+        // 网格 -> 它能用的材质名 -> 哪些 mdf2 覆盖这些材质名
+        app.MapGet("/api/materials", (string mesh) =>
+        {
+            if (string.IsNullOrWhiteSpace(mesh)) return Err("name_required");
+            var bytes = _host.Files.Read(mesh, "mesh");
+            if (bytes == null) return Err("mesh_not_found", mesh);
+            try
+            {
+                var mats = MeshReader.MaterialsOf(bytes, _host.Files.PathOf(mesh, "mesh")!);
+                var rank = _host.Materials.Ready
+                    ? _host.Materials.Rank(mats).Select(x => new { mdf2 = x.mdf2, hit = x.hit, total = x.total }).ToArray()
+                    : [];
+                return Json(new { mesh, materials = mats, candidates = rank, indexReady = _host.Materials.Ready });
+            }
+            catch (Exception e)
+            {
+                AppPaths.Log($"读网格材质 {mesh} 失败: {e}");
+                return Err("mesh_parse_failed", mesh, e.Message);
+            }
+        });
+
         app.MapGet("/api/mesh", async (string name, int? lod) =>
         {
             if (string.IsNullOrWhiteSpace(name)) return Err("name_required");

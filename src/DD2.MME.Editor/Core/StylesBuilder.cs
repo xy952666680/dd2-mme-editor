@@ -121,10 +121,11 @@ public sealed class StylesBuilder
                     foreach (var pre in Parts[cat])
                     {
                         var v = new string[12];
-                        v[0] = GetInt(row, pre + "MeshID").ToString();
-                        v[1] = GetInt(row, pre + "SkinID").ToString();
-                        v[2] = GetInt(row, pre + "SubMeshID").ToString();
-                        v[3] = GetInt(row, pre + "SubSkinID").ToString();
+                        // ID 是 32 位哈希，游戏里以有符号 int 返回（-1175693507 == 3119273789），统一转无符号
+                        v[0] = (GetLong(row, pre + "MeshID") & 0xFFFFFFFF).ToString();
+                        v[1] = (GetLong(row, pre + "SkinID") & 0xFFFFFFFF).ToString();
+                        v[2] = (GetLong(row, pre + "SubMeshID") & 0xFFFFFFFF).ToString();
+                        v[3] = (GetLong(row, pre + "SubSkinID") & 0xFFFFFFFF).ToString();
                         v[4] = GetLong(row, pre + "PartsEnable").ToString();
                         v[5] = GetLong(row, pre + "SubPartsEnable").ToString();
                         v[6] = GetBool(row, pre + "UseChain") ? "1" : "0";
@@ -189,7 +190,10 @@ public sealed class StylesBuilder
                             JsonValueKind.True => "1",
                             JsonValueKind.False => "0",
                             // 数字可能是 double（如 1.0）或超 int 范围，一律当 long 处理
-                            JsonValueKind.Number => NumStr(e),
+                            // 前 4 位是 32 位 ID，取无符号
+                            JsonValueKind.Number => i < 4
+                                ? (GetLong(row, "_" + Slots[i]) & 0xFFFFFFFF).ToString()
+                                : NumStr(e),
                             _ => "U",
                         };
                     }

@@ -22,6 +22,7 @@ const S = {
   mesh: null,
   groups: new Map(),        // gid -> [THREE.Mesh]
   hoverGid: null,
+  matCand: new Map(),   // meshName -> [{mdf2,hit,total}]
   palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
             0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
 };
@@ -215,7 +216,7 @@ function renderPart(box, k) {
     sel.style.flex = '1';
     sel.appendChild(new Option(T('field.none'), ''));
     for (const n of (isMesh ? meshCandidates(k) : mdfCandidates(idx))) sel.appendChild(new Option(n, n));
-    const curName = S.id2name.get(Number(v[idx])) || '';
+    const curName = S.id2name.get(Number(v[idx]) >>> 0) || '';
     if (curName) {
       if (![...sel.options].some(o => o.value === curName)) sel.appendChild(new Option(curName + ' (当前值)', curName));
       sel.value = curName;
@@ -236,6 +237,25 @@ function renderPart(box, k) {
     f.appendChild(fd);
   }
   box.appendChild(f);
+
+  // 材质反查结论：网格的材质名被哪些 mdf2 覆盖
+  {
+    const meshName = S.id2name.get(Number(v[0]) >>> 0);
+    const cand = meshName ? S.matCand.get(meshName) : null;
+    if (cand) {
+      const tip = el('div', 'note');
+      if (!cand.length) tip.textContent = T('mat.noCandidate');
+      else {
+        const full = cand.filter(c => c.hit === c.total).length;
+        const skin = S.id2name.get(Number(v[1]) >>> 0) || '';
+        const inList = cand.some(c => c.mdf2 === skin);
+        tip.textContent = T('mat.summary', { total: cand[0].total, n: cand.length, full })
+          + (skin ? ' · ' + T(inList ? 'mat.skinOk' : 'mat.skinMiss', { skin }) : '');
+        if (skin && !inList) tip.style.color = 'var(--warn)';
+      }
+      box.appendChild(tip);
+    }
+  }
 
   // 部件位动作
   const ar = el('div', 'row');
@@ -488,7 +508,7 @@ async function loadMesh() {
   const v = S.cur?.p?.[S.part];
   if (!v || S.part === 'other') { clearScene(); $('#vstats').textContent = ''; return; }
   const meshIdx = S.maskMode === 'main' ? 0 : 2;
-  const name = S.id2name.get(Number(v[meshIdx]));
+  const name = S.id2name.get(Number(v[meshIdx]) >>> 0);
   if (!name) { clearScene(); $('#vmsg').textContent = T('viewer.none'); $('#vstats').textContent = ''; if ($('#plist')) renderRows($('#plist')); return; }
   $('#vmsg').textContent = T('viewer.loading');
   const data = await fetch('/api/mesh?name=' + encodeURIComponent(name)).then(r => r.json()).catch(e => ({ error: 'generic', detail: e.message }));
@@ -499,12 +519,24 @@ async function loadMesh() {
   }
   S.mesh = data;
   buildGeometry(data);
+  ensureMatCandidates(name);
   $('#vmsg').textContent = '';
   const verts = data.groups.reduce((a, g) => a + g.v.length / 3, 0);
   const tris = data.groups.reduce((a, g) => a + g.i.length / 3, 0);
   $('#vstats').textContent = T('viewer.stats', { g: new Set(data.groups.map(g => g.gid)).size, v: verts, t: tris });
   if ($('#plist')) renderRows($('#plist'));
   else renderEditor();
+}
+
+async function ensureMatCandidates(meshName) {
+  if (S.matCand.has(meshName)) return;
+  try {
+    const r = await fetch('/api/materials?mesh=' + encodeURIComponent(meshName)).then(x => x.json());
+    if (r && !r.error) {
+      S.matCand.set(meshName, r.candidates || []);
+      if (S.cur) renderEditor();     // 候选到位后刷新下拉
+    }
+  } catch { /* 忽略 */ }
 }
 
 function buildGeometry(data) {
@@ -611,8 +643,15 @@ function meshCandidates(part) {
 function mdfCandidates(idx) {
   const v = S.cur?.p?.[S.part];
   const meshIdx = (idx === 3) ? 2 : 0;
-  const mesh = S.id2name.get(Number(v?.[meshIdx] || 0));
-  const base = mesh ? mesh.replace(/_(am|bd|bt|wb|lg|wl)_([fm])$/, '') : '';
+  const mesh = S.id2name.get(Number(v?.[meshIdx] || 0) >>> 0);
+  if (!mesh) return [];
+
+  // 1) 真实反查：网格的材质名被哪些 mdf2 覆盖
+  const cand = S.matCand.get(mesh);
+  if (cand && cand.length) return cand.map(c => c.mdf2);
+
+  // 2) 索引还没回来时，退化成同名/同前缀
+  const base = mesh.replace(/_(am|bd|bt|wb|lg|wl)_([fm])$/, '');
   const out = [];
   for (const [name] of S.name2id) {
     if (!/^([a-z]+)_\d+/.test(name)) continue;

@@ -9,6 +9,15 @@ public sealed record MeshJson(string name, MeshGroupJson[] groups, string[] mate
 /// <summary>网格 -> 给 three.js 的扁平数据（按 viscon 组切）。</summary>
 public static class MeshReader
 {
+    /// <summary>只读材质名列表（不建几何），给材质反查用。</summary>
+    public static string[] MaterialsOf(byte[] bytes, string entryPath)
+    {
+        using var fh = new FileHandler(new MemoryStream(bytes), entryPath);
+        var mf = new MeshFile(fh);
+        mf.Read();
+        return mf.MaterialNames.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
     public static MeshJson Export(string name, byte[] bytes, string entryPath, int lodIndex = 0)
     {
         using var fh = new FileHandler(new MemoryStream(bytes), entryPath);
