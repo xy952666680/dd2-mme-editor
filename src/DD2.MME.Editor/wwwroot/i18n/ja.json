@@ -138,7 +138,7 @@
     "skinOk": "現在の Skin は {skin} ✓",
     "skinMiss": "現在の Skin は {skin}（候補外）",
     "noCandidate": "このメッシュのマテリアル名を含む mdf2 がありません",
-    "onlyFull": "完全一致のみ",
+    "onlyFull": "全一致",
     "onlyFullTip": "このメッシュのマテリアル名をすべて含む mdf2 だけを表示"
   },
   "filter": {

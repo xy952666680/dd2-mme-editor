@@ -214,8 +214,8 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 
 /* 部位件表：部位件 | 主件 | 子件 */
 .gtable { margin: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
-.gtrow { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; }
-.gtrow .c0 { width: 58px; flex: none; }
+.gtrow { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; min-height: 24px; }
+.gtrow .c0 { width: 52px; flex: none; color: var(--dim); font-size: 11.5px; }
 .gtrow .cell { display: flex; gap: 6px; align-items: center; justify-content: flex-start; }
 .gtrow input[type=text] { text-align: left; }
 .gtrow .cell.wide { flex: 1; }
@@ -257,3 +257,18 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .gitem .sw { width: 8px; height: 8px; border-radius: 2px; flex: none; opacity: .9; }
 .gitem .v { margin-left: auto; color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
 .gitem .nm { flex: 0 1 auto; }
+
+/* ---------- 字段行：标签在左、控件在右，整行垂直居中、行距统一 ---------- */
+.efields { display: flex; flex-direction: column; gap: 6px; }
+.field { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.field > label {
+  flex: 0 0 52px; margin: 0; color: var(--dim); font-size: 11.5px;
+  line-height: 26px; white-space: nowrap;
+}
+.field > .row {
+  flex: 1 1 auto; display: flex; align-items: center; gap: 6px;
+  margin: 0; min-width: 0; flex-wrap: nowrap;
+}
+.field > .row select { min-width: 0; height: 26px; line-height: 24px; }
+.field > .row .filt { flex: none; width: 74px; }
+.field > .row .mini { flex: none; height: 26px; }

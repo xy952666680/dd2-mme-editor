@@ -138,7 +138,7 @@
     "skinOk": "current Skin points to {skin} ✓",
     "skinMiss": "current Skin points to {skin}, not in candidates",
     "noCandidate": "no mdf2 contains this mesh's material names",
-    "onlyFull": "Full match only",
+    "onlyFull": "Full only",
     "onlyFullTip": "Show only mdf2 files that contain every material name this mesh needs"
   },
   "filter": {
