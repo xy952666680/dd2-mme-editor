@@ -394,7 +394,6 @@ function renderPart(box, k) {
     cell.appendChild(cb);
     cell.appendChild(el('span', 'gno', 'G' + gid));
     cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
-    row.appendChild(el('span', 'c0', ''));
     row.appendChild(cell);
     row.onmouseenter = () => highlightGid(gid, true);
     row.onmouseleave = () => highlightGid(gid, false);
