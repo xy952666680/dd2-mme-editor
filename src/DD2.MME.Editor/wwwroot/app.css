@@ -258,17 +258,17 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .gitem .v { margin-left: auto; color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
 .gitem .nm { flex: 0 1 auto; }
 
-/* ---------- 字段行：标签在左、控件在右，整行垂直居中、行距统一 ---------- */
-.efields { display: flex; flex-direction: column; gap: 6px; }
-.field { display: flex; align-items: center; gap: 8px; min-height: 26px; }
-.field > label {
-  flex: 0 0 52px; margin: 0; color: var(--dim); font-size: 11.5px;
-  line-height: 26px; white-space: nowrap;
-}
+/* ---------- 字段：标签在上、控件在下（保持原布局），只统一行距与行内垂直居中 ---------- */
+.efields { display: flex; flex-direction: column; gap: 0; }
+.field { display: block; margin: 0; padding: 8px 0 0; }
+.field:first-child { padding-top: 0; }
+.field > label { display: block; color: var(--dim); font-size: 11px; line-height: 14px; margin: 0 0 4px; }
 .field > .row {
-  flex: 1 1 auto; display: flex; align-items: center; gap: 6px;
-  margin: 0; min-width: 0; flex-wrap: nowrap;
+  display: flex; align-items: center; gap: 6px; margin: 0; padding: 0;
+  min-width: 0; flex-wrap: nowrap;
 }
 .field > .row select { min-width: 0; height: 26px; line-height: 24px; }
 .field > .row .filt { flex: none; width: 74px; }
-.field > .row .mini { flex: none; height: 26px; }
+.field > .row .mini { flex: none; display: flex; align-items: center; height: 26px; line-height: 1; }
+.field > .row > input[type=checkbox] { margin: 0; }
+.field > .row { height: 26px; }
