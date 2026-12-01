@@ -18,11 +18,12 @@ public sealed partial class GameFiles
     public string? GameDir { get; private set; }
     public string? Error { get; private set; }
     public string[] PakPaths { get; private set; } = [];
-    public int FileCount => _byName.Count;
-    public IEnumerable<string> MeshNames => _byName.Values.Where(v => v.Kind == "mesh").Select(v => v.Name).Order();
-    public IEnumerable<string> MdfNames => _byName.Values.Where(v => v.Kind == "mdf2").Select(v => v.Name).Order();
+    public int FileCount => _byKey.Count;
+    public IEnumerable<string> MeshNames => _byKey.Values.Where(v => v.Kind == "mesh").Select(v => v.Name).Order();
+    public IEnumerable<string> MdfNames => _byKey.Values.Where(v => v.Kind == "mdf2").Select(v => v.Name).Order();
 
-    private readonly Dictionary<string, FileRef> _byName = new(StringComparer.OrdinalIgnoreCase);
+    // 同名不同类（tops_012_bd_f.mesh / .mdf2）必须共存，所以 key 用 (name, kind)
+    private readonly Dictionary<(string name, string kind), FileRef> _byKey = new();
     private readonly List<PakFile> _paks = [];
     private readonly object _lock = new();
 
@@ -30,8 +31,8 @@ public sealed partial class GameFiles
     public byte[]? Read(string name, string kind)
     {
         FileRef? fr;
-        lock (_lock) _byName.TryGetValue(name, out fr);
-        if (fr == null || fr.Kind != kind) return null;
+        lock (_lock) _byKey.TryGetValue((name.ToLowerInvariant(), kind), out fr);
+        if (fr == null) return null;
 
         lock (_lock)
         {
@@ -45,13 +46,23 @@ public sealed partial class GameFiles
     public string? PathOf(string name, string kind)
     {
         lock (_lock)
-            return _byName.TryGetValue(name, out var fr) && fr.Kind == kind ? fr.Path : null;
+            return _byKey.TryGetValue((name.ToLowerInvariant(), kind), out var fr) ? fr.Path : null;
+    }
+
+    public bool Has(string name, string kind)
+    {
+        lock (_lock) return _byKey.ContainsKey((name.ToLowerInvariant(), kind));
     }
 
     public (string name, string kind)? Resolve(string name)
     {
         lock (_lock)
-            return _byName.TryGetValue(name, out var fr) ? (fr.Name, fr.Kind) : null;
+        {
+            var k = name.ToLowerInvariant();
+            if (_byKey.TryGetValue((k, "mesh"), out var m)) return (m.Name, m.Kind);
+            if (_byKey.TryGetValue((k, "mdf2"), out var d)) return (d.Name, d.Kind);
+            return null;
+        }
     }
 
     public void CloseAll()
@@ -60,7 +71,7 @@ public sealed partial class GameFiles
         {
             foreach (var p in _paks) { try { p.Close(); } catch { } }
             _paks.Clear();
-            _byName.Clear();
+            _byKey.Clear();
         }
     }
 
@@ -119,7 +130,7 @@ public sealed partial class GameFiles
                     if (!m.Success) continue;
                     var name = m.Groups[1].Value.ToLowerInvariant();
                     var kind = m.Groups[2].Value.ToLowerInvariant();
-                    _byName[name] = new FileRef(name, entry.path, kind, pak, entry);
+                    _byKey[(name, kind)] = new FileRef(name, entry.path, kind, pak, entry);
                     added++;
                 }
             }

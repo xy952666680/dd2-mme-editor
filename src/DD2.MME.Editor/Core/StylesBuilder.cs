@@ -75,8 +75,8 @@ public sealed class StylesBuilder
         var res = new List<object[]>();
         foreach (var name in files.MeshNames.Concat(files.MdfNames).Distinct().Order())
         {
-            var isMesh = files.Resolve(name)?.kind == "mesh" ? 1 : 0;
-            var isMdf = files.Resolve(name)?.kind == "mdf2" ? 1 : 0;
+            var isMesh = files.Has(name, "mesh") ? 1 : 0;
+            var isMdf = files.Has(name, "mdf2") ? 1 : 0;
             res.Add([name, HashName(name), isMesh, isMdf]);
         }
 

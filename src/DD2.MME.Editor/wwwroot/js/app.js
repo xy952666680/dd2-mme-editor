@@ -202,40 +202,39 @@ function renderEditor() {
 function renderPart(box, k) {
   const s = S.cur;
   const v = s.p[k];
+
+  // 四行：网格 / 材质 / 子网格 / 子材质（对应 _XxxMeshID/_XxxSkinID/_XxxSubMeshID/_XxxSubSkinID）
   const f = el('div', 'efields');
-
-  // 网格
-  const mf = el('div', 'field');
-  mf.appendChild(el('label', null, T('field.mesh')));
-  const row1 = el('div', 'row');
-  const msel = el('select');
-  msel.style.flex = '1';
-  msel.appendChild(new Option(T('field.none'), ''));
-  for (const n of meshCandidates(k)) msel.appendChild(new Option(n, n));
-  const curMesh = S.id2name.get(Number(v[0])) || '';
-  if (curMesh) msel.value = curMesh;
-  msel.onchange = () => {
-    v[0] = msel.value ? String(S.name2id.get(msel.value) || 0) : '0';
-    loadMesh();
-  };
-  row1.appendChild(msel);
-  mf.appendChild(row1);
-  f.appendChild(mf);
-
-  // 材质
-  const tf = el('div', 'field');
-  tf.appendChild(el('label', null, T('field.material')));
-  const row2 = el('div', 'row');
-  const tsel = el('select');
-  tsel.style.flex = '1';
-  tsel.appendChild(new Option(T('field.none'), ''));
-  for (const n of mdfCandidates(k)) tsel.appendChild(new Option(n, n));
-  const curMat = S.id2name.get(Number(v[1])) || '';
-  if (curMat) tsel.value = curMat;
-  tsel.onchange = () => { v[1] = tsel.value ? String(S.name2id.get(tsel.value) || 0) : '0'; };
-  row2.appendChild(tsel);
-  tf.appendChild(row2);
-  f.appendChild(tf);
+  const FIELDS = [[T('field.mesh'), 0, true], [T('field.material'), 1, false],
+                  [T('field.subMesh'), 2, true], [T('field.subMaterial'), 3, false]];
+  for (const [label, idx, isMesh] of FIELDS) {
+    const fd = el('div', 'field');
+    fd.appendChild(el('label', null, label));
+    const row = el('div', 'row');
+    const sel = el('select');
+    sel.style.flex = '1';
+    sel.appendChild(new Option(T('field.none'), ''));
+    for (const n of (isMesh ? meshCandidates(k) : mdfCandidates(idx))) sel.appendChild(new Option(n, n));
+    const curName = S.id2name.get(Number(v[idx])) || '';
+    if (curName) {
+      if (![...sel.options].some(o => o.value === curName)) sel.appendChild(new Option(curName + ' (当前值)', curName));
+      sel.value = curName;
+    }
+    sel.onchange = () => {
+      v[idx] = sel.value ? String(S.name2id.get(sel.value) || 0) : '0';
+      // 换网格时顺手给出同名材质建议
+      if (isMesh && sel.value) {
+        const guess = S.name2id.get(sel.value.replace(/_(am|bd|bt|wb|lg|wl)_([fm])$/, (m0, p, g) => '_' + p + '_' + g)) && sel.value;
+        if (guess) v[idx + 1] = String(S.name2id.get(guess) || v[idx + 1]);
+      }
+      const previewIdx = S.maskMode === 'main' ? 0 : 2;
+      renderEditor();
+      if (idx === previewIdx) loadMesh();
+    };
+    row.appendChild(sel);
+    fd.appendChild(row);
+    f.appendChild(fd);
+  }
   box.appendChild(f);
 
   // 部件位动作
@@ -253,13 +252,13 @@ function renderPart(box, k) {
   }
   box.appendChild(ar);
 
-  // 掩码
+  // 掩码（主件/子件同时决定预览的是哪个网格）
   const mr = el('div', 'row');
   mr.appendChild(el('label', null, S.maskMode === 'main' ? T('mask.main') : T('mask.sub')));
   const seg = el('div', 'seg');
   for (const [m, key] of [['main', 'mask.main'], ['sub', 'mask.sub']]) {
     const b = el('button', S.maskMode === m ? 'on' : '', T(key));
-    b.onclick = () => { S.maskMode = m; renderEditor(); };
+    b.onclick = () => { S.maskMode = m; renderEditor(); loadMesh(); };
     seg.appendChild(b);
   }
   mr.appendChild(seg);
@@ -488,7 +487,8 @@ function clearScene() {
 async function loadMesh() {
   const v = S.cur?.p?.[S.part];
   if (!v || S.part === 'other') { clearScene(); $('#vstats').textContent = ''; return; }
-  const name = S.id2name.get(Number(v[0]));
+  const meshIdx = S.maskMode === 'main' ? 0 : 2;
+  const name = S.id2name.get(Number(v[meshIdx]));
   if (!name) { clearScene(); $('#vmsg').textContent = T('viewer.none'); $('#vstats').textContent = ''; if ($('#plist')) renderRows($('#plist')); return; }
   $('#vmsg').textContent = T('viewer.loading');
   const data = await fetch('/api/mesh?name=' + encodeURIComponent(name)).then(r => r.json()).catch(e => ({ error: 'generic', detail: e.message }));
@@ -608,8 +608,10 @@ function meshCandidates(part) {
   });
 }
 
-function mdfCandidates(part) {
-  const mesh = S.id2name.get(Number(S.cur?.p?.[S.part]?.[0] || 0));
+function mdfCandidates(idx) {
+  const v = S.cur?.p?.[S.part];
+  const meshIdx = (idx === 3) ? 2 : 0;
+  const mesh = S.id2name.get(Number(v?.[meshIdx] || 0));
   const base = mesh ? mesh.replace(/_(am|bd|bt|wb|lg|wl)_([fm])$/, '') : '';
   const out = [];
   for (const [name] of S.name2id) {
