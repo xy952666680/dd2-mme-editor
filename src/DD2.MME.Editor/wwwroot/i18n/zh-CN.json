@@ -49,7 +49,9 @@
     "dec": "十进制",
     "hex": "十六进制",
     "unknown": "未知（可手填）",
-    "bad": "格式错误"
+    "bad": "格式错误",
+    "mainShort": "主件",
+    "subShort": "子件"
   },
   "btn": {
     "allOn": "全开",

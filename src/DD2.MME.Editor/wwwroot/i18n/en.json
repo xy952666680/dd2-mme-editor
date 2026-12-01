@@ -49,7 +49,9 @@
     "dec": "Decimal",
     "hex": "Hex",
     "unknown": "unknown (editable)",
-    "bad": "invalid"
+    "bad": "invalid",
+    "mainShort": "Main",
+    "subShort": "Sub"
   },
   "btn": {
     "allOn": "All on",

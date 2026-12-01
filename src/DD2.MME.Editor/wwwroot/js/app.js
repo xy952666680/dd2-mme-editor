@@ -349,7 +349,7 @@ function renderPart(box, k) {
   const mr = el('div', 'row');
   mr.appendChild(el('label', null, S.maskMode === 'main' ? T('mask.main') : T('mask.sub')));
   const seg = el('div', 'seg');
-  for (const [m, key] of [['main', 'mask.main'], ['sub', 'mask.sub']]) {
+  for (const [m, key] of [['main', 'mask.mainShort'], ['sub', 'mask.subShort']]) {
     const b = el('button', S.maskMode === m ? 'on' : '', T(key));
     b.onclick = () => { S.maskMode = m; renderEditor(); loadMesh(); };
     seg.appendChild(b);
