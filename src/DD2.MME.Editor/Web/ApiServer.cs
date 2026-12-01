@@ -69,6 +69,32 @@ public sealed class ApiServer
             return Json(new { ok = true, dir });
         });
 
+        // 打包 FMM zip
+        app.MapPost("/api/pack", async (HttpRequest req) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<PackRequest>(req.Body);
+            if (body?.files == null || body.files.Count == 0) return Err("nothing_to_pack");
+
+            var dir = _host.Settings.ModsDir;
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                return Json(new { error = "mods_dir_unset", modsDir = dir });
+
+            var files = body.files.Select(f => new PackFile(f.folder, f.path, f.content));
+            var r = Packer.Pack(dir, body.name ?? "MME_JSON", files);
+            return Json(new { path = r.path, error = r.error, items = r.items, bytes = r.bytes });
+        });
+
+        // 设置 FMM Mods 目录
+        app.MapPost("/api/modsdir", async (HttpRequest req) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<ModsDirRequest>(req.Body);
+            if (string.IsNullOrWhiteSpace(body?.dir) || !Directory.Exists(body.dir))
+                return Json(new { ok = false, error = "dir_not_found" });
+            _host.Settings.ModsDir = body.dir;
+            _host.Settings.Save();
+            return Json(new { ok = true, dir = body.dir });
+        });
+
         app.MapPost("/api/mods", async (HttpRequest req) =>
         {
             var body = await JsonSerializer.DeserializeAsync<ModsRequest>(req.Body);
@@ -234,4 +260,7 @@ public sealed class ApiServer
     private sealed record GameDirRequest(string? dir);
     private sealed record LangRequest(string? lang);
     private sealed record ModsRequest(bool? on);
+    private sealed record ModsDirRequest(string? dir);
+    private sealed record PackRequest(string? name, List<PackFileDto>? files);
+    private sealed record PackFileDto(string folder, string path, string content);
 }

@@ -8,7 +8,7 @@
     "reload": "Reload",
     "save": "Save",
     "reset": "Reset",
-    "pack": "Pack JSON",
+    "pack": "Pack FMM",
     "apply": "Apply",
     "search": "Search style / no. / name",
     "loadMods": "Load mods",
@@ -163,5 +163,16 @@
   },
   "reloading": {
     "": "Reloading…"
+  },
+  "json": {
+    "summary": "Diff JSON ({n} fields)"
+  },
+  "pack": {
+    "summary": "Diff JSON ({n} fields)",
+    "nothing": "No changes yet",
+    "prompt": "Mod package name (without .zip)",
+    "askDir": "FMM Mods folder (e.g. ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods)",
+    "done": "Created: {path}\n{n} styles",
+    "failed": "Pack failed: {err}"
   }
 }

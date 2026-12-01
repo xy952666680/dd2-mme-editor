@@ -182,3 +182,11 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .switch:hover { border-color: #3d4756; }
 .switch input { margin: 0; }
 .switch.on { border-color: var(--accent); color: var(--accent); }
+
+/* 差异 JSON 预览 */
+.jsonwrap { flex: none; margin-top: 8px; }
+.jsonbox { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.jsonbox > summary { padding: 6px 10px; cursor: pointer; list-style: none; }
+.jsonbox > summary::-webkit-details-marker { display: none; }
+.jsonpre { margin: 0; padding: 8px 10px; max-height: 200px; overflow: auto; font-family: var(--mono);
+           font-size: 11.5px; line-height: 1.45; color: #cfd6e2; border-top: 1px solid var(--line); }

@@ -30,6 +30,7 @@ const S = {
   texCache: new Map(),   // texName -> THREE.Texture|Promise
   mdfCache: new Map(),   // mdfName -> 材质表
   showTex: localStorage.getItem('mmShowTex') !== '0',
+  origAll: [],           // 全部样式的原始值快照（导出差异用）
 
   palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
             0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
@@ -87,6 +88,8 @@ function wireTop() {
     if (S.cur) renderEditor();
     fetch('/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: e.target.value }) });
   };
+  const pb = $('#packBtn');
+  if (pb) pb.onclick = packFmm;
   const mt = $('#loadMods');
   if (mt) mt.onchange = async () => {
     const on = mt.checked;
@@ -149,6 +152,8 @@ async function loadData() {
     S.id2name.set(hash, name);
     if (!S.name2id.has(name)) S.name2id.set(name, hash);
   }
+  S.origAll = JSON.parse(JSON.stringify(S.styles));
+  S.styles.forEach((x, i) => { x.__i = i; });
   fillCats();
   renderList();
   renderStatus();
@@ -236,6 +241,11 @@ function renderEditor() {
 
   if (S.part === 'other') renderOther(box);
   else renderPart(box, S.part);
+
+  // 底部：当前样式的差异 JSON
+  const jw = el('div', 'jsonwrap');
+  box.appendChild(jw);
+  renderCurrentJson(jw);
 }
 
 function renderPart(box, k) {
@@ -991,4 +1001,119 @@ async function applyTextures(meshData) {
     }));
   }
   await Promise.all(pending);
+}
+
+
+/* ================= 差异 JSON + FMM 打包 ================= */
+
+const SUF = ['MeshID', 'SkinID', 'SubMeshID', 'SubSkinID', 'PartsEnable', 'SubPartsEnable',
+             'UseChain', 'UseGpuCloth', 'UseShellFur', 'SubUseChain', 'SubUseGpuCloth', 'SubUseShellFur'];
+const FNP = { am: 'Am', bd: 'Bd', bt: 'Bt', wb: 'Wb', lg: 'Lg', wl: 'Wl', one: '' };
+const CATDIR = { Tops: 'tops', Pants: 'pants', Helm: 'helms', Mantle: 'mantles',
+                 Facewear: 'facewear', Underwear: 'underwear', Backpack: 'backpacks' };
+
+function numOrStr(v) {
+  const m = toU64(v);
+  if (m == null) return null;
+  return (m <= 9007199254740991n) ? Number(m) : BigInt.asIntN(64, m).toString();
+}
+
+/** 只输出和原始值不同的字段 */
+function diffStyle(s) {
+  const orig = S.origAll[s.__i] || s;
+  const out = {};
+  for (const k of Object.keys(s.p || {})) {
+    const a = (orig.p || {})[k] || [];
+    const b = s.p[k] || [];
+    const pre = '_' + (FNP[k] != null ? FNP[k] : '');
+    for (let i = 0; i < 12; i++) {
+      const av = String(a[i] ?? '');
+      const bv = String(b[i] ?? '');
+      if (av === bv || bv === 'U' || bv === '') continue;
+      if (i < 4) {
+        const n = Number(bv) >>> 0;
+        if (!n) { out[pre + SUF[i]] = 0; continue; }
+        out[pre + SUF[i]] = S.id2name.get(n) || n;
+      } else if (i < 6) {
+        out[pre + SUF[i]] = numOrStr(bv);
+      } else {
+        out[pre + SUF[i]] = Number(bv) === 1;
+      }
+    }
+  }
+  const xo = orig.x || {}, xn = s.x || {};
+  for (const k of Object.keys(xn)) {
+    if (String(xo[k] ?? '') === String(xn[k] ?? '')) continue;
+    const v = numOrStr(xn[k]);
+    if (v != null) out[k] = v;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function editedStyles() {
+  const out = [];
+  for (const s of S.styles) {
+    const d = diffStyle(s);
+    if (d) out.push({ s, d });
+  }
+  return out;
+}
+
+function jsonPathOf(s) {
+  const dir = CATDIR[s.c] || 'tops';
+  const g = s.g === 'F' ? 'Female' : 'Male';
+  return `reframework/data/MeshModEnabler/database/${dir}/${g}/${s.s}.json`;
+}
+
+function renderCurrentJson(host) {
+  if (!S.cur) return;
+  const d = diffStyle(S.cur);
+  const box = el('details', 'jsonbox');
+  const sum = el('summary', 'dim');
+  const n = d ? Object.keys(d).length : 0;
+  sum.textContent = T('json.summary', { n });
+  box.appendChild(sum);
+  const pre = el('pre', 'jsonpre', d ? JSON.stringify(d, null, 2) : '{}');
+  box.appendChild(pre);
+  if (d) {
+    const p = el('div', 'note', jsonPathOf(S.cur).replace('reframework/data/MeshModEnabler/database/', ''));
+    box.appendChild(p);
+  }
+  host.appendChild(box);
+}
+
+async function packFmm() {
+  const list = editedStyles();
+  if (!list.length) { alert(T('pack.nothing')); return; }
+  const name = prompt(T('pack.prompt'), 'MME_JSON_v1.0');
+  if (!name) return;
+
+  const files = [];
+  for (const { s, d } of list) {
+    const folder = `${s.c}.${String(s.n).padStart(3, '0')}.${s.g}`;
+    const nl = String.fromCharCode(13, 10);
+    const ini = ['[mod]', 'name=' + folder, 'version=1.0', 'author=', 'NameAsBundle=MME JSON',
+                 'description=' + s.s + ' ' + s.g + ' - ' + Object.keys(d).length + ' field(s) changed', ''].join(nl);
+
+    files.push({ folder, path: 'modinfo.ini', content: ini });
+    files.push({ folder, path: jsonPathOf(s), content: JSON.stringify(d, null, 2) });
+  }
+
+  let r = await postJson('/api/pack', { name, files });
+  if (r.error === 'mods_dir_unset') {
+    const dir = prompt(T('pack.askDir'), S.status?.modsDir || '');
+    if (!dir) return;
+    const set = await postJson('/api/modsdir', { dir });
+    if (!set.ok) { alert(T('err.dir_not_found')); return; }
+    r = await postJson('/api/pack', { name, files });
+  }
+  if (r.path) alert(T('pack.done', { n: list.length, path: r.path }));
+  else alert(T('pack.failed', { err: r.error || '?' }));
+}
+
+async function postJson(url, body) {
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return await r.json();
+  } catch (e) { return { error: String(e) }; }
 }

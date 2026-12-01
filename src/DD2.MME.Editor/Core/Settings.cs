@@ -12,6 +12,9 @@ public sealed class Settings
     /// <summary>是否加载 mod（pak_mods/*.pak + natives 散文件）。默认关，只看原版 + DLC。</summary>
     public bool LoadMods { get; set; }
 
+    /// <summary>FMM 的 Mods 目录（打包输出到这里）；为空则让用户选一次。</summary>
+    public string? ModsDir { get; set; }
+
     public static Settings Load()
     {
         try

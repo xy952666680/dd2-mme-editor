@@ -8,7 +8,7 @@
     "reload": "重新载入",
     "save": "保存",
     "reset": "还原",
-    "pack": "打包 JSON",
+    "pack": "打包 FMM",
     "apply": "应用",
     "search": "搜索样式 / 编号 / 名称",
     "loadMods": "加载MOD",
@@ -163,5 +163,16 @@
   },
   "reloading": {
     "": "重新载入中…"
+  },
+  "json": {
+    "summary": "差异 JSON（{n} 项）"
+  },
+  "pack": {
+    "summary": "差异 JSON（{n} 项）",
+    "nothing": "还没有任何改动",
+    "prompt": "MOD 包名称（不含 .zip）",
+    "askDir": "FMM 的 Mods 目录（例如 ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods）",
+    "done": "已生成：{path}\n包含 {n} 个样式",
+    "failed": "打包失败：{err}"
   }
 }
