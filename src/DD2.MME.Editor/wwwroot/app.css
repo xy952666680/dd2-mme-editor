@@ -147,7 +147,6 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .prow .gno { font-family: var(--mono); color: var(--dim); font-size: 11px; min-width: 34px; }
 .prow .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prow .v { font-family: var(--mono); color: var(--dim); font-size: 10.5px; }
-.ebottom { flex: none; padding: 8px 0 10px; border-top: 1px solid var(--line); background: var(--bg); }
 #colView { position: relative; display: flex; flex-direction: column; }
 #cvWrap { position: relative; flex: 1 1 auto; min-height: 0; }
 
@@ -173,8 +172,9 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .switches label.off input { cursor: not-allowed; }
 
 /* 依赖警告行 */
-.warnrow { display: flex; gap: 8px; align-items: center; justify-content: flex-start; margin: 12px 0 0; padding-top: 12px;
-           border-top: 1px solid var(--line); color: var(--warn); font-size: 11.5px; }
+.warnrow { display: flex; gap: 8px; align-items: center; justify-content: flex-start; margin: 0; padding: 0;
+           border: 0; color: var(--warn); font-size: 11.5px; }
+.ebottom { margin: 0; padding: 14px 0; border-top: 1px solid var(--line); }
 .warnrow button { padding: 2px 8px; font-size: 11.5px; }
 .switches label.hintless { color: var(--warn); }
 
@@ -199,8 +199,6 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .jsonbtns button { padding: 2px 9px; font-size: 11.5px; }
 
 /* 常驻操作条 */
-.actionbar { display: flex; gap: 6px; align-items: center; padding: 8px 0 6px; margin-top: 8px;
-             border-top: 1px solid var(--line); flex-wrap: wrap; flex: none; }
 .actionbar button { padding: 3px 10px; font-size: 12px; }
 .actionbar button.primary { border-color: var(--accent); color: var(--accent); }
 .actionbar button.primary:disabled { color: var(--fg); border-color: var(--line); }
@@ -215,7 +213,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .actionbar { position: sticky; bottom: 0; background: var(--bg); z-index: 5; }
 
 /* 部位件表：部位件 | 主件 | 子件 */
-.gtable { margin-top: 12px; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding-top: 12px; }
+.gtable { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
 .gtrow { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; }
 .gtrow .c0 { width: 58px; flex: none; }
 .gtrow .cell { display: flex; gap: 6px; align-items: center; justify-content: flex-start; }
@@ -236,8 +234,8 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .gitem input[type=checkbox] { accent-color: var(--accent); }
 
 /* 两行操作条 */
-.actionbar { display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 12px 0 6px; margin-top: 12px;
-             border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--bg); z-index: 5; }
+.actionbar { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0 0 12px; margin: 0;
+             border-top: 0; position: sticky; bottom: 0; background: var(--bg); z-index: 5; }
 .arow { display: flex; gap: 6px; align-items: center; }
 .arow .alabel { font-size: 11.5px; color: var(--muted); width: 60px; flex: none; }
 .arow button { padding: 3px 10px; font-size: 12px; }
@@ -245,9 +243,12 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .arow button.danger { border-color: #5d2f2f; color: var(--danger); }
 .arow button.ghost { color: var(--muted); }
 .arow button:disabled { opacity: .4; }
-.ebottom .switches { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; }
+.ebottom .switches { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; }
 
 #editor, #editor * { text-align: left; }
 #editor .gitem .c0 { display: none; }
 
 .jsonhead { font-size: 11px; margin-top: 8px; }
+
+.jsonwrap { padding: 0 0 12px; }
+.jsonhead { margin-top: 0; }
