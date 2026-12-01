@@ -1,46 +1,98 @@
 {
-  "app": { "title": "DD2 MME エディタ", "subtitle": "スタイル · マスク · 3D" },
+  "app": {
+    "title": "DD2 MME エディタ",
+    "subtitle": "スタイル · マスク · 3D"
+  },
   "action": {
     "pickDir": "ゲームフォルダを選択",
     "reload": "再読み込み",
     "save": "保存",
     "reset": "リセット",
     "pack": "JSON を書き出す",
-    "apply": "適用"
+    "apply": "適用",
+    "search": "スタイル / 番号 / 名称で検索"
   },
   "cat": {
-    "all": "すべて", "Tops": "トップス", "Pants": "ボトムス", "Helm": "ヘルム",
-    "Mantle": "マント", "Facewear": "フェイスウェア", "Underwear": "下着", "Backpack": "バックパック"
+    "all": "すべて",
+    "Tops": "トップス",
+    "Pants": "ボトムス",
+    "Helm": "ヘルム",
+    "Mantle": "マント",
+    "Facewear": "フェイスウェア",
+    "Underwear": "下着",
+    "Backpack": "バックパック"
   },
-  "gender": { "all": "すべて", "F": "女", "M": "男" },
-  "part": { "am": "腕", "bd": "胴", "bt": "ベルト", "wb": "裾", "lg": "脚", "wl": "腰", "one": "本体" },
+  "gender": {
+    "all": "すべて",
+    "F": "女",
+    "M": "男"
+  },
+  "part": {
+    "am": "腕",
+    "bd": "胴",
+    "bt": "ベルト",
+    "wb": "裾",
+    "lg": "脚",
+    "wl": "腰",
+    "one": "本体"
+  },
   "field": {
-    "mesh": "メッシュ", "material": "マテリアル", "subMesh": "サブメッシュ", "subMaterial": "サブマテリアル",
+    "mesh": "メッシュ",
+    "material": "マテリアル",
+    "subMesh": "サブメッシュ",
+    "subMaterial": "サブマテリアル",
     "none": "(変更なし / なし)"
   },
   "mask": {
-    "main": "本体パーツマスク", "sub": "サブパーツマスク", "dec": "10 進", "hex": "16 進",
-    "unknown": "不明（手入力可）", "bad": "形式エラー"
+    "main": "本体パーツマスク",
+    "sub": "サブパーツマスク",
+    "dec": "10 進",
+    "hex": "16 進",
+    "unknown": "不明（手入力可）",
+    "bad": "形式エラー"
   },
   "btn": {
-    "allOn": "すべて表示", "allOff": "すべて非表示", "invert": "反転", "solo": "単独表示",
-    "hidePart": "パーツを隠す", "default": "既定値"
+    "allOn": "すべて表示",
+    "allOff": "すべて非表示",
+    "invert": "反転",
+    "solo": "単独表示",
+    "hidePart": "パーツを隠す",
+    "default": "既定値",
+    "other": "その他",
+    "parts": "パーツビット"
   },
   "switch": {
-    "cloth": "クロス", "chain": "ボーンチェーン", "fur": "ファー",
-    "subCloth": "サブクロス", "subChain": "サブチェーン", "subFur": "サブファー"
+    "cloth": "クロス",
+    "chain": "ボーンチェーン",
+    "fur": "ファー",
+    "subCloth": "サブクロス",
+    "subChain": "サブチェーン",
+    "subFur": "サブファー"
   },
-  "list": { "count": "{n} 件", "empty": "該当するスタイルなし" },
-  "editor": { "empty": "← 左のリストから選んでください", "noName": "（名称なし）" },
+  "list": {
+    "count": "{n} 件",
+    "empty": "該当するスタイルなし"
+  },
+  "editor": {
+    "empty": "← 左のリストから選んでください",
+    "noName": "（名称なし）"
+  },
   "viewer": {
     "hint": "ドラッグで回転 · ホイールで拡大 · 右ドラッグで移動",
-    "groups": "グループ", "loading": "メッシュ読み込み中…", "none": "このスタイルにはメッシュがありません",
+    "groups": "グループ",
+    "loading": "メッシュ読み込み中…",
+    "none": "このスタイルにはメッシュがありません",
     "stats": "{g} グループ · {v} 頂点 · {t} 三角形",
-    "meshMat": "メッシュのマテリアル", "mdfMat": "スタイルのマテリアル"
+    "meshMat": "メッシュのマテリアル",
+    "mdfMat": "スタイルのマテリアル",
+    "hoverTip": "行にカーソルでモデルが強調、モデルにカーソルで行が強調"
   },
   "status": {
-    "loading": "読み込み中…", "ready": "準備完了", "noGame": "ゲームフォルダ未設定",
-    "indexing": "{n} ファイル · {p} パック", "styles": "{n} スタイル"
+    "loading": "読み込み中…",
+    "ready": "準備完了",
+    "noGame": "ゲームフォルダ未設定",
+    "indexing": "{n} ファイル · {p} パック",
+    "styles": "{n} スタイル"
   },
   "err": {
     "dir_not_found": "フォルダが存在しないか re_chunk_000.pak がありません",
@@ -53,5 +105,13 @@
     "name_required": "パラメータ不足",
     "generic": "エラー: {detail}"
   },
-  "unit": { "verts": "頂点", "tris": "三角形", "groups": "グループ" }
+  "unit": {
+    "verts": "頂点",
+    "tris": "三角形",
+    "groups": "グループ"
+  },
+  "other": {
+    "note": "遮蔽 / 保持系のフィールド。変更した値だけ JSON に書き出します。",
+    "empty": "このスタイルに追加フィールドはありません。"
+  }
 }

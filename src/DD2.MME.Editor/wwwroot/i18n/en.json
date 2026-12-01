@@ -1,46 +1,98 @@
 {
-  "app": { "title": "DD2 MME Editor", "subtitle": "style · mask · 3D" },
+  "app": {
+    "title": "DD2 MME Editor",
+    "subtitle": "style · mask · 3D"
+  },
   "action": {
     "pickDir": "Choose game folder",
     "reload": "Reload",
     "save": "Save",
     "reset": "Reset",
     "pack": "Pack JSON",
-    "apply": "Apply"
+    "apply": "Apply",
+    "search": "Search style / no. / name"
   },
   "cat": {
-    "all": "All", "Tops": "Tops", "Pants": "Pants", "Helm": "Helm",
-    "Mantle": "Mantle", "Facewear": "Facewear", "Underwear": "Underwear", "Backpack": "Backpack"
+    "all": "All",
+    "Tops": "Tops",
+    "Pants": "Pants",
+    "Helm": "Helm",
+    "Mantle": "Mantle",
+    "Facewear": "Facewear",
+    "Underwear": "Underwear",
+    "Backpack": "Backpack"
   },
-  "gender": { "all": "All", "F": "F", "M": "M" },
-  "part": { "am": "Arms", "bd": "Body", "bt": "Belt", "wb": "Waist", "lg": "Legs", "wl": "Waist", "one": "Main" },
+  "gender": {
+    "all": "All",
+    "F": "F",
+    "M": "M"
+  },
+  "part": {
+    "am": "Arms",
+    "bd": "Body",
+    "bt": "Belt",
+    "wb": "Waist",
+    "lg": "Legs",
+    "wl": "Waist",
+    "one": "Main"
+  },
   "field": {
-    "mesh": "Mesh", "material": "Material", "subMesh": "Sub mesh", "subMaterial": "Sub material",
+    "mesh": "Mesh",
+    "material": "Material",
+    "subMesh": "Sub mesh",
+    "subMaterial": "Sub material",
     "none": "(keep / none)"
   },
   "mask": {
-    "main": "Main part mask", "sub": "Sub part mask", "dec": "Decimal", "hex": "Hex",
-    "unknown": "unknown (editable)", "bad": "invalid"
+    "main": "Main part mask",
+    "sub": "Sub part mask",
+    "dec": "Decimal",
+    "hex": "Hex",
+    "unknown": "unknown (editable)",
+    "bad": "invalid"
   },
   "btn": {
-    "allOn": "All on", "allOff": "All off", "invert": "Invert", "solo": "Solo",
-    "hidePart": "Hide part", "default": "Default"
+    "allOn": "All on",
+    "allOff": "All off",
+    "invert": "Invert",
+    "solo": "Solo",
+    "hidePart": "Hide part",
+    "default": "Default",
+    "other": "Other",
+    "parts": "Part bits"
   },
   "switch": {
-    "cloth": "Cloth", "chain": "Bone chain", "fur": "Fur",
-    "subCloth": "Sub cloth", "subChain": "Sub chain", "subFur": "Sub fur"
+    "cloth": "Cloth",
+    "chain": "Bone chain",
+    "fur": "Fur",
+    "subCloth": "Sub cloth",
+    "subChain": "Sub chain",
+    "subFur": "Sub fur"
   },
-  "list": { "count": "{n} items", "empty": "No matching styles" },
-  "editor": { "empty": "← pick a style on the left", "noName": "(unnamed)" },
+  "list": {
+    "count": "{n} items",
+    "empty": "No matching styles"
+  },
+  "editor": {
+    "empty": "← pick a style on the left",
+    "noName": "(unnamed)"
+  },
   "viewer": {
     "hint": "Drag to orbit · wheel to zoom · right-drag to pan",
-    "groups": "Groups", "loading": "Loading mesh…", "none": "This style has no mesh",
+    "groups": "Groups",
+    "loading": "Loading mesh…",
+    "none": "This style has no mesh",
     "stats": "{g} groups · {v} verts · {t} tris",
-    "meshMat": "Mesh materials", "mdfMat": "Style materials"
+    "meshMat": "Mesh materials",
+    "mdfMat": "Style materials",
+    "hoverTip": "hover a row to highlight the mesh, hover the mesh to highlight the row"
   },
   "status": {
-    "loading": "Loading…", "ready": "Ready", "noGame": "No game folder",
-    "indexing": "{n} files · {p} paks", "styles": "{n} styles"
+    "loading": "Loading…",
+    "ready": "Ready",
+    "noGame": "No game folder",
+    "indexing": "{n} files · {p} paks",
+    "styles": "{n} styles"
   },
   "err": {
     "dir_not_found": "Folder does not exist or has no re_chunk_000.pak",
@@ -53,5 +105,13 @@
     "name_required": "Missing parameter",
     "generic": "Error: {detail}"
   },
-  "unit": { "verts": "verts", "tris": "tris", "groups": "groups" }
+  "unit": {
+    "verts": "verts",
+    "tris": "tris",
+    "groups": "groups"
+  },
+  "other": {
+    "note": "Occlusion / keep fields. Only changed values get written to JSON.",
+    "empty": "No extra fields for this style."
+  }
 }

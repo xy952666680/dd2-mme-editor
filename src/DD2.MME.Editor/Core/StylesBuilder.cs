@@ -93,7 +93,7 @@ public sealed class StylesBuilder
                 var arr = new List<object[]>();
                 foreach (var e in prop.Value.EnumerateObject())
                     if (e.Value.ValueKind == JsonValueKind.Number)
-                        arr.Add([e.Name, e.Value.GetInt64().ToString()]);
+                        arr.Add([e.Name, NumStr(e.Value)]);
                 flags[prop.Name] = arr.ToArray();
             }
         }
@@ -188,7 +188,8 @@ public sealed class StylesBuilder
                         {
                             JsonValueKind.True => "1",
                             JsonValueKind.False => "0",
-                            JsonValueKind.Number => i >= 4 ? e.GetInt64().ToString() : e.GetInt32().ToString(),
+                            // 数字可能是 double（如 1.0）或超 int 范围，一律当 long 处理
+                            JsonValueKind.Number => NumStr(e),
                             _ => "U",
                         };
                     }
@@ -200,7 +201,7 @@ public sealed class StylesBuilder
                         if (Slots.Contains(f.Name[1..])) continue;
                         if (f.Name.EndsWith("Style") || f.Name is "_Gender" or "_HairStyleForcedDisplay") continue;
                         if (f.Value.ValueKind == JsonValueKind.Number)
-                            xs[f.Name] = f.Value.GetInt64().ToString();
+                            xs[f.Name] = NumStr(f.Value);
                     }
 
                     styles.Add(new StyleRow
@@ -231,12 +232,20 @@ public sealed class StylesBuilder
         return item;
     }
 
+    /// <summary>数字统一成整数字符串：double（1.0 / 0.5）与超出 long 的都兜住。</summary>
+    private static string NumStr(JsonElement e)
+    {
+        if (e.TryGetInt64(out var l)) return l.ToString();
+        if (e.TryGetDouble(out var d)) return ((long)Math.Round(d)).ToString();
+        return "0";
+    }
+
     private static long GetLong(JsonElement row, string name)
     {
         if (!row.TryGetProperty(name, out var e)) return 0;
         return e.ValueKind switch
         {
-            JsonValueKind.Number => e.TryGetInt64(out var l) ? l : (long)e.GetDouble(),
+            JsonValueKind.Number => e.TryGetInt64(out var l) ? l : (long)Math.Round(e.GetDouble()),
             JsonValueKind.String => long.TryParse(e.GetString(), out var s) ? s : 0,
             _ => 0,
         };

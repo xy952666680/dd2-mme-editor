@@ -27,30 +27,23 @@
       <select id="cat"></select>
       <select id="gen"></select>
     </div>
-    <input id="q" type="search" data-i18n-ph="action.search" placeholder="搜索">
+    <input id="q" type="search" data-i18n-ph="action.search" placeholder="search">
     <div id="list" class="list"></div>
     <div id="count" class="dim foot"></div>
   </section>
 
-  <!-- 中：参数 -->
+  <!-- 中：参数 + 部位件（一行一条，不折叠） -->
   <section id="colEdit">
-    <div id="editor"><div class="empty" data-i18n="editor.empty">← pick a style</div></div>
+    <div id="editor" class="editorBody"><div class="empty" data-i18n="editor.empty">← pick a style</div></div>
   </section>
 
-  <!-- 右：3D + 分组 -->
+  <!-- 右：纯预览 -->
   <section id="colView">
-    <div id="cvWrap"><canvas id="cv"></canvas>
-      <div id="viewerHint" class="hint overlay" data-i18n="viewer.hint"></div>
-    </div>
-    <div id="groupPanel">
-      <div class="gpHead">
-        <span id="stats" class="dim mono"></span>
-        <span class="grow"></span>
-        <button data-act="allOn" data-i18n="btn.allOn">All on</button>
-        <button data-act="allOff" data-i18n="btn.allOff">All off</button>
-        <button data-act="invert" data-i18n="btn.invert">Invert</button>
-      </div>
-      <div id="groups" class="groups"></div>
+    <div id="cvWrap">
+      <canvas id="cv"></canvas>
+      <div id="vstats" class="vstats mono"></div>
+      <div id="vhint" class="vhint" data-i18n="viewer.hint"></div>
+      <div id="vmsg" class="vmsg"></div>
     </div>
   </section>
 </main>

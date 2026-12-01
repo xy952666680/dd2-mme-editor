@@ -110,8 +110,8 @@ public sealed class ApiServer
             catch (Exception e) { return Json(new { error = e.Message }); }
         });
 
-        // 静态文件（wwwroot）
-        app.MapGet("/{file}", (string file) => ServeFile(file));
+        // 静态文件（wwwroot，支持子目录如 js/ app.js、i18n/zh-CN.json）
+        app.MapGet("/{**path}", (string? path) => ServeFile(path ?? "index.html"));
 
         await app.StartAsync();
         _app = app;
@@ -131,9 +131,12 @@ public sealed class ApiServer
 
     private static IResult ServeFile(string name)
     {
-        var safe = name.Replace("..", "").Replace("/", "").Replace("\\", "");
-        var path = Path.Combine(AppPaths.WwwRoot, safe);
-        if (!File.Exists(path)) return Results.NotFound("404 " + safe);
+        if (string.IsNullOrWhiteSpace(name)) name = "index.html";
+        var rel = name.Replace('\\', '/').TrimStart('/');
+        var path = Path.GetFullPath(Path.Combine(AppPaths.WwwRoot, rel));
+        var root = Path.GetFullPath(AppPaths.WwwRoot) + Path.DirectorySeparatorChar;
+        if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return Results.NotFound("404");
+        if (!File.Exists(path)) return Results.NotFound("404 " + rel);
         var ext = Path.GetExtension(path).ToLowerInvariant();
         var mime = ext switch
         {
@@ -145,6 +148,9 @@ public sealed class ApiServer
             ".ico" => "image/x-icon",
             _ => "application/octet-stream",
         };
+        // 开发期不走浏览器缓存：文本类直接回内容，不产生 Last-Modified/ETag
+        if (ext is ".html" or ".css" or ".js" or ".json")
+            return Results.Text(File.ReadAllText(path), mime);
         return Results.File(path, mime);
     }
 

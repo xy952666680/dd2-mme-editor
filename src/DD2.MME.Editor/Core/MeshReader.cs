@@ -50,12 +50,21 @@ public static class MeshReader
                     if (p.Z < minZ) minZ = p.Z; if (p.Z > maxZ) maxZ = p.Z;
                 }
 
-                // 索引是整块 buffer 的绝对下标，转成子网格内的相对下标
+                // 索引可能是「整块 buffer 的绝对下标」，也可能是「子网格内相对下标」，
+                // 两种都试：哪种全部落在范围内就用哪种（DD2 里两种都存在）
                 var ind = new int[idx.Length];
                 var baseIdx = sub.vertsIndexOffset;
+                bool absOk = true, relOk = true;
                 for (int k = 0; k < idx.Length; k++)
                 {
-                    var local = idx[k] - baseIdx;
+                    int v0 = idx[k];
+                    if (v0 < baseIdx || v0 >= baseIdx + verts) absOk = false;
+                    if (v0 < 0 || v0 >= verts) relOk = false;
+                    if (!absOk && !relOk) break;
+                }
+                for (int k = 0; k < idx.Length; k++)
+                {
+                    int local = absOk ? idx[k] - baseIdx : idx[k];
                     ind[k] = (local >= 0 && local < verts) ? local : 0;
                 }
 

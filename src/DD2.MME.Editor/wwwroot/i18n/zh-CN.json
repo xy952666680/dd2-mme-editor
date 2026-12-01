@@ -1,46 +1,98 @@
 {
-  "app": { "title": "DD2 MME 编辑器", "subtitle": "样式 · 掩码 · 3D" },
+  "app": {
+    "title": "DD2 MME 编辑器",
+    "subtitle": "样式 · 掩码 · 3D"
+  },
   "action": {
     "pickDir": "选择游戏目录",
     "reload": "重新载入",
     "save": "保存",
     "reset": "还原",
     "pack": "打包 JSON",
-    "apply": "应用"
+    "apply": "应用",
+    "search": "搜索样式 / 编号 / 名称"
   },
   "cat": {
-    "all": "全部", "Tops": "上衣", "Pants": "裤子", "Helm": "头盔",
-    "Mantle": "披风", "Facewear": "面饰", "Underwear": "内衣", "Backpack": "背包"
+    "all": "全部",
+    "Tops": "上衣",
+    "Pants": "裤子",
+    "Helm": "头盔",
+    "Mantle": "披风",
+    "Facewear": "面饰",
+    "Underwear": "内衣",
+    "Backpack": "背包"
   },
-  "gender": { "all": "全部", "F": "女", "M": "男" },
-  "part": { "am": "手臂", "bd": "身体", "bt": "腰带", "wb": "下摆", "lg": "腿", "wl": "腰", "one": "主体" },
+  "gender": {
+    "all": "全部",
+    "F": "女",
+    "M": "男"
+  },
+  "part": {
+    "am": "手臂",
+    "bd": "身体",
+    "bt": "腰带",
+    "wb": "下摆",
+    "lg": "腿",
+    "wl": "腰",
+    "one": "主体"
+  },
   "field": {
-    "mesh": "网格", "material": "材质", "subMesh": "子网格", "subMaterial": "子材质",
+    "mesh": "网格",
+    "material": "材质",
+    "subMesh": "子网格",
+    "subMaterial": "子材质",
     "none": "（不改 / 无）"
   },
   "mask": {
-    "main": "主件位掩码", "sub": "子件位掩码", "dec": "十进制", "hex": "十六进制",
-    "unknown": "未知（可手填）", "bad": "格式错误"
+    "main": "主件位掩码",
+    "sub": "子件位掩码",
+    "dec": "十进制",
+    "hex": "十六进制",
+    "unknown": "未知（可手填）",
+    "bad": "格式错误"
   },
   "btn": {
-    "allOn": "全开", "allOff": "全关", "invert": "反选", "solo": "独显",
-    "hidePart": "隐藏部件", "default": "默认"
+    "allOn": "全开",
+    "allOff": "全关",
+    "invert": "反选",
+    "solo": "独显",
+    "hidePart": "隐藏部件",
+    "default": "默认",
+    "other": "其他",
+    "parts": "部件位"
   },
   "switch": {
-    "cloth": "布料", "chain": "骨骼链", "fur": "毛皮",
-    "subCloth": "子件布料", "subChain": "子件骨骼链", "subFur": "子件毛皮"
+    "cloth": "布料",
+    "chain": "骨骼链",
+    "fur": "毛皮",
+    "subCloth": "子件布料",
+    "subChain": "子件骨骼链",
+    "subFur": "子件毛皮"
   },
-  "list": { "count": "{n} 项", "empty": "没有匹配的样式" },
-  "editor": { "empty": "← 左边选一个样式", "noName": "（无名称）" },
+  "list": {
+    "count": "{n} 项",
+    "empty": "没有匹配的样式"
+  },
+  "editor": {
+    "empty": "← 左边选一个样式",
+    "noName": "（无名称）"
+  },
   "viewer": {
     "hint": "左键拖动旋转 · 滚轮缩放 · 右键平移",
-    "groups": "分组", "loading": "正在读取网格…", "none": "这个样式还没有选网格",
+    "groups": "分组",
+    "loading": "正在读取网格…",
+    "none": "这个样式还没有选网格",
     "stats": "{g} 组 · {v} 顶点 · {t} 三角面",
-    "meshMat": "网格材质", "mdfMat": "样式材质"
+    "meshMat": "网格材质",
+    "mdfMat": "样式材质",
+    "hoverTip": "指向一行看模型高亮，指向模型看行高亮"
   },
   "status": {
-    "loading": "正在载入…", "ready": "就绪", "noGame": "未设置游戏目录",
-    "indexing": "{n} 个文件 · {p} 个 pak", "styles": "{n} 个样式"
+    "loading": "正在载入…",
+    "ready": "就绪",
+    "noGame": "未设置游戏目录",
+    "indexing": "{n} 个文件 · {p} 个 pak",
+    "styles": "{n} 个样式"
   },
   "err": {
     "dir_not_found": "目录不存在或没有 re_chunk_000.pak",
@@ -53,5 +105,13 @@
     "name_required": "缺少参数",
     "generic": "出错了：{detail}"
   },
-  "unit": { "verts": "顶点", "tris": "三角面", "groups": "组" }
+  "unit": {
+    "verts": "顶点",
+    "tris": "三角面",
+    "groups": "组"
+  },
+  "other": {
+    "note": "这些是“遮挡 / 保留”类字段，改动才写进 JSON。",
+    "empty": "这个样式没有额外字段。"
+  }
 }

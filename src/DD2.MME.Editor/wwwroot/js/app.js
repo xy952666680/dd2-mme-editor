@@ -1,0 +1,621 @@
+'use strict';
+/* DD2 MME 编辑器 · 前端主逻辑
+   数据：/api/data（样式表+资源）、/api/mesh（网格几何）、/api/mdf（材质）
+   掩码：64 位，一律 BigInt 字符串，禁止用 Number */
+
+const $ = (s, r) => (r || document).querySelector(s);
+const el = (tag, cls, txt) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  return e;
+};
+
+/* ---------------- 状态 ---------------- */
+const S = {
+  status: null,
+  styles: [], res: [],
+  id2name: new Map(), name2id: new Map(),
+  flags: {}, present: {},
+  cat: 'Tops', gen: 'all', q: '',
+  cur: null, part: null, maskMode: 'main',
+  mesh: null,
+  groups: new Map(),        // gid -> [THREE.Mesh]
+  hoverGid: null,
+  palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
+            0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
+};
+
+/* ---------------- 掩码工具（BigInt） ---------------- */
+const MASK64 = (1n << 64n) - 1n;
+function toU64(v) {
+  if (v === 'U' || v == null || v === '') return null;
+  try {
+    let s = String(v).trim();
+    if (s.toLowerCase().startsWith('0x')) return BigInt.asUintN(64, BigInt(s));
+    return BigInt.asUintN(64, BigInt(s));
+  } catch { return null; }
+}
+const maskHex = m => m == null ? '—' : '0x' + m.toString(16);
+const maskDec = m => m == null ? '' : BigInt.asIntN(64, m).toString();
+const bitOf = gid => (1n << BigInt(gid)) & MASK64;
+
+/* ---------------- i18n 小工具 ---------------- */
+const T = (k, v) => I18N.t(k, v);
+
+/* ---------------- 启动 ---------------- */
+(async function boot() {
+  const st = await fetch('/api/status').then(r => r.json()).catch(() => null);
+  S.status = st || {};
+  await I18N.load(st?.lang || 'zh-CN');
+  $('#lang').value = I18N.lang;
+  I18N.apply();
+  fillCats();
+  fillGenders();
+  renderStatus();
+  wireTop();
+  await loadData();
+  initViewer();
+})();
+
+function renderStatus() {
+  const st = S.status || {};
+  const chip = $('#chip');
+  $('#gameDir').textContent = st.gameDir || '';
+  if (!st.gameDir) { chip.className = 'chip warn'; chip.textContent = T('status.noGame'); }
+  else if (st.error) { chip.className = 'chip err'; chip.textContent = st.error; }
+  else { chip.className = 'chip ok'; chip.textContent = st.state || T('status.loading'); }
+  $('#pickDir').style.display = st.gameDir ? '' : '';
+}
+
+function wireTop() {
+  $('#lang').onchange = async e => {
+    await I18N.load(e.target.value);
+    I18N.apply();
+    fillCats(); fillGenders(); renderStatus(); renderList();
+    if (S.cur) renderEditor();
+    fetch('/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: e.target.value }) });
+  };
+  $('#pickDir').onclick = () => {
+    // WebView2 里走原生目录选择；浏览器里退化成手填
+    if (window.chrome?.webview) window.chrome.webview.postMessage('pick-game-dir');
+    else {
+      const d = prompt('game folder', S.status?.gameDir || '');
+      if (d) fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dir: d }) })
+        .then(() => setTimeout(() => location.reload(), 1200));
+    }
+  };
+  $('#q').oninput = e => { S.q = e.target.value.trim().toLowerCase(); renderList(); };
+}
+
+const CAT_ORDER = ['Tops', 'Pants', 'Helm', 'Mantle', 'Facewear', 'Underwear', 'Backpack'];
+function fillCats() {
+  const have = new Set(S.styles.map(s => s.c));
+  const cats = CAT_ORDER.filter(c => have.has(c)).concat([...have].filter(c => !CAT_ORDER.includes(c)));
+  const sel = $('#cat');
+  sel.innerHTML = '';
+  const all = el('option', null, T('cat.all')); all.value = 'all'; sel.appendChild(all);
+  for (const c of cats) { const o = el('option', null, T('cat.' + c) || c); o.value = c; sel.appendChild(o); }
+  sel.value = S.cat;
+  sel.onchange = () => { S.cat = sel.value; renderList(); };
+}
+
+function fillGenders() {
+  const sel = $('#gen');
+  sel.innerHTML = '';
+  for (const [v, k] of [['all', 'gender.all'], ['F', 'gender.F'], ['M', 'gender.M']]) {
+    const o = el('option', null, T(k)); o.value = v; sel.appendChild(o);
+  }
+  sel.value = S.gen = 'all';
+  sel.onchange = () => { S.gen = sel.value; renderList(); };
+}
+
+/* ---------------- 数据 ---------------- */
+async function loadData() {
+  const r = await fetch('/api/data').then(x => x.json()).catch(e => ({ error: 'generic', detail: e.message }));
+  if (r.error) {
+    $('#chip').className = 'chip err';
+    $('#chip').textContent = T('err.' + r.error) || r.error;
+    $('#vmsg').textContent = T('err.' + r.error);
+    return;
+  }
+  S.styles = r.styles || [];
+  S.flags = r.flags || {};
+  S.present = r.present || {};
+  for (const [name, hash, isMesh, isMdf] of (r.res || [])) {
+    S.id2name.set(hash, name);
+    if (!S.name2id.has(name)) S.name2id.set(name, hash);
+  }
+  fillCats();
+  renderList();
+  renderStatus();
+  const chipOk = $('#chip');
+  chipOk.className = 'chip ok';
+  chipOk.textContent = T('status.styles', { n: S.styles.length });
+}
+
+/* ---------------- 左栏列表 ---------------- */
+function renderList() {
+  const list = $('#list');
+  list.innerHTML = '';
+  const kw = S.q;
+  let n = 0;
+  for (const s of S.styles) {
+    if (S.cat !== 'all' && s.c !== S.cat) continue;
+    if (S.gen !== 'all' && s.g !== S.gen) continue;
+    if (kw) {
+      const hay = (s.s + ' ' + String(s.n).padStart(3, '0') + ' ' + (s.i || '')).toLowerCase();
+      if (!hay.includes(kw)) continue;
+    }
+    n++;
+    const row = el('div', 'srow' + (S.cur === s ? ' sel' : ''));
+    row.appendChild(el('span', 'dot', '●'));
+    row.appendChild(el('span', 'no', '[' + String(s.n).padStart(3, '0') + ']'));
+    row.appendChild(el('span', 'nm' + (s.i ? '' : ' none'), s.i || T('editor.noName')));
+    row.appendChild(el('span', 'g', T('gender.' + s.g)));
+    row.onclick = () => selectStyle(s);
+    list.appendChild(row);
+  }
+  $('#count').textContent = T('list.count', { n });
+  if (!n) list.appendChild(el('div', 'empty', T('list.empty')));
+}
+
+function selectStyle(s) {
+  S.cur = s;
+  const parts = Object.keys(s.p || {});
+  S.part = parts[0] || null;
+  renderList();
+  renderEditor();
+  loadMesh();
+}
+
+/* ---------------- 中栏 ---------------- */
+function partLabel(k) { return T('part.' + k) || k.toUpperCase(); }
+
+function renderEditor() {
+  const box = $('#editor');
+  box.innerHTML = '';
+  const s = S.cur;
+  if (!s) { box.appendChild(el('div', 'empty', T('editor.empty'))); return; }
+
+  const h = el('div', 'ehdr');
+  h.appendChild(el('span', 'no', '[' + String(s.n).padStart(3, '0') + ']'));
+  h.appendChild(el('span', 'nm', s.i || T('editor.noName')));
+  h.appendChild(el('span', 'dim', s.s + ' · ' + T('gender.' + s.g)));
+  box.appendChild(h);
+
+  const tabs = el('div', 'tabs');
+  for (const k of Object.keys(s.p)) {
+    const b = el('button', k === S.part ? 'on' : '', partLabel(k) + ' ' + k.toUpperCase());
+    b.onclick = () => { S.part = k; renderEditor(); loadMesh(); };
+    tabs.appendChild(b);
+  }
+  const bOther = el('button', S.part === 'other' ? 'on' : '', T('btn.other'));
+  bOther.onclick = () => { S.part = 'other'; renderEditor(); };
+  tabs.appendChild(bOther);
+  box.appendChild(tabs);
+
+  if (S.part === 'other') renderOther(box);
+  else renderPart(box, S.part);
+}
+
+function renderPart(box, k) {
+  const s = S.cur;
+  const v = s.p[k];
+  const f = el('div', 'efields');
+
+  // 网格
+  const mf = el('div', 'field');
+  mf.appendChild(el('label', null, T('field.mesh')));
+  const row1 = el('div', 'row');
+  const msel = el('select');
+  msel.style.flex = '1';
+  msel.appendChild(new Option(T('field.none'), ''));
+  for (const n of meshCandidates(k)) msel.appendChild(new Option(n, n));
+  const curMesh = S.id2name.get(Number(v[0])) || '';
+  if (curMesh) msel.value = curMesh;
+  msel.onchange = () => {
+    v[0] = msel.value ? String(S.name2id.get(msel.value) || 0) : '0';
+    loadMesh();
+  };
+  row1.appendChild(msel);
+  mf.appendChild(row1);
+  f.appendChild(mf);
+
+  // 材质
+  const tf = el('div', 'field');
+  tf.appendChild(el('label', null, T('field.material')));
+  const row2 = el('div', 'row');
+  const tsel = el('select');
+  tsel.style.flex = '1';
+  tsel.appendChild(new Option(T('field.none'), ''));
+  for (const n of mdfCandidates(k)) tsel.appendChild(new Option(n, n));
+  const curMat = S.id2name.get(Number(v[1])) || '';
+  if (curMat) tsel.value = curMat;
+  tsel.onchange = () => { v[1] = tsel.value ? String(S.name2id.get(tsel.value) || 0) : '0'; };
+  row2.appendChild(tsel);
+  tf.appendChild(row2);
+  f.appendChild(tf);
+  box.appendChild(f);
+
+  // 部件位动作
+  const ar = el('div', 'row');
+  ar.appendChild(el('label', null, T('btn.parts')));
+  const acts = [
+    ['allOn', () => setAllBits(true)],
+    ['allOff', () => setAllBits(false)],
+    ['default', () => { s.p[k] = (s.__orig?.[k] || s.p[k]).slice(); renderEditor(); applyMask(); }],
+  ];
+  for (const [key, fn] of acts) {
+    const b = el('button', null, T('btn.' + (key === 'default' ? 'default' : key)));
+    b.onclick = fn;
+    ar.appendChild(b);
+  }
+  box.appendChild(ar);
+
+  // 掩码
+  const mr = el('div', 'row');
+  mr.appendChild(el('label', null, S.maskMode === 'main' ? T('mask.main') : T('mask.sub')));
+  const seg = el('div', 'seg');
+  for (const [m, key] of [['main', 'mask.main'], ['sub', 'mask.sub']]) {
+    const b = el('button', S.maskMode === m ? 'on' : '', T(key));
+    b.onclick = () => { S.maskMode = m; renderEditor(); };
+    seg.appendChild(b);
+  }
+  mr.appendChild(seg);
+
+  const idx = S.maskMode === 'main' ? 4 : 5;
+  const m = toU64(v[idx]);
+  const mi = el('input');
+  mi.type = 'text';
+  mi.style.width = '190px';
+  mi.value = m == null ? '' : maskDec(m);
+  mi.placeholder = T('mask.unknown');
+  const hx = el('span', 'dim mono', maskHex(m));
+  mi.oninput = () => {
+    const nm = toU64(mi.value);
+    if (nm == null && mi.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
+    v[idx] = (nm ?? 0n).toString();
+    hx.textContent = maskHex(nm ?? 0n);
+    applyMask();
+    syncRows();
+  };
+  mr.appendChild(mi); mr.appendChild(hx);
+  box.appendChild(mr);
+
+  // 部位件列表（一行一条）
+  const plist = el('div', 'plist');
+  plist.id = 'plist';
+  box.appendChild(plist);
+  renderRows(plist);
+
+  // 开关
+  const bottom = el('div', 'ebottom');
+  const sw = el('div', 'switches');
+  const SW = [[7, 'switch.cloth'], [6, 'switch.chain'], [8, 'switch.fur'],
+              [10, 'switch.subCloth'], [9, 'switch.subChain'], [11, 'switch.subFur']];
+  for (const [i, key] of SW) {
+    const lb = el('label');
+    const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!Number(v[i] || 0);
+    cb.onchange = () => { v[i] = cb.checked ? '1' : '0'; };
+    lb.appendChild(cb); lb.appendChild(el('span', null, T(key)));
+    sw.appendChild(lb);
+  }
+  bottom.appendChild(sw);
+  box.appendChild(bottom);
+}
+
+function renderOther(box) {
+  const s = S.cur;
+  const xs = s.x || {};
+  const keys = Object.keys(xs);
+  const note = el('div', 'note', T('other.note'));
+  box.appendChild(note);
+  if (!keys.length) { box.appendChild(el('div', 'empty', T('other.empty'))); return; }
+  const list = el('div', 'plist');
+  for (const key of keys) {
+    const row = el('div', 'prow');
+    row.style.cursor = 'default';
+    row.appendChild(el('span', 'gno', key.replace(/^_/, '').slice(0, 12)));
+    const mi = el('input'); mi.type = 'text'; mi.value = maskDec(toU64(xs[key]) ?? 0n);
+    mi.style.width = '170px';
+    const hx = el('span', 'v', maskHex(toU64(xs[key]) ?? 0n));
+    mi.oninput = () => { xs[key] = String(toU64(mi.value) ?? 0n); hx.textContent = maskHex(toU64(mi.value) ?? 0n); };
+    row.appendChild(el('span', 'nm', ''));
+    row.appendChild(mi); row.appendChild(hx);
+    list.appendChild(row);
+  }
+  box.appendChild(list);
+}
+
+/* ---------------- 部位件行 ---------------- */
+function gidsOfMesh() {
+  if (!S.mesh) return [];
+  return [...new Set(S.mesh.groups.map(g => g.gid))].sort((a, b) => a - b);
+}
+
+function flagNameOf(gid) {
+  // 位表里有名字就用名字，否则 G{n}
+  const tableName = { am: 'TopsAmPartFlags', bd: 'TopsBdPartFlags', bt: 'TopsBtPartFlags', wb: 'TopsWbPartFlags',
+                      lg: 'PantsLgPartFlags', wl: 'PantsWlPartFlags' }[S.part];
+  const arr = S.flags[tableName];
+  if (!arr) return '';
+  const hit = arr.find(([n, v]) => toU64(v) === bitOf(gid) && n !== 'ALL');
+  return hit ? hit[0] : '';
+}
+
+function renderRows(plist) {
+  plist.innerHTML = '';
+  const gids = gidsOfMesh();
+  if (!gids.length) {
+    plist.appendChild(el('div', 'empty', S.mesh ? T('viewer.none') : T('viewer.loading')));
+    return;
+  }
+  plist.appendChild(el('div', 'pcount', T('viewer.groups') + ' ' + gids.length + ' · ' + T('viewer.hoverTip')));
+  for (const gid of gids) {
+    const row = el('div', 'prow');
+    row.dataset.gid = gid;
+    const cb = el('input'); cb.type = 'checkbox';
+    const sw = el('span', 'sw');
+    sw.style.background = '#' + S.palette[gid % S.palette.length].toString(16).padStart(6, '0');
+    const nm = flagNameOf(gid) || ('G' + gid);
+    row.appendChild(cb);
+    row.appendChild(sw);
+    row.appendChild(el('span', 'gno', 'G' + gid));
+    row.appendChild(el('span', 'nm', nm));
+    row.appendChild(el('span', 'v', maskHex(bitOf(gid))));
+    row.addEventListener('mouseenter', () => highlightGid(gid, true));
+    row.addEventListener('mouseleave', () => highlightGid(gid, false));
+    cb.onchange = () => { toggleBit(gid, cb.checked); syncMaskInputs(); applyMask(); };
+    row.onclick = e => { if (e.target !== cb) { cb.checked = !cb.checked; cb.onchange(); } };
+    plist.appendChild(row);
+  }
+  syncRows();
+}
+
+function syncRows() {
+  const plist = $('#plist');
+  if (!plist) return;
+  const m = currentMask();
+  for (const row of plist.querySelectorAll('.prow')) {
+    const gid = Number(row.dataset.gid);
+    const on = m == null ? false : (m & bitOf(gid)) !== 0n;
+    row.querySelector('input').checked = on;
+  }
+  applyMask();
+}
+
+function syncMaskInputs() {
+  const row = $('#plist');
+  if (!row) return;
+  const inp = document.querySelector('#editor .row input[type=text]');
+  const hexEl = inp?.nextElementSibling;
+  const m = currentMask();
+  if (inp) inp.value = maskDec(m);
+  if (hexEl) hexEl.textContent = maskHex(m);
+}
+
+/* ---------------- 掩码读写 ---------------- */
+function maskIdx() { return S.maskMode === 'main' ? 4 : 5; }
+function currentMask() {
+  if (!S.cur || !S.part || S.part === 'other') return null;
+  return toU64(S.cur.p[S.part][maskIdx()]);
+}
+function setMaskValue(m) {
+  S.cur.p[S.part][maskIdx()] = BigInt.asIntN(64, m).toString();
+}
+function toggleBit(gid, on) {
+  let m = currentMask() ?? 0n;
+  m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
+  setMaskValue(m & MASK64);
+}
+function setAllBits(on) {
+  let m = currentMask() ?? 0n;
+  for (const gid of gidsOfMesh()) m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
+  setMaskValue(m & MASK64);
+  syncMaskInputs(); syncRows();
+}
+
+/* ---------------- 3D ---------------- */
+let renderer, scene, camera, root, raycaster, ndc, az = .5, elv = .12, dist = 3.2, dragging = false, lx = 0, ly = 0;
+
+function initViewer() {
+  const cv = $('#cv'), wrap = $('#cvWrap');
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x14161a);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.05));
+  const d1 = new THREE.DirectionalLight(0xffffff, 1.5); d1.position.set(1, 1.6, 1); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0x88aaff, .8); d2.position.set(-1, -.6, -1); scene.add(d2);
+  camera = new THREE.PerspectiveCamera(40, 1, .01, 100);
+  root = new THREE.Group(); scene.add(root);
+  raycaster = new THREE.Raycaster();
+  ndc = new THREE.Vector2();
+
+  cv.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+  addEventListener('mouseup', () => { dragging = false; });
+  cv.addEventListener('mousemove', e => {
+    if (dragging) {
+      az -= (e.clientX - lx) * .01;
+      elv = Math.max(-1.3, Math.min(1.3, elv + (e.clientY - ly) * .01));
+      lx = e.clientX; ly = e.clientY; updateCamera();
+      return;
+    }
+    const gid = pickGid(e);
+    if (gid !== S.hoverGid) {
+      if (S.hoverGid != null) highlightGid(S.hoverGid, false);
+      S.hoverGid = gid;
+      if (gid != null) highlightGid(gid, true);
+    }
+  });
+  cv.addEventListener('mouseleave', () => {
+    if (S.hoverGid != null) { highlightGid(S.hoverGid, false); S.hoverGid = null; }
+  });
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    dist = Math.max(.6, Math.min(8, dist * (e.deltaY > 0 ? 1.1 : .9)));
+    updateCamera();
+  }, { passive: false });
+
+  addEventListener('resize', resizeViewer);
+  new ResizeObserver(resizeViewer).observe(wrap);
+  resizeViewer();
+  (function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
+}
+
+function resizeViewer() {
+  const wrap = $('#cvWrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  updateCamera();
+}
+
+function updateCamera() {
+  camera.position.set(Math.cos(elv) * Math.sin(az) * dist, Math.sin(elv) * dist, Math.cos(elv) * Math.cos(az) * dist);
+  camera.lookAt(0, 0, 0);
+}
+
+function clearScene() {
+  for (const child of [...root.children]) { root.remove(child); child.geometry?.dispose(); child.material?.dispose(); }
+  S.groups.clear();
+  S.hoverGid = null;
+}
+
+async function loadMesh() {
+  const v = S.cur?.p?.[S.part];
+  if (!v || S.part === 'other') { clearScene(); $('#vstats').textContent = ''; return; }
+  const name = S.id2name.get(Number(v[0]));
+  if (!name) { clearScene(); $('#vmsg').textContent = T('viewer.none'); $('#vstats').textContent = ''; if ($('#plist')) renderRows($('#plist')); return; }
+  $('#vmsg').textContent = T('viewer.loading');
+  const data = await fetch('/api/mesh?name=' + encodeURIComponent(name)).then(r => r.json()).catch(e => ({ error: 'generic', detail: e.message }));
+  if (data.error) {
+    clearScene();
+    $('#vmsg').textContent = T('err.' + data.error, { name });
+    return;
+  }
+  S.mesh = data;
+  buildGeometry(data);
+  $('#vmsg').textContent = '';
+  const verts = data.groups.reduce((a, g) => a + g.v.length / 3, 0);
+  const tris = data.groups.reduce((a, g) => a + g.i.length / 3, 0);
+  $('#vstats').textContent = T('viewer.stats', { g: new Set(data.groups.map(g => g.gid)).size, v: verts, t: tris });
+  if ($('#plist')) renderRows($('#plist'));
+  else renderEditor();
+}
+
+function buildGeometry(data) {
+  clearScene();
+  const bbox = new THREE.Box3();
+  data.groups.forEach(g => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(g.v, 3));
+    geo.setIndex(g.i);
+    geo.computeVertexNormals();
+    const color = S.palette[g.gid % S.palette.length];
+    const mat = new THREE.MeshStandardMaterial({
+      color, metalness: .12, roughness: .62, side: THREE.DoubleSide, flatShading: true,
+      emissive: new THREE.Color(0x000000),
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData.gid = g.gid;
+    root.add(mesh);
+    bbox.expandByObject(mesh);
+    if (!S.groups.has(g.gid)) S.groups.set(g.gid, []);
+    S.groups.get(g.gid).push(mesh);
+  });
+
+  // 居中 + 相机适配：用分位数 bbox，避免个别离群顶点把整个模型缩成一点
+  const box = robustBox(data.groups);
+  const c = box.getCenter(new THREE.Vector3());
+  root.position.copy(c).negate();   // 绝对赋值：多次载入不会累积偏移
+  const size = box.getSize(new THREE.Vector3());
+  dist = Math.max(size.x, size.y, size.z) * 1.9 || 2;
+  updateCamera();
+  applyMask();
+}
+
+/* 2%~98% 分位数的包围盒（离群点不参与取景） */
+function robustBox(groups) {
+  const xs = [], ys = [], zs = [];
+  for (const g of groups) {
+    for (let i = 0; i < g.v.length; i += 3) {
+      xs.push(g.v[i]); ys.push(g.v[i + 1]); zs.push(g.v[i + 2]);
+    }
+  }
+  if (!xs.length) return new THREE.Box3(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));
+  const q = (arr, p) => {
+    arr.sort((a, b) => a - b);
+    return arr[Math.min(arr.length - 1, Math.max(0, Math.floor(arr.length * p)))];
+  };
+  const lo = new THREE.Vector3(q(xs, .02), q(ys, .02), q(zs, .02));
+  const hi = new THREE.Vector3(q(xs, .98), q(ys, .98), q(zs, .98));
+  if (hi.x <= lo.x) hi.x = lo.x + 1e-3;
+  if (hi.y <= lo.y) hi.y = lo.y + 1e-3;
+  if (hi.z <= lo.z) hi.z = lo.z + 1e-3;
+  return new THREE.Box3(lo, hi);
+}
+
+function applyMask() {
+  const m = currentMask();
+  const on = m == null ? null : m;
+  for (const [gid, meshes] of S.groups) {
+    const vis = on == null ? true : (on & bitOf(gid)) !== 0n;
+    for (const mesh of meshes) mesh.visible = vis;
+  }
+}
+
+function highlightGid(gid, on) {
+  const meshes = S.groups.get(gid);
+  if (!meshes) return;
+  for (const mesh of meshes) {
+    mesh.material.emissive.setHex(on ? 0x2a4a6a : 0x000000);
+  }
+  const row = document.querySelector('.prow[data-gid="' + gid + '"]');
+  if (row) {
+    row.classList.toggle('hl', on);
+    if (on) row.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function pickGid(ev) {
+  const cv = $('#cv');
+  const r = cv.getBoundingClientRect();
+  ndc.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(root.children, false);
+  for (const h of hits) if (h.object.userData.gid != null) return h.object.userData.gid;
+  return null;
+}
+
+/* ---------------- 候选列表 ---------------- */
+function meshCandidates(part) {
+  const pfx = { am: 'am', bd: 'bd', bt: 'bt', wb: 'wb', lg: 'lg', wl: 'wl', one: null }[part];
+  const out = [];
+  for (const [name, hash] of S.name2id) {
+    if (!/_([fm])$/.test(name)) continue;
+    if (pfx && !name.includes('_' + pfx + '_')) continue;
+    out.push(name);
+  }
+  return out.sort((a, b) => {
+    const na = Number((a.match(/_(\d+)_/) || [])[1] || 9999);
+    const nb = Number((b.match(/_(\d+)_/) || [])[1] || 9999);
+    return na - nb || a.localeCompare(b);
+  });
+}
+
+function mdfCandidates(part) {
+  const mesh = S.id2name.get(Number(S.cur?.p?.[S.part]?.[0] || 0));
+  const base = mesh ? mesh.replace(/_(am|bd|bt|wb|lg|wl)_([fm])$/, '') : '';
+  const out = [];
+  for (const [name] of S.name2id) {
+    if (!/^([a-z]+)_\d+/.test(name)) continue;
+    if (base && name.startsWith(base)) out.push(name);
+  }
+  out.sort();
+  return out.slice(0, 200);
+}
