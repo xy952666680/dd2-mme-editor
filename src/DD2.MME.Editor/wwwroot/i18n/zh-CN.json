@@ -139,6 +139,9 @@
     "genderTip": "按文件名 _f/_m 过滤"
   },
   "dep": {
-    "dep.line": "依赖文件："
+    "dep.line": "依赖文件：",
+    "missing": "这个网格没有 {file}，开关不可用",
+    "clothWarn": "样式里布料是开着的，但当前网格没有 .clsp",
+    "align": "按网格关掉布料"
   }
 }

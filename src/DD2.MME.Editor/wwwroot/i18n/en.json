@@ -139,6 +139,9 @@
     "genderTip": "Filter by file suffix _f / _m"
   },
   "dep": {
-    "dep.line": "Companions: "
+    "dep.line": "Companions: ",
+    "missing": "This mesh has no {file}; switch unavailable",
+    "clothWarn": "Cloth is enabled in the style but this mesh has no .clsp",
+    "align": "Disable cloth for this mesh"
   }
 }

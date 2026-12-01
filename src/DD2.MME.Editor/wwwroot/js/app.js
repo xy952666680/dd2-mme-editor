@@ -274,13 +274,9 @@ function renderPart(box, k) {
           if (best) v[matIdx] = String(S.name2id.get(best.mdf2) || 0);
         }
 
-        // 新网格没有 chain/clsp/gpuc 就把对应开关关掉，避免游戏找不到文件
-        const comp = S.meshComp.get(sel.value);
-        if (comp) {
-          const base = idx === 0 ? 6 : 9;      // 6/7/8 主件, 9/10/11 子件
-          if (comp.chain === false) v[base + 0] = '0';
-          if (comp.gpuc === false) v[base + 1] = '0';
-        }
+        // 注意：不能按“文件是否存在”自动改开关。
+        // 全游戏只有 355 个 .chain / 724 个 .clsp / 430 个 .gpuc，而 UseChain=1 有 3469 个部件——
+        // 开关语义不等于文件存在。这里只在下面给提示 + 一键对齐按钮。
       }
 
       const previewIdx = S.maskMode === 'main' ? 0 : 2;
@@ -384,17 +380,44 @@ function renderPart(box, k) {
   box.appendChild(plist);
   renderRows(plist);
 
-  // 开关
+  // 开关：能用的按样式值，缺伴随文件的直接标灰 + 关掉
   const bottom = el('div', 'ebottom');
   const sw = el('div', 'switches');
-  const SW = [[7, 'switch.cloth'], [6, 'switch.chain'], [8, 'switch.fur'],
-              [10, 'switch.subCloth'], [9, 'switch.subChain'], [11, 'switch.subFur']];
-  for (const [i, key] of SW) {
+  const nameMain = S.id2name.get(Number(v[0]) >>> 0);
+  const nameSub = S.id2name.get(Number(v[2]) >>> 0);
+  if (nameMain) ensureMatCandidates(nameMain);
+  if (nameSub) ensureMatCandidates(nameSub);
+  const compMain = nameMain ? S.meshComp.get(nameMain) : null;
+  const compSub = nameSub ? S.meshComp.get(nameSub) : null;
+  const SW = [[7, 'switch.cloth', 'gpuc', compMain], [6, 'switch.chain', 'chain', compMain], [8, 'switch.fur', null, compMain],
+              [10, 'switch.subCloth', 'gpuc', compSub], [9, 'switch.subChain', 'chain', compSub], [11, 'switch.subFur', null, compSub]];
+  for (const [i, key, dep, comp] of SW) {
     const lb = el('label');
-    const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!Number(v[i] || 0);
+    const cb = el('input'); cb.type = 'checkbox';
+    cb.checked = !!Number(v[i] || 0);
     cb.onchange = () => { v[i] = cb.checked ? '1' : '0'; };
+    if (dep && comp && comp[dep] === false) {
+      lb.classList.add('hintless');           // 只是提示，不禁用
+      lb.title = T('dep.missing', { file: '.' + dep });
+    }
     lb.appendChild(cb); lb.appendChild(el('span', null, T(key)));
     sw.appendChild(lb);
+  }
+
+  // 布料开关开着、但网格没有 .clsp → 警告 + 一键对齐（不自动改）
+  const clothOn = Number(v[S.maskMode === 'main' ? 7 : 10] || 0) === 1;
+  const compForMode = S.maskMode === 'main' ? compMain : compSub;
+  if (clothOn && compForMode && compForMode.clsp === false) {
+    const warn = el('div', 'warnrow');
+    warn.appendChild(el('span', null, T('dep.clothWarn')));
+    const fix = el('button', null, T('dep.align'));
+    fix.onclick = () => {
+      const base = S.maskMode === 'main' ? 6 : 9;
+      v[base + 1] = '0';
+      renderEditor();
+    };
+    warn.appendChild(fix);
+    bottom.appendChild(warn);
   }
   bottom.appendChild(sw);
   box.appendChild(bottom);

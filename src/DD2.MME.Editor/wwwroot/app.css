@@ -163,3 +163,12 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 
 /* 跨类筛选下拉 */
 .filt { max-width: 104px; font-size: 11.5px; padding: 4px 4px; }
+
+/* 缺伴随文件的开关：标灰不可点 */
+.switches label.off { opacity: .38; cursor: not-allowed; }
+.switches label.off input { cursor: not-allowed; }
+
+/* 依赖警告行 */
+.warnrow { display: flex; gap: 8px; align-items: center; margin-top: 6px; color: var(--warn); font-size: 11.5px; }
+.warnrow button { padding: 2px 8px; font-size: 11.5px; }
+.switches label.hintless { color: var(--warn); }
