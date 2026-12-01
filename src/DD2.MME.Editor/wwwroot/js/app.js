@@ -167,6 +167,7 @@ function renderList() {
 
 function selectStyle(s) {
   S.cur = s;
+  S.orig = JSON.parse(JSON.stringify(s.p || {}));   // 原始值快照，用来标黄“有变动”
   const parts = Object.keys(s.p || {});
   S.part = parts[0] || null;
   renderList();
@@ -324,7 +325,7 @@ function renderPart(box, k) {
     if (comp) {
       const dep = ['chain', 'clsp', 'gpuc'].map(k => k + (comp[k] ? ' ✓' : ' ✗')).join('   ');
       const d = el('div', 'note', T('dep.line') + dep);
-      if (!comp.gpuc || !comp.chain) d.style.color = 'var(--warn)';
+      if (!comp.clsp) d.style.color = 'var(--warn)';   // 只有布料(clsp)缺失才真的影响，chain 本来大多没有
       box.appendChild(d);
     }
   }
@@ -380,44 +381,54 @@ function renderPart(box, k) {
   box.appendChild(plist);
   renderRows(plist);
 
-  // 开关：能用的按样式值，缺伴随文件的直接标灰 + 关掉
+  // 开关区：上方 [按网格修改] [恢复默认]，下面 3×2 排列，跟原值不同的标黄
   const bottom = el('div', 'ebottom');
-  const sw = el('div', 'switches');
   const nameMain = S.id2name.get(Number(v[0]) >>> 0);
   const nameSub = S.id2name.get(Number(v[2]) >>> 0);
   if (nameMain) ensureMatCandidates(nameMain);
   if (nameSub) ensureMatCandidates(nameSub);
   const compMain = nameMain ? S.meshComp.get(nameMain) : null;
   const compSub = nameSub ? S.meshComp.get(nameSub) : null;
-  const SW = [[7, 'switch.cloth', 'gpuc', compMain], [6, 'switch.chain', 'chain', compMain], [8, 'switch.fur', null, compMain],
-              [10, 'switch.subCloth', 'gpuc', compSub], [9, 'switch.subChain', 'chain', compSub], [11, 'switch.subFur', null, compSub]];
-  for (const [i, key, dep, comp] of SW) {
+
+  const SW = [[7, 'switch.cloth', compMain], [6, 'switch.chain', compMain], [8, 'switch.fur', compMain],
+              [10, 'switch.subCloth', compSub], [9, 'switch.subChain', compSub], [11, 'switch.subFur', compSub]];
+
+  const bar = el('div', 'warnrow');
+  const clothOn = Number(v[7] || 0) === 1;
+  if (clothOn && compMain && compMain.clsp === false) {
+    bar.appendChild(el('span', null, T('dep.clothWarn')));
+  }
+  bar.appendChild(el('span', 'grow'));
+
+  const alignBtn = el('button', null, T('dep.align'));
+  alignBtn.title = T('dep.alignTip');
+  alignBtn.onclick = () => {
+    // 布料按 .clsp（有就开、没有就关）；骨骼链只在“有 chain 文件”时补上，缺了不动（数据不支持强关）
+    if (compMain) { v[7] = compMain.clsp ? '1' : '0'; if (compMain.chain) v[6] = '1'; }
+    if (compSub) { v[10] = compSub.clsp ? '1' : '0'; if (compSub.chain) v[9] = '1'; }
+    renderEditor();
+  };
+  const resetBtn = el('button', null, T('dep.reset'));
+  resetBtn.title = T('dep.resetTip');
+  resetBtn.onclick = () => {
+    const o = S.orig?.[k];
+    if (o) for (let i = 6; i < 12; i++) v[i] = o[i];
+    renderEditor();
+  };
+  bar.appendChild(alignBtn);
+  bar.appendChild(resetBtn);
+  bottom.appendChild(bar);
+
+  const sw = el('div', 'switches');
+  const orig = S.orig?.[k];
+  for (const [i, key] of SW.map(x => [x[0], x[1]])) {
     const lb = el('label');
     const cb = el('input'); cb.type = 'checkbox';
     cb.checked = !!Number(v[i] || 0);
-    cb.onchange = () => { v[i] = cb.checked ? '1' : '0'; };
-    if (dep && comp && comp[dep] === false) {
-      lb.classList.add('hintless');           // 只是提示，不禁用
-      lb.title = T('dep.missing', { file: '.' + dep });
-    }
+    cb.onchange = () => { v[i] = cb.checked ? '1' : '0'; renderEditor(); };
+    if (orig && String(orig[i]) !== String(v[i])) lb.classList.add('chg');
     lb.appendChild(cb); lb.appendChild(el('span', null, T(key)));
     sw.appendChild(lb);
-  }
-
-  // 布料开关开着、但网格没有 .clsp → 警告 + 一键对齐（不自动改）
-  const clothOn = Number(v[S.maskMode === 'main' ? 7 : 10] || 0) === 1;
-  const compForMode = S.maskMode === 'main' ? compMain : compSub;
-  if (clothOn && compForMode && compForMode.clsp === false) {
-    const warn = el('div', 'warnrow');
-    warn.appendChild(el('span', null, T('dep.clothWarn')));
-    const fix = el('button', null, T('dep.align'));
-    fix.onclick = () => {
-      const base = S.maskMode === 'main' ? 6 : 9;
-      v[base + 1] = '0';
-      renderEditor();
-    };
-    warn.appendChild(fix);
-    bottom.appendChild(warn);
   }
   bottom.appendChild(sw);
   box.appendChild(bottom);

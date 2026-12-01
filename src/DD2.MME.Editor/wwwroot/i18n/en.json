@@ -142,6 +142,9 @@
     "dep.line": "Companions: ",
     "missing": "This mesh has no {file}; switch unavailable",
     "clothWarn": "Cloth is enabled in the style but this mesh has no .clsp",
-    "align": "Disable cloth for this mesh"
+    "align": "Align to mesh",
+    "alignTip": "Cloth follows whether the mesh has .clsp; bone chain only gets enabled if the mesh has .chain",
+    "reset": "Restore default",
+    "resetTip": "Restore the original values from the game style"
   }
 }
