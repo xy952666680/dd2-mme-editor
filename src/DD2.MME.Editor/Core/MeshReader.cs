@@ -2,7 +2,7 @@ using ReeLib;
 
 namespace DD2.MME.Editor.Core;
 
-public sealed record MeshGroupJson(int gid, int mat, float[] v, int[] i);
+public sealed record MeshGroupJson(int gid, int mat, float[] v, int[] i, float[]? n = null);
 public sealed record MeshJson(string name, MeshGroupJson[] groups, string[] materials, float[] bbox,
                               int lodCount, int lod, string? error = null);
 
@@ -48,6 +48,9 @@ public static class MeshReader
                 if (pos.Length == 0) continue;
 
                 var flat = new float[pos.Length * 3];
+                var norms = sub.NormalsTangents;
+                var hasNormals = norms.Length == pos.Length;
+                var nrm = hasNormals ? new float[pos.Length * 3] : null;
                 for (int k = 0; k < pos.Length; k++)
                 {
                     var p = pos[k];
@@ -57,6 +60,13 @@ public static class MeshReader
                     if (p.X < minX) minX = p.X; if (p.X > maxX) maxX = p.X;
                     if (p.Y < minY) minY = p.Y; if (p.Y > maxY) maxY = p.Y;
                     if (p.Z < minZ) minZ = p.Z; if (p.Z > maxZ) maxZ = p.Z;
+                    if (hasNormals)
+                    {
+                        var nv = norms[k].Normal;
+                        nrm![k * 3 + 0] = Round(nv.X);
+                        nrm[k * 3 + 1] = Round(nv.Y);
+                        nrm[k * 3 + 2] = Round(nv.Z);
+                    }
                 }
 
                 // 索引可能是「整块 buffer 的绝对下标」，也可能是「子网格内相对下标」，
@@ -77,7 +87,7 @@ public static class MeshReader
                     ind[k] = (local >= 0 && local < verts) ? local : 0;
                 }
 
-                groups.Add(new MeshGroupJson(group.groupId, sub.materialIndex, flat, ind));
+                groups.Add(new MeshGroupJson(group.groupId, sub.materialIndex, flat, ind, nrm));
             }
         }
 

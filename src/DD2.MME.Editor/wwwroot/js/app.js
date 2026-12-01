@@ -23,6 +23,7 @@ const S = {
   groups: new Map(),        // gid -> [THREE.Mesh]
   hoverGid: null,
   matCand: new Map(),   // meshName -> [{mdf2,hit,total}]
+  onlyFull: localStorage.getItem('mmOnlyFull') === '1',
   palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
             0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
 };
@@ -233,6 +234,19 @@ function renderPart(box, k) {
       if (idx === previewIdx) loadMesh();
     };
     row.appendChild(sel);
+    if (!isMesh) {
+      const lb = el('label', 'mini');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = S.onlyFull;
+      cb.onchange = () => {
+        S.onlyFull = cb.checked;
+        localStorage.setItem('mmOnlyFull', cb.checked ? '1' : '0');
+        renderEditor();
+      };
+      lb.appendChild(cb);
+      lb.appendChild(el('span', null, T('mat.onlyFull')));
+      lb.title = T('mat.onlyFullTip');
+      row.appendChild(lb);
+    }
     fd.appendChild(row);
     f.appendChild(fd);
   }
@@ -490,7 +504,16 @@ function resizeViewer() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  fitDistance();
   updateCamera();
+}
+
+/* 按包围球 + 视角/宽高比算距离，保证四周都留边 */
+function fitDistance() {
+  if (!S.fitRadius) { dist = 2; return; }
+  const vFov = camera.fov * Math.PI / 180;
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(camera.aspect, 0.0001));
+  dist = S.fitRadius / Math.sin(Math.min(vFov, hFov) / 2) * 1.12;
 }
 
 function updateCamera() {
@@ -546,10 +569,11 @@ function buildGeometry(data) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(g.v, 3));
     geo.setIndex(g.i);
-    geo.computeVertexNormals();
+    if (g.n && g.n.length === g.v.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3));
+    else geo.computeVertexNormals();
     const color = S.palette[g.gid % S.palette.length];
     const mat = new THREE.MeshStandardMaterial({
-      color, metalness: .12, roughness: .62, side: THREE.DoubleSide, flatShading: true,
+      color, metalness: .12, roughness: .62, side: THREE.DoubleSide, flatShading: false,
       emissive: new THREE.Color(0x000000),
     });
     const mesh = new THREE.Mesh(geo, mat);
@@ -565,7 +589,8 @@ function buildGeometry(data) {
   const c = box.getCenter(new THREE.Vector3());
   root.position.copy(c).negate();   // 绝对赋值：多次载入不会累积偏移
   const size = box.getSize(new THREE.Vector3());
-  dist = Math.max(size.x, size.y, size.z) * 1.9 || 2;
+  S.fitRadius = Math.max(size.length() / 2, 1e-3);
+  fitDistance();
   updateCamera();
   applyMask();
 }
@@ -648,7 +673,10 @@ function mdfCandidates(idx) {
 
   // 1) 真实反查：网格的材质名被哪些 mdf2 覆盖
   const cand = S.matCand.get(mesh);
-  if (cand && cand.length) return cand.map(c => c.mdf2);
+  if (cand && cand.length) {
+    const full = S.onlyFull ? cand.filter(c => c.hit === c.total) : cand;
+    return (full.length ? full : cand).map(c => c.mdf2);
+  }
 
   // 2) 索引还没回来时，退化成同名/同前缀
   const base = mesh.replace(/_(am|bd|bt|wb|lg|wl)_([fm])$/, '');

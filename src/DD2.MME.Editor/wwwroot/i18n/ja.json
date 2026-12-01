@@ -118,6 +118,8 @@
     "summary": "マテリアル名 {total} 件、{n} 個の mdf2 が対応（完全一致 {full}）",
     "skinOk": "現在の Skin は {skin} ✓",
     "skinMiss": "現在の Skin は {skin}（候補外）",
-    "noCandidate": "このメッシュのマテリアル名を含む mdf2 がありません"
+    "noCandidate": "このメッシュのマテリアル名を含む mdf2 がありません",
+    "onlyFull": "完全一致のみ",
+    "onlyFullTip": "このメッシュのマテリアル名をすべて含む mdf2 だけを表示"
   }
 }

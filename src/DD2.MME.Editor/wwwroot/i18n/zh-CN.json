@@ -118,6 +118,8 @@
     "summary": "材质名 {total} 个，{n} 个 mdf2 覆盖（全命中 {full} 个）",
     "skinOk": "当前 Skin 指向 {skin} ✓",
     "skinMiss": "当前 Skin 指向 {skin}，不在候选里",
-    "noCandidate": "没有 mdf2 覆盖这个网格的材质名"
+    "noCandidate": "没有 mdf2 覆盖这个网格的材质名",
+    "onlyFull": "只显示全命中",
+    "onlyFullTip": "只列出材质名与你这个网格完全对得上的 mdf2（保证渲染不缺材质）"
   }
 }
