@@ -47,6 +47,7 @@ public sealed class ApiServer
             gameDir = _host.Settings.GameDir,
             paks = _host.Files.PakPaths.Select(Path.GetFileName).ToArray(),
             files = _host.Files.FileCount,
+            loose = _host.Files.LooseCount,
             meshes = _host.Files.MeshNames.Count(),
             mdfs = _host.Files.MdfNames.Count(),
             state = _host.LoadState,
@@ -89,6 +90,17 @@ public sealed class ApiServer
             try { return Json(CompanionReader.Read(_host.Files, mesh)); }
             catch (Exception e) { return Err("deps_failed", mesh, e.Message); }
         });
+
+        // 文件归属：这个网格/材质最终来自哪个 pak（mod 覆盖验证用）
+        app.MapGet("/api/where", (string name) => Json(new
+        {
+            name,
+            mesh = _host.Files.SourceOf(name, "mesh"),
+            mdf2 = _host.Files.SourceOf(name, "mdf2"),
+            tex = _host.Files.SourceOf(name, "tex"),
+            clsp = _host.Files.SourceOf(name, "clsp"),
+            gpuc = _host.Files.SourceOf(name, "gpuc"),
+        }));
 
         app.MapGet("/api/meshes", () => Json(_host.Files.MeshNames.ToArray()));
         app.MapGet("/api/mdfs", () => Json(_host.Files.MdfNames.ToArray()));
