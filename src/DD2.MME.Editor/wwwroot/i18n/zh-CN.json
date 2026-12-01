@@ -12,7 +12,13 @@
     "apply": "应用",
     "search": "搜索样式 / 编号 / 名称",
     "loadMods": "加载MOD",
-    "loadModsTip": "打开后同时读取 pak_mods 和 natives 散文件（预览你装的 mod）；关闭时只看原版 + DLC"
+    "loadModsTip": "打开后同时读取 pak_mods 和 natives 散文件（预览你装的 mod）；关闭时只看原版 + DLC",
+    "exportOne": "导出这件",
+    "exportOneTip": "把当前样式的差异导出成 .json 文件",
+    "clearOne": "清除这件",
+    "clearOneAsk": "清除 {name} 的全部改动？",
+    "clearAll": "全部清除",
+    "clearAllAsk": "清除全部 {n} 个样式的改动？"
   },
   "cat": {
     "all": "全部",
@@ -75,7 +81,9 @@
   },
   "list": {
     "count": "{n} 项",
-    "empty": "没有匹配的样式"
+    "empty": "没有匹配的样式",
+    "edited": "已改 {n}",
+    "editedBadge": "已改"
   },
   "editor": {
     "empty": "← 左边选一个样式",
@@ -165,7 +173,12 @@
     "": "重新载入中…"
   },
   "json": {
-    "summary": "差异 JSON（{n} 项）"
+    "summary": "差异 JSON（{n} 项）",
+    "copy": "复制",
+    "copied": "已复制",
+    "saveOne": "导出这件",
+    "openMods": "打开 Mods 目录",
+    "openModsShort": "打开目录"
   },
   "pack": {
     "summary": "差异 JSON（{n} 项）",

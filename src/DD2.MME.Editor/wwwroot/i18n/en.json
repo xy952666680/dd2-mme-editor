@@ -12,7 +12,13 @@
     "apply": "Apply",
     "search": "Search style / no. / name",
     "loadMods": "Load mods",
-    "loadModsTip": "Also read pak_mods and loose natives files (preview your mods). Off = base game + DLC only"
+    "loadModsTip": "Also read pak_mods and loose natives files (preview your mods). Off = base game + DLC only",
+    "exportOne": "Export item",
+    "exportOneTip": "Export the current style diff as a .json file",
+    "clearOne": "Clear item",
+    "clearOneAsk": "Discard all changes of {name}?",
+    "clearAll": "Clear all",
+    "clearAllAsk": "Discard changes of all {n} styles?"
   },
   "cat": {
     "all": "All",
@@ -75,7 +81,9 @@
   },
   "list": {
     "count": "{n} items",
-    "empty": "No matching styles"
+    "empty": "No matching styles",
+    "edited": "{n} edited",
+    "editedBadge": "edited"
   },
   "editor": {
     "empty": "← pick a style on the left",
@@ -165,7 +173,12 @@
     "": "Reloading…"
   },
   "json": {
-    "summary": "Diff JSON ({n} fields)"
+    "summary": "Diff JSON ({n} fields)",
+    "copy": "Copy",
+    "copied": "Copied",
+    "saveOne": "Export this",
+    "openMods": "Open Mods folder",
+    "openModsShort": "Open folder"
   },
   "pack": {
     "summary": "Diff JSON ({n} fields)",

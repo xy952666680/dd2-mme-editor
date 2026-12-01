@@ -177,15 +177,34 @@ function renderList() {
     }
     n++;
     const row = el('div', 'srow' + (S.cur === s ? ' sel' : ''));
+    row.dataset.i = s.__i;
     row.appendChild(el('span', 'dot', '●'));
     row.appendChild(el('span', 'no', '[' + String(s.n).padStart(3, '0') + ']'));
     row.appendChild(el('span', 'nm' + (s.i ? '' : ' none'), s.i || T('editor.noName')));
+    row.appendChild(el('span', 'badge', T('list.editedBadge')));
     row.appendChild(el('span', 'g', T('gender.' + s.g)));
     row.onclick = () => selectStyle(s);
     list.appendChild(row);
   }
   $('#count').textContent = T('list.count', { n });
+  updateEditedMarks();
   if (!n) list.appendChild(el('div', 'empty', T('list.empty')));
+}
+
+function updateEditedMarks() {
+  const edited = new Set();
+  for (const st of S.styles) if (diffStyle(st)) edited.add(st.__i);
+  for (const row of document.querySelectorAll('#list .srow')) {
+    row.classList.toggle('edited', edited.has(Number(row.dataset.i)));
+  }
+  const foot = document.getElementById('editedCount');
+  if (foot) {
+    foot.textContent = edited.size ? T('list.edited', { n: edited.size }) : '';
+    foot.style.color = edited.size ? 'var(--warn)' : '';
+  }
+  const pb = document.getElementById('packBtn');
+  if (pb) pb.disabled = edited.size === 0;
+  return edited.size;
 }
 
 function selectStyle(s) {
@@ -218,6 +237,7 @@ function partLabel(k) { return T('part.' + k) || k.toUpperCase(); }
 
 function renderEditor() {
   const box = $('#editor');
+  setTimeout(updateEditedMarks, 0);
   box.innerHTML = '';
   const s = S.cur;
   if (!s) { box.appendChild(el('div', 'empty', T('editor.empty'))); return; }
@@ -242,7 +262,8 @@ function renderEditor() {
   if (S.part === 'other') renderOther(box);
   else renderPart(box, S.part);
 
-  // 底部：当前样式的差异 JSON
+  // 底部：常驻操作条 + 差异 JSON
+  box.appendChild(renderActionBar());
   const jw = el('div', 'jsonwrap');
   box.appendChild(jw);
   renderCurrentJson(jw);
@@ -1087,10 +1108,7 @@ function renderCurrentJson(host) {
   box.appendChild(sum);
   const pre = el('pre', 'jsonpre', d ? JSON.stringify(d, null, 2) : '{}');
   box.appendChild(pre);
-  if (d) {
-    const p = el('div', 'note', jsonPathOf(S.cur).replace('reframework/data/MeshModEnabler/database/', ''));
-    box.appendChild(p);
-  }
+
   host.appendChild(box);
 }
 
@@ -1163,4 +1181,82 @@ function applyMaskMap(material, maskTex, roTex) {
       ].join(NL));
   };
   material.needsUpdate = true;
+}
+
+
+function downloadText(filename, text) {
+  const blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+
+/* ================= 操作条：导出单件 / 打包 / 清除 ================= */
+
+function renderActionBar() {
+  const bar = el('div', 'actionbar');
+  const d = S.cur ? diffStyle(S.cur) : null;
+
+  const exp = el('button', null, T('action.exportOne'));
+  exp.title = T('action.exportOneTip');
+  exp.disabled = !d;
+  exp.onclick = () => {
+    const j = diffStyle(S.cur);
+    if (!j) return;
+    downloadText(S.cur.s + '.json', JSON.stringify(j, null, 2));
+  };
+
+  const pack = el('button', 'primary', T('action.pack'));
+  pack.title = T('action.packTip');
+  pack.disabled = editedStyles().length === 0;
+  pack.onclick = packFmm;
+
+  const clr = el('button', null, T('action.clearOne'));
+  clr.disabled = !d;
+  clr.onclick = () => {
+    if (!confirm(T('action.clearOneAsk', { name: S.cur.s }))) return;
+    clearStyle(S.cur);
+  };
+
+  const clrAll = el('button', 'danger', T('action.clearAll'));
+  const n = editedStyles().length;
+  clrAll.disabled = n === 0;
+  clrAll.textContent = T('action.clearAll') + (n ? ' (' + n + ')' : '');
+  clrAll.onclick = () => {
+    if (!confirm(T('action.clearAllAsk', { n }))) return;
+    clearAll();
+  };
+
+  bar.append(exp, pack, clr, clrAll);
+  bar.appendChild(el('span', 'grow'));
+
+  const openBtn = el('button', null, T('json.openModsShort'));
+  openBtn.onclick = () => fetch('/api/open?what=mods');
+  bar.appendChild(openBtn);
+  return bar;
+}
+
+function clearStyle(s) {
+  const o = S.origAll[s.__i];
+  if (!o) return;
+  s.p = JSON.parse(JSON.stringify(o.p || {}));
+  s.x = JSON.parse(JSON.stringify(o.x || {}));
+  renderList();
+  renderEditor();
+  loadMesh();
+}
+
+function clearAll() {
+  for (const s of S.styles) {
+    const o = S.origAll[s.__i];
+    if (!o) continue;
+    s.p = JSON.parse(JSON.stringify(o.p || {}));
+    s.x = JSON.parse(JSON.stringify(o.x || {}));
+  }
+  renderList();
+  if (S.cur) { renderEditor(); loadMesh(); }
+  updateEditedMarks();
 }

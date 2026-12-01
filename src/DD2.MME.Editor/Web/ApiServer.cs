@@ -85,6 +85,16 @@ public sealed class ApiServer
         });
 
         // 设置 FMM Mods 目录
+        // 打开文件夹（Mods / 游戏目录）
+        app.MapGet("/api/open", (string what) =>
+        {
+            var dir = what == "mods" ? _host.Settings.ModsDir : _host.Settings.GameDir;
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return Err("dir_not_found");
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true }); }
+            catch (Exception e) { return Err("open_failed", dir, e.Message); }
+            return Json(new { ok = true, dir });
+        });
+
         app.MapPost("/api/modsdir", async (HttpRequest req) =>
         {
             var body = await JsonSerializer.DeserializeAsync<ModsDirRequest>(req.Body);

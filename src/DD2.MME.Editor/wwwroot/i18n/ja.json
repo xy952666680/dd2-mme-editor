@@ -12,7 +12,13 @@
     "apply": "適用",
     "search": "スタイル / 番号 / 名称で検索",
     "loadMods": "MOD を読み込む",
-    "loadModsTip": "pak_mods と natives のファイルも読む（導入済み MOD をプレビュー）。オフ＝本体＋DLC のみ"
+    "loadModsTip": "pak_mods と natives のファイルも読む（導入済み MOD をプレビュー）。オフ＝本体＋DLC のみ",
+    "exportOne": "この件を書き出す",
+    "exportOneTip": "現在のスタイルの差分を .json で保存",
+    "clearOne": "この件をクリア",
+    "clearOneAsk": "{name} の変更をすべて破棄しますか？",
+    "clearAll": "すべてクリア",
+    "clearAllAsk": "{n} 件の変更をすべて破棄しますか？"
   },
   "cat": {
     "all": "すべて",
@@ -75,7 +81,9 @@
   },
   "list": {
     "count": "{n} 件",
-    "empty": "該当するスタイルなし"
+    "empty": "該当するスタイルなし",
+    "edited": "{n} 件変更",
+    "editedBadge": "変更"
   },
   "editor": {
     "empty": "← 左のリストから選んでください",
@@ -165,7 +173,12 @@
     "": "再読み込み中…"
   },
   "json": {
-    "summary": "差分 JSON（{n} 項目）"
+    "summary": "差分 JSON（{n} 項目）",
+    "copy": "コピー",
+    "copied": "コピー済み",
+    "saveOne": "この件を書き出す",
+    "openMods": "Mods フォルダを開く",
+    "openModsShort": "フォルダを開く"
   },
   "pack": {
     "summary": "差分 JSON（{n} 項目）",
