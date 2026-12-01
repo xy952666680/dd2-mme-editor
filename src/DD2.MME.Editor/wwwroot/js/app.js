@@ -232,8 +232,9 @@ const SCOPES = [
 
 function filterOf(part) {
   const cat = CAT_PFX[S.cur?.c] || 'ALL';
+  const gen = S.cur?.g === 'M' ? 'M' : (S.cur?.g === 'F' ? 'F' : 'ALL');   // 默认跟当前样式同性别
   let f = S.meshFilter[part];
-  if (!f) f = S.meshFilter[part] = { scope: cat, gen: 'ALL' };
+  if (!f) f = S.meshFilter[part] = { scope: cat, gen };
   if (f.scope === 'SELF') f.scope = cat;      // 老数据里存过“本类”，迁移成具体分类
   return f;
 }
