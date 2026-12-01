@@ -243,7 +243,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .arow button.danger { border-color: #5d2f2f; color: var(--danger); }
 .arow button.ghost { color: var(--muted); }
 .arow button:disabled { opacity: .4; }
-.ebottom .switches { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; }
+.ebottom .switches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; margin-top: 12px; }
 
 #editor, #editor * { text-align: left; }
 #editor .gitem .c0 { display: none; }
@@ -278,4 +278,4 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .field > label.labrow .mini { margin-left: auto; display: flex; align-items: center; gap: 4px;
                               height: 14px; font-size: 11px; color: var(--dim); cursor: pointer; }
 .field > label.labrow .mini input { margin: 0; }
-.switches { grid-template-columns: repeat(3, 1fr); }
+.switches { grid-template-columns: repeat(3, 1fr) !important; }
