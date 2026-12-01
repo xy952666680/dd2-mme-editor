@@ -628,6 +628,7 @@ function initViewer() {
   });
   cv.addEventListener('wheel', e => {
     e.preventDefault();
+    S.userZoom = true;
     dist = Math.max(.6, Math.min(8, dist * (e.deltaY > 0 ? 1.1 : .9)));
     updateCamera();
   }, { passive: false });
@@ -645,7 +646,7 @@ function resizeViewer() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  fitDistance();
+  if (!S.userZoom) fitDistance();   // 用户自己缩放过就别抢镜头
   updateCamera();
 }
 
@@ -742,6 +743,7 @@ function buildGeometry(data) {
     geo.setIndex(g.i);
     if (g.n && g.n.length === g.v.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3));
     else geo.computeVertexNormals();
+    if (g.t && g.t.length === (g.v.length / 3) * 2) geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.t, 2));
     const color = S.palette[g.gid % S.palette.length];
     const mat = new THREE.MeshStandardMaterial({
       color, metalness: .12, roughness: .62, side: THREE.DoubleSide, flatShading: false,

@@ -2,7 +2,7 @@ using ReeLib;
 
 namespace DD2.MME.Editor.Core;
 
-public sealed record MeshGroupJson(int gid, int mat, float[] v, int[] i, float[]? n = null);
+public sealed record MeshGroupJson(int gid, int mat, float[] v, int[] i, float[]? n = null, float[]? t = null);
 public sealed record MeshJson(string name, MeshGroupJson[] groups, string[] materials, float[] bbox,
                               int lodCount, int lod, string? error = null);
 
@@ -23,6 +23,21 @@ public static class MeshReader
         using var fh = new FileHandler(new MemoryStream(bytes), entryPath);
         var mf = new MeshFile(fh);
         mf.Read();
+
+        // DD2 的网格有 streaming 段：主体低模 + 流式高模，不合并就只有个"素体"
+        try
+        {
+            if (mf.StreamingInfo != null && mf.StreamingBuffers is { Count: > 0 })
+            {
+                fh.Seek(0);
+                mf.LoadStreamingData(fh);
+                mf.MergeStreamingMeshData();
+            }
+        }
+        catch (Exception ex)
+        {
+            AppPaths.Log("流式网格合并失败 " + name + ": " + ex.Message);
+        }
 
         if (mf.MeshData == null)
             return new MeshJson(name, [], [], [], 0, 0, "网格没有主数据（可能只有 shadow/streaming）");
@@ -51,6 +66,9 @@ public static class MeshReader
                 var norms = sub.NormalsTangents;
                 var hasNormals = norms.Length == pos.Length;
                 var nrm = hasNormals ? new float[pos.Length * 3] : null;
+                var uvs = sub.UV0;
+                var hasUvs = uvs.Length == pos.Length;
+                var uvt = hasUvs ? new float[pos.Length * 2] : null;
                 for (int k = 0; k < pos.Length; k++)
                 {
                     var p = pos[k];
@@ -66,6 +84,12 @@ public static class MeshReader
                         nrm![k * 3 + 0] = Round(nv.X);
                         nrm[k * 3 + 1] = Round(nv.Y);
                         nrm[k * 3 + 2] = Round(nv.Z);
+                    }
+                    if (hasUvs)
+                    {
+                        var uv = uvs[k];
+                        uvt![k * 2 + 0] = Round((float)uv.x);
+                        uvt[k * 2 + 1] = Round((float)uv.y);
                     }
                 }
 
@@ -87,7 +111,7 @@ public static class MeshReader
                     ind[k] = (local >= 0 && local < verts) ? local : 0;
                 }
 
-                groups.Add(new MeshGroupJson(group.groupId, sub.materialIndex, flat, ind, nrm));
+                groups.Add(new MeshGroupJson(group.groupId, sub.materialIndex, flat, ind, nrm, uvt));
             }
         }
 
