@@ -335,71 +335,67 @@ function renderPart(box, k) {
   }
   box.appendChild(f);
 
-  // ---------- 部位件表：主件 / 子件 两列 ----------
+  // ---------- 部位件：主件/子件 切换 + 单掩码 + 分组 ----------
   const gids = gidsOfMesh();
   const table = el('div', 'gtable');
 
-  const head = el('div', 'gtrow ghead');
-  head.append(el('span', 'c0', T('group.part')), el('span', 'c1', T('mask.mainShort')), el('span', 'c2', T('mask.subShort')));
-  table.appendChild(head);
+  const segRow = el('div', 'gtrow');
+  segRow.appendChild(el('span', 'c0', T('group.part')));
+  const seg = el('div', 'seg');
+  for (const mode of ['main', 'sub']) {
+    const b = el('button', S.maskMode === mode ? 'on' : '', T(mode === 'main' ? 'mask.mainShort' : 'mask.subShort'));
+    b.onclick = () => {
+      if (S.maskMode !== mode) { S.maskMode = mode; loadMesh(); }
+      renderEditor();
+    };
+    seg.appendChild(b);
+  }
+  segRow.appendChild(seg);
+  table.appendChild(segRow);
 
-  // 掩码行
   const mrow = el('div', 'gtrow');
   mrow.appendChild(el('span', 'c0 dim', T('group.mask')));
-  for (const mode of ['main', 'sub']) {
-    const cell = el('div', 'cell');
-    const val = maskOf(mode);
-    const inp = el('input'); inp.type = 'text'; inp.className = 'midx';
-    inp.value = val == null ? '' : maskDecU(val);
-    inp.placeholder = T('mask.unknown');
-    const hx = el('span', 'hex', maskHex(val));
-    inp.oninput = () => {
-      const nm = toU64(inp.value);
-      if (nm == null && inp.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
-      setMaskOf(mode, nm || 0n);
-      hx.textContent = maskHex(nm || 0n);
-      applyMask(); syncRows(); renderList();
-    };
-    cell.append(inp, hx);
-    mrow.appendChild(cell);
-  }
+  const mcell = el('div', 'cell wide');
+  const val = maskOf(S.maskMode);
+  const inp = el('input'); inp.type = 'text'; inp.className = 'midx';
+  inp.value = val == null ? '' : maskDecU(val);
+  inp.placeholder = T('mask.unknown');
+  const hx = el('span', 'hex', maskHex(val));
+  inp.oninput = () => {
+    const nm = toU64(inp.value);
+    if (nm == null && inp.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
+    setMaskOf(S.maskMode, nm || 0n);
+    hx.textContent = maskHex(nm || 0n);
+    applyMask(); syncRows(); renderList();
+  };
+  mcell.append(inp, hx);
+  mrow.appendChild(mcell);
   table.appendChild(mrow);
 
-  // 分组按钮行（每列只管自己的掩码）
   const brow = el('div', 'gtrow');
   brow.appendChild(el('span', 'c0 dim', T('group.group')));
-  for (const mode of ['main', 'sub']) {
-    const cell = el('div', 'cell btns');
-    const on = el('button', null, T('btn.allOn')); on.onclick = () => setAllBits(mode, true);
-    const off = el('button', null, T('btn.allOff')); off.onclick = () => setAllBits(mode, false);
-    const def = el('button', null, T('btn.default')); def.onclick = () => resetMask(mode);
-    cell.append(on, off, def);
-    brow.appendChild(cell);
-  }
+  const bcell = el('div', 'cell btns');
+  const on = el('button', null, T('btn.allOn')); on.onclick = () => setAllBits(S.maskMode, true);
+  const off = el('button', null, T('btn.allOff')); off.onclick = () => setAllBits(S.maskMode, false);
+  const def = el('button', null, T('btn.default')); def.onclick = () => resetMask(S.maskMode);
+  bcell.append(on, off, def);
+  brow.appendChild(bcell);
   table.appendChild(brow);
 
-  // 分组行：每行两个勾（主件 / 子件）
   const glist = el('div', 'glist');
   if (!gids.length) glist.appendChild(el('div', 'empty', S.mesh ? T('viewer.none') : T('viewer.loading')));
   for (const gid of gids) {
     const row = el('div', 'gtrow gitem');
     row.dataset.gid = gid;
-    const nm = el('span', 'c0');
-    nm.appendChild(el('span', 'gno', 'G' + gid));
-    nm.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
-    row.appendChild(nm);
-    for (const mode of ['main', 'sub']) {
-      const cell = el('div', 'cell');
-      const cb = el('input'); cb.type = 'checkbox'; cb.dataset.mode = mode;
-      cb.checked = bitSet(mode, gid);
-      cb.onchange = () => {
-        if (mode !== S.maskMode) { S.maskMode = mode; loadMesh(); }
-        toggleBit(mode, gid, cb.checked);
-        applyMask(); syncInputs(); renderList();
-      };
-      cell.appendChild(cb);
-      row.appendChild(cell);
-    }
+    const cell = el('div', 'cell left');
+    const cb = el('input'); cb.type = 'checkbox'; cb.dataset.mode = S.maskMode;
+    cb.checked = bitSet(S.maskMode, gid);
+    cb.onchange = () => { toggleBit(S.maskMode, gid, cb.checked); syncInputs(); applyMask(); renderList(); };
+    cell.appendChild(cb);
+    cell.appendChild(el('span', 'gno', 'G' + gid));
+    cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
+    row.appendChild(el('span', 'c0', ''));
+    row.appendChild(cell);
     row.onmouseenter = () => highlightGid(gid, true);
     row.onmouseleave = () => highlightGid(gid, false);
     glist.appendChild(row);
@@ -523,10 +519,12 @@ function renderRows(plist) {
 }
 
 function syncRows() {
+  const m = maskOf(S.maskMode);
   for (const row of document.querySelectorAll('.gitem')) {
     const gid = Number(row.dataset.gid);
-    for (const cb of row.querySelectorAll('input[data-mode]')) {
-      const m = maskOf(cb.dataset.mode);
+    const cb = row.querySelector('input[type=checkbox]');
+    if (cb) {
+      cb.dataset.mode = S.maskMode;
       cb.checked = m == null ? false : (m & bitOf(gid)) !== 0n;
     }
   }
@@ -534,15 +532,13 @@ function syncRows() {
 }
 
 function syncInputs() {
-  const cells = document.querySelectorAll('#editor .gtable .midx');
-  ['main', 'sub'].forEach((mode, i) => {
-    const inp = cells[i];
-    if (!inp) return;
-    const m = maskOf(mode);
+  const inp = document.querySelector('#editor .gtable .midx');
+  const m = maskOf(S.maskMode);
+  if (inp) {
     inp.value = m == null ? '' : maskDecU(m);
     const hx = inp.nextElementSibling;
     if (hx) hx.textContent = maskHex(m);
-  });
+  }
 }
 
 function syncMaskInputs() {
@@ -682,8 +678,14 @@ async function loadMesh() {
   const v = S.cur?.p?.[S.part];
   if (!v || S.part === 'other') { clearScene(); $('#vstats').textContent = ''; return; }
   const meshIdx = S.maskMode === 'main' ? 0 : 2;
-  const name = S.id2name.get(Number(v[meshIdx]) >>> 0);
-  if (!name) { clearScene(); $('#vmsg').textContent = T('viewer.none'); $('#vstats').textContent = ''; if ($('#plist')) renderRows($('#plist')); return; }
+  let name = S.id2name.get(Number(v[meshIdx]) >>> 0);
+  // 子件没设网格时兜底用主件网格，否则分组列表和预览一起消失，没法编辑子掩码
+  S.meshFallback = false;
+  if (!name && S.maskMode === 'sub') {
+    name = S.id2name.get(Number(v[0]) >>> 0);
+    S.meshFallback = !!name;
+  }
+  if (!name) { clearScene(); $('#vmsg').textContent = T('viewer.none'); $('#vstats').textContent = ''; renderEditor(); return; }
   $('#vmsg').textContent = T('viewer.loading');
   const data = await fetch('/api/mesh?name=' + encodeURIComponent(name)).then(r => r.json()).catch(e => ({ error: 'generic', detail: e.message }));
   if (data.error) {
@@ -694,7 +696,7 @@ async function loadMesh() {
   S.mesh = data;
   buildGeometry(data);
   ensureMatCandidates(name);
-  $('#vmsg').textContent = '';
+  $('#vmsg').textContent = S.meshFallback ? T('viewer.fallback') : '';
   const verts = data.groups.reduce((a, g) => a + g.v.length / 3, 0);
   const tris = data.groups.reduce((a, g) => a + g.i.length / 3, 0);
   $('#vstats').textContent = T('viewer.stats', { g: new Set(data.groups.map(g => g.gid)).size, v: verts, t: tris });

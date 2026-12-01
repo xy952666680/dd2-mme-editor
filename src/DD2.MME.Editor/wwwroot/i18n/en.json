@@ -102,7 +102,8 @@
     "stats": "{g} groups · {v} verts · {t} tris",
     "meshMat": "Mesh materials",
     "mdfMat": "Style materials",
-    "hoverTip": "hover a row to highlight the mesh, hover the mesh to highlight the row"
+    "hoverTip": "hover a row to highlight the mesh, hover the mesh to highlight the row",
+    "fallback": "Sub mesh not set — previewing main mesh"
   },
   "status": {
     "loading": "Loading…",
