@@ -984,6 +984,7 @@ async function applyTextures(meshData) {
 
     const albd = (m.textures || []).find(t => t.type === 'BaseDielectricMap');
     const nrmr = (m.textures || []).find(t => t.type === 'NormalRoughnessMap');
+    const mskm = (m.textures || []).find(t => t.type === 'MaskMap');
 
     if (albd) pending.push(loadTex(albd.path, true).then(t => {
       if (!t || !mesh.material) return;
@@ -996,9 +997,18 @@ async function applyTextures(meshData) {
     if (nrmr) pending.push(loadTex(nrmr.path, false).then(t => {
       if (!t || !mesh.material) return;
       mesh.material.normalMap = t;
+      // RE Engine 的 NRMR：RG=法线XY，B=粗糙度（A 常见是 AO）。three 的 roughnessMap 只读 G，
+      // 所以先只当法线用，粗糙度交给 MaskMap/默认值，避免把法线通道当粗糙度用。
       mesh.material.normalScale = new THREE.Vector2(1, 1);
       mesh.material.needsUpdate = true;
     }));
+
+    if (mskm) pending.push((async () => {
+      const mt = await loadTex(mskm.path, false);
+      const rt = nrmr ? await loadTex(nrmr.path, false) : null;
+      if (!mt || !mesh.material) return;
+      applyMaskMap(mesh.material, mt, rt);
+    })());
   }
   await Promise.all(pending);
 }
@@ -1116,4 +1126,39 @@ async function postJson(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     return await r.json();
   } catch (e) { return { error: String(e) }; }
+}
+
+
+/* ================= MaskMap -> 金属度/粗糙度 =================
+   DD2 的 MSKM 四通道含义没有官方文档，这里按 RE Engine 常见布局：
+     R = 金属度(metal)   G = 粗糙度(rough)   B = 细节/其它   A = AO
+   three 的 metalnessMap 读 B、roughnessMap 读 G，跟这个布局对不上，
+   所以用 onBeforeCompile 自己采样，通道可以在下面换。 */
+// GLSL 需要真实换行，这里用 join 拼，避免转义踩坑
+const NL = String.fromCharCode(10);
+
+function applyMaskMap(material, maskTex, roTex) {
+  material.metalness = 1.0;   // 由 MSKM.R 调制
+  material.roughness = 1.0;   // 由 NRMR.B 调制
+  material.defines = Object.assign({}, material.defines, { USE_UV: '' });
+  // 不加缓存 key 的话，three 会把所有材质当成同一个 program，onBeforeCompile 的改动被复用丢掉
+  material.customProgramCacheKey = () => 'mask' + (roTex ? '+ro' : '');
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.maskMap = { value: maskTex };
+    if (roTex) shader.uniforms.roMap = { value: roTex };
+    let common = ['#include <common>', 'uniform sampler2D maskMap;'];
+    if (roTex) common.push('uniform sampler2D roMap;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', common.join(NL))
+      .replace('#include <roughnessmap_fragment>', [
+        'float roughnessFactor = roughness;',
+        roTex ? 'roughnessFactor *= texture2D( roMap, vUv ).b;' : '',
+        'vec4 maskTexel = texture2D( maskMap, vUv );',
+      ].filter(Boolean).join(NL))
+      .replace('#include <metalnessmap_fragment>', [
+        'float metalnessFactor = metalness;',
+        'metalnessFactor *= maskTexel.r;',
+      ].join(NL));
+  };
+  material.needsUpdate = true;
 }
