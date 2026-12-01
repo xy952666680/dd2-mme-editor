@@ -53,6 +53,7 @@ public sealed class ApiServer
             state = _host.LoadState,
             error = _host.Files.Error,
             lang = _host.Settings.Lang,
+            mods = _host.Settings.LoadMods,
             version = typeof(ApiServer).Assembly.GetName().Version?.ToString(),
         }));
 
@@ -66,6 +67,19 @@ public sealed class ApiServer
             _host.Settings.Save();
             Task.Run(() => _host.LoadGame(dir));
             return Json(new { ok = true, dir });
+        });
+
+        app.MapPost("/api/mods", async (HttpRequest req) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<ModsRequest>(req.Body);
+            if (body?.on != null)
+            {
+                _host.Settings.LoadMods = body.on.Value;
+                _host.Settings.Save();
+                var dir = _host.Settings.GameDir;
+                if (!string.IsNullOrWhiteSpace(dir)) Task.Run(() => _host.LoadGame(dir!));
+            }
+            return Json(new { ok = true, mods = _host.Settings.LoadMods });
         });
 
         app.MapPost("/api/lang", async (HttpRequest req) =>
@@ -204,4 +218,5 @@ public sealed class ApiServer
 
     private sealed record GameDirRequest(string? dir);
     private sealed record LangRequest(string? lang);
+    private sealed record ModsRequest(bool? on);
 }

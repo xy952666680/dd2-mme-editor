@@ -9,6 +9,9 @@ public sealed class Settings
     public int LastStyleIndex { get; set; } = -1;
     public string Lang { get; set; } = "zh-CN";
 
+    /// <summary>是否加载 mod（pak_mods/*.pak + natives 散文件）。默认关，只看原版 + DLC。</summary>
+    public bool LoadMods { get; set; }
+
     public static Settings Load()
     {
         try

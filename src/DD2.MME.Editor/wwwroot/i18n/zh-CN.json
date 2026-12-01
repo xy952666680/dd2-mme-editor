@@ -10,7 +10,9 @@
     "reset": "还原",
     "pack": "打包 JSON",
     "apply": "应用",
-    "search": "搜索样式 / 编号 / 名称"
+    "search": "搜索样式 / 编号 / 名称",
+    "loadMods": "加载MOD",
+    "loadModsTip": "打开后同时读取 pak_mods 和 natives 散文件（预览你装的 mod）；关闭时只看原版 + DLC"
   },
   "cat": {
     "all": "全部",
@@ -94,7 +96,8 @@
     "ready": "就绪",
     "noGame": "未设置游戏目录",
     "indexing": "{n} 个文件 · {p} 个 pak",
-    "styles": "{n} 个样式"
+    "styles": "{n} 个样式",
+    "reloading": "重新载入中…"
   },
   "err": {
     "dir_not_found": "目录不存在或没有 re_chunk_000.pak",
@@ -154,5 +157,11 @@
     "noGpuc": "gpuc 无",
     "chainDetail": "chain {g} 条链 / {n} 节点",
     "noChain": "chain 无"
+  },
+  "loadModsTip": {
+    "": "打开后同时读取 pak_mods 和 natives 散文件（预览你装的 mod）；关闭时只看原版 + DLC"
+  },
+  "reloading": {
+    "": "重新载入中…"
   }
 }

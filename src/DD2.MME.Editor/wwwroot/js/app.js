@@ -71,6 +71,8 @@ function renderStatus() {
   if (!st.gameDir) { chip.className = 'chip warn'; chip.textContent = T('status.noGame'); }
   else if (st.error) { chip.className = 'chip err'; chip.textContent = st.error; }
   else { chip.className = 'chip ok'; chip.textContent = st.state || T('status.loading'); }
+  const mt = $('#loadMods'), mtl = $('#modToggle');
+  if (mt) { mt.checked = !!st.mods; mtl.classList.toggle('on', !!st.mods); }
   $('#pickDir').style.display = st.gameDir ? '' : '';
 }
 
@@ -81,6 +83,18 @@ function wireTop() {
     fillCats(); fillGenders(); renderStatus(); renderList();
     if (S.cur) renderEditor();
     fetch('/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: e.target.value }) });
+  };
+  const mt = $('#loadMods');
+  if (mt) mt.onchange = async () => {
+    const on = mt.checked;
+    $('#modToggle').classList.toggle('on', on);
+    $('#chip').className = 'chip';
+    $('#chip').textContent = T('status.reloading');
+    await fetch('/api/mods', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ on }),
+    });
+    setTimeout(() => location.reload(), 1500);
   };
   $('#pickDir').onclick = () => {
     // WebView2 里走原生目录选择；浏览器里退化成手填

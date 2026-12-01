@@ -10,7 +10,9 @@
     "reset": "リセット",
     "pack": "JSON を書き出す",
     "apply": "適用",
-    "search": "スタイル / 番号 / 名称で検索"
+    "search": "スタイル / 番号 / 名称で検索",
+    "loadMods": "MOD を読み込む",
+    "loadModsTip": "pak_mods と natives のファイルも読む（導入済み MOD をプレビュー）。オフ＝本体＋DLC のみ"
   },
   "cat": {
     "all": "すべて",
@@ -94,7 +96,8 @@
     "ready": "準備完了",
     "noGame": "ゲームフォルダ未設定",
     "indexing": "{n} ファイル · {p} パック",
-    "styles": "{n} スタイル"
+    "styles": "{n} スタイル",
+    "reloading": "再読み込み中…"
   },
   "err": {
     "dir_not_found": "フォルダが存在しないか re_chunk_000.pak がありません",
@@ -154,5 +157,11 @@
     "noGpuc": "gpuc なし",
     "chainDetail": "chain {g} 本 / {n} ノード",
     "noChain": "chain なし"
+  },
+  "loadModsTip": {
+    "": "pak_mods と natives のファイルも読む（導入済み MOD をプレビュー）。オフ＝本体＋DLC のみ"
+  },
+  "reloading": {
+    "": "再読み込み中…"
   }
 }

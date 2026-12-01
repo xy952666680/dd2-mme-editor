@@ -106,14 +106,14 @@ public sealed partial class GameFiles
     }
 
     /// <summary>载入游戏目录：定位 pak、按清单建索引。返回文件数。</summary>
-    public int Load(string gameDir, Action<string>? progress = null)
+    public int Load(string gameDir, bool includeMods = false, Action<string>? progress = null)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         CloseAll();
         Error = null;
         GameDir = gameDir;
 
-        var paks = EnumeratePaks(gameDir).ToArray();
+        var paks = EnumeratePaks(gameDir, includeMods).ToArray();
 
         if (paks.Length == 0)
         {
@@ -177,7 +177,7 @@ public sealed partial class GameFiles
         }
 
         // 3) 散文件覆盖：natives/ 下的文件优先级最高（FMM loose 模式）
-        var looseCount = ScanLoose(gameDir, progress);
+        var looseCount = includeMods ? ScanLoose(gameDir, progress) : 0;
 
         AppPaths.Log($"索引完成: {_byKey.Count} 个唯一文件（{added} 条目）/ {paks.Length} 个 pak / 散文件 {looseCount} / {sw.ElapsedMilliseconds}ms");
         return _byKey.Count;
@@ -189,7 +189,7 @@ public sealed partial class GameFiles
     /// 2. dlc/re_dlc_*.pak
     /// 3. pak_mods/*.pak（FMM 按文件名顺序，x0000 在前）
     /// </summary>
-    public static IEnumerable<string> EnumeratePaks(string gameDir)
+    public static IEnumerable<string> EnumeratePaks(string gameDir, bool includeMods = true)
     {
         if (!Directory.Exists(gameDir)) yield break;
 
@@ -201,6 +201,8 @@ public sealed partial class GameFiles
         if (Directory.Exists(dlc))
             foreach (var p in Directory.GetFiles(dlc, "*.pak").OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
                 yield return p;
+
+        if (!includeMods) yield break;   // 关掉 MOD 时只读原版 + DLC
 
         var mods = Path.Combine(gameDir, "pak_mods");
         if (Directory.Exists(mods))

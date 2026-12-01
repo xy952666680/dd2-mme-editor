@@ -10,7 +10,9 @@
     "reset": "Reset",
     "pack": "Pack JSON",
     "apply": "Apply",
-    "search": "Search style / no. / name"
+    "search": "Search style / no. / name",
+    "loadMods": "Load mods",
+    "loadModsTip": "Also read pak_mods and loose natives files (preview your mods). Off = base game + DLC only"
   },
   "cat": {
     "all": "All",
@@ -94,7 +96,8 @@
     "ready": "Ready",
     "noGame": "No game folder",
     "indexing": "{n} files · {p} paks",
-    "styles": "{n} styles"
+    "styles": "{n} styles",
+    "reloading": "Reloading…"
   },
   "err": {
     "dir_not_found": "Folder does not exist or has no re_chunk_000.pak",
@@ -154,5 +157,11 @@
     "noGpuc": "no gpuc",
     "chainDetail": "chain {g} chains / {n} nodes",
     "noChain": "no chain"
+  },
+  "loadModsTip": {
+    "": "Also read pak_mods and loose natives files (preview your mods). Off = base game + DLC only"
+  },
+  "reloading": {
+    "": "Reloading…"
   }
 }
