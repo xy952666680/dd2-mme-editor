@@ -7,7 +7,7 @@
     "pickDir": "ゲームフォルダを選択",
     "reload": "再読み込み",
     "save": "保存",
-    "reset": "リセット",
+    "reset": "初期化",
     "pack": "FMM に書き出す",
     "apply": "適用",
     "search": "スタイル / 番号 / 名称で検索",
@@ -18,7 +18,12 @@
     "clearOne": "この件をクリア",
     "clearOneAsk": "{name} の変更をすべて破棄しますか？",
     "clearAll": "すべてクリア",
-    "clearAllAsk": "{n} 件の変更をすべて破棄しますか？"
+    "clearAllAsk": "{n} 件の変更をすべて破棄しますか？",
+    "local": "この装備",
+    "global": "全体",
+    "exportJson": "JSON 出力",
+    "exportJsonTip": "このスタイルの差分だけ出力",
+    "exportMod": "MOD 出力"
   },
   "cat": {
     "all": "すべて",
@@ -187,5 +192,10 @@
     "askDir": "FMM の Mods フォルダ（例 ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods）",
     "done": "生成しました: {path}\n{n} スタイル",
     "failed": "書き出し失敗: {err}"
+  },
+  "group": {
+    "part": "部位",
+    "mask": "マスク",
+    "group": "グループ"
   }
 }

@@ -7,7 +7,7 @@
     "pickDir": "选择游戏目录",
     "reload": "重新载入",
     "save": "保存",
-    "reset": "还原",
+    "reset": "恢复默认",
     "pack": "打包 FMM",
     "apply": "应用",
     "search": "搜索样式 / 编号 / 名称",
@@ -18,7 +18,12 @@
     "clearOne": "清除这件",
     "clearOneAsk": "清除 {name} 的全部改动？",
     "clearAll": "全部清除",
-    "clearAllAsk": "清除全部 {n} 个样式的改动？"
+    "clearAllAsk": "清除全部 {n} 个样式的改动？",
+    "local": "当前装备",
+    "global": "全局装备",
+    "exportJson": "导出 JSON",
+    "exportJsonTip": "只导出这一件的差异",
+    "exportMod": "导出 MOD 包"
   },
   "cat": {
     "all": "全部",
@@ -57,7 +62,7 @@
     "dec": "十进制",
     "hex": "十六进制",
     "unknown": "未知（可手填）",
-    "bad": "格式错误",
+    "bad": "格式错",
     "mainShort": "主件",
     "subShort": "子件"
   },
@@ -187,5 +192,10 @@
     "askDir": "FMM 的 Mods 目录（例如 ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods）",
     "done": "已生成：{path}\n包含 {n} 个样式",
     "failed": "打包失败：{err}"
+  },
+  "group": {
+    "part": "部位件",
+    "mask": "掩码",
+    "group": "分组"
   }
 }

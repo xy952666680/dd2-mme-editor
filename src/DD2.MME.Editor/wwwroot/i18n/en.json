@@ -18,7 +18,12 @@
     "clearOne": "Clear item",
     "clearOneAsk": "Discard all changes of {name}?",
     "clearAll": "Clear all",
-    "clearAllAsk": "Discard changes of all {n} styles?"
+    "clearAllAsk": "Discard changes of all {n} styles?",
+    "local": "Current",
+    "global": "All gear",
+    "exportJson": "Export JSON",
+    "exportJsonTip": "Export this style diff only",
+    "exportMod": "Export MOD"
   },
   "cat": {
     "all": "All",
@@ -57,7 +62,7 @@
     "dec": "Decimal",
     "hex": "Hex",
     "unknown": "unknown (editable)",
-    "bad": "invalid",
+    "bad": "bad",
     "mainShort": "Main",
     "subShort": "Sub"
   },
@@ -187,5 +192,10 @@
     "askDir": "FMM Mods folder (e.g. ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods)",
     "done": "Created: {path}\n{n} styles",
     "failed": "Pack failed: {err}"
+  },
+  "group": {
+    "part": "Part",
+    "mask": "Mask",
+    "group": "Groups"
   }
 }

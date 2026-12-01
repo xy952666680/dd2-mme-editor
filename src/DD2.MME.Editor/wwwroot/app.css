@@ -212,3 +212,31 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .srow.edited .badge { display: inline-block; }
 /* 操作条常驻在可视区底部 */
 .actionbar { position: sticky; bottom: 0; background: var(--bg); z-index: 5; }
+
+/* 部位件表：部位件 | 主件 | 子件 */
+.gtable { margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.gtrow { display: grid; grid-template-columns: 1fr 128px 128px; align-items: center; gap: 6px;
+        padding: 3px 8px; font-size: 12px; }
+.gtrow.ghead { background: var(--card); font-size: 11px; color: var(--muted); padding: 4px 8px; }
+.gtrow .c1, .gtrow .c2 { text-align: center; }
+.gtrow .cell { display: flex; gap: 4px; align-items: center; justify-content: center; }
+.gtrow .cell.btns { gap: 3px; }
+.gtrow .cell.btns button { padding: 0 6px; font-size: 10.5px; line-height: 18px; }
+.gtrow .midx { width: 84px; font-size: 11px; }
+.gtrow .hex { font-size: 10px; color: var(--muted); }
+.glist { max-height: 230px; overflow: auto; }
+.gitem:hover { background: var(--card); }
+.gitem .gno { color: var(--muted); margin-right: 6px; font-size: 11px; }
+.gitem input[type=checkbox] { accent-color: var(--accent); }
+
+/* 两行操作条 */
+.actionbar { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 6px; margin-top: 10px;
+             border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--bg); z-index: 5; }
+.arow { display: flex; gap: 6px; align-items: center; }
+.arow .alabel { font-size: 11.5px; color: var(--muted); width: 60px; flex: none; }
+.arow button { padding: 3px 10px; font-size: 12px; }
+.arow button.primary { border-color: var(--accent); color: var(--accent); }
+.arow button.danger { border-color: #5d2f2f; color: var(--danger); }
+.arow button.ghost { margin-left: auto; color: var(--muted); }
+.arow button:disabled { opacity: .4; }
+.ebottom .switches { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }

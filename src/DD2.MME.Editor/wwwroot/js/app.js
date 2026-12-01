@@ -48,6 +48,7 @@ function toU64(v) {
 }
 const maskHex = m => m == null ? '—' : '0x' + m.toString(16);
 const maskDec = m => m == null ? '' : BigInt.asIntN(64, m).toString();
+const maskDecU = m => m == null ? '' : BigInt.asUintN(64, m).toString();
 const bitOf = gid => (1n << BigInt(gid)) & MASK64;
 
 /* ---------------- i18n 小工具 ---------------- */
@@ -273,7 +274,7 @@ function renderPart(box, k) {
   const s = S.cur;
   const v = s.p[k];
 
-  // 四行：网格 / 材质 / 子网格 / 子材质（对应 _XxxMeshID/_XxxSkinID/_XxxSubMeshID/_XxxSubSkinID）
+  // ---------- 四行字段（网格 / 材质 / 子网格 / 子材质）----------
   const f = el('div', 'efields');
   const FIELDS = [[T('field.mesh'), 0, true], [T('field.material'), 1, false],
                   [T('field.subMesh'), 2, true], [T('field.subMaterial'), 3, false]];
@@ -281,54 +282,41 @@ function renderPart(box, k) {
     const fd = el('div', 'field');
     fd.appendChild(el('label', null, label));
     const row = el('div', 'row');
-    // 跨类筛选：来源范围 + 性别（旧版就有，别丢）
     if (isMesh) {
       const flt = filterOf(k);
       const scopeSel = el('select', 'filt');
       scopeSel.title = T('filter.scopeTip');
-      for (const [v, key] of SCOPES) scopeSel.appendChild(new Option(T(key), v));
+      for (const [val, key] of SCOPES) scopeSel.appendChild(new Option(T(key), val));
       scopeSel.value = flt.scope;
       scopeSel.onchange = () => { flt.scope = scopeSel.value; saveFilters(); renderEditor(); };
-
       const genSel = el('select', 'filt');
       genSel.title = T('filter.genderTip');
-      for (const [v, key] of [['ALL', 'gender.all'], ['F', 'gender.F'], ['M', 'gender.M']])
-        genSel.appendChild(new Option(T(key), v));
+      for (const [val, key] of [['ALL', 'gender.all'], ['F', 'gender.F'], ['M', 'gender.M']])
+        genSel.appendChild(new Option(T(key), val));
       genSel.value = flt.gen;
       genSel.onchange = () => { flt.gen = genSel.value; saveFilters(); renderEditor(); };
-
-      row.appendChild(scopeSel);
-      row.appendChild(genSel);
+      row.appendChild(scopeSel); row.appendChild(genSel);
     }
-
     const sel = el('select');
     sel.style.flex = '1';
     sel.appendChild(new Option(T('field.none'), ''));
     for (const n of (isMesh ? meshCandidates(k) : mdfCandidates(idx))) sel.appendChild(new Option(n, n));
     const curName = S.id2name.get(Number(v[idx]) >>> 0) || '';
     if (curName) {
-      if (![...sel.options].some(o => o.value === curName)) sel.appendChild(new Option(curName + ' (当前值)', curName));
+      if (![...sel.options].some(o => o.value === curName)) sel.appendChild(new Option(curName + ' (current)', curName));
       sel.value = curName;
     }
     sel.onchange = async () => {
       v[idx] = sel.value ? String(S.name2id.get(sel.value) || 0) : '0';
-
-      // 换网格 → 材质跟着换 + 依赖开关跟着换
       if (isMesh && sel.value) {
         const matIdx = idx + 1;
         const cand = await ensureMatCandidates(sel.value, false);
         const curMat = S.id2name.get(Number(v[matIdx]) >>> 0);
-        const stillOk = cand.some(c => c.mdf2 === curMat && c.hit === c.total);
-        if (!stillOk) {
+        if (!cand.some(c => c.mdf2 === curMat && c.hit === c.total)) {
           const best = pickMaterial(sel.value, cand);
           if (best) v[matIdx] = String(S.name2id.get(best.mdf2) || 0);
         }
-
-        // 注意：不能按“文件是否存在”自动改开关。
-        // 全游戏只有 355 个 .chain / 724 个 .clsp / 430 个 .gpuc，而 UseChain=1 有 3469 个部件——
-        // 开关语义不等于文件存在。这里只在下面给提示 + 一键对齐按钮。
       }
-
       const previewIdx = S.maskMode === 'main' ? 0 : 2;
       renderEditor();
       if (idx === previewIdx) loadMesh();
@@ -337,13 +325,8 @@ function renderPart(box, k) {
     if (!isMesh) {
       const lb = el('label', 'mini');
       const cb = el('input'); cb.type = 'checkbox'; cb.checked = S.onlyFull;
-      cb.onchange = () => {
-        S.onlyFull = cb.checked;
-        localStorage.setItem('mmOnlyFull', cb.checked ? '1' : '0');
-        renderEditor();
-      };
-      lb.appendChild(cb);
-      lb.appendChild(el('span', null, T('mat.onlyFull')));
+      cb.onchange = () => { S.onlyFull = cb.checked; localStorage.setItem('mmOnlyFull', cb.checked ? '1' : '0'); renderEditor(); };
+      lb.appendChild(cb); lb.appendChild(el('span', null, T('mat.onlyFull')));
       lb.title = T('mat.onlyFullTip');
       row.appendChild(lb);
     }
@@ -352,145 +335,119 @@ function renderPart(box, k) {
   }
   box.appendChild(f);
 
-  // 材质反查结论：网格的材质名被哪些 mdf2 覆盖
-  {
-    const meshName = S.id2name.get(Number(v[0]) >>> 0);
-    const cand = meshName ? S.matCand.get(meshName) : null;
-    if (cand) {
-      const tip = el('div', 'note');
-      if (!cand.length) tip.textContent = T('mat.noCandidate');
-      else {
-        const full = cand.filter(c => c.hit === c.total).length;
-        const skin = S.id2name.get(Number(v[1]) >>> 0) || '';
-        const inList = cand.some(c => c.mdf2 === skin);
-        tip.textContent = T('mat.summary', { total: cand[0].total, n: cand.length, full })
-          + (skin ? ' · ' + T(inList ? 'mat.skinOk' : 'mat.skinMiss', { skin }) : '');
-        if (skin && !inList) tip.style.color = 'var(--warn)';
-      }
-      box.appendChild(tip);
+  // ---------- 部位件表：主件 / 子件 两列 ----------
+  const gids = gidsOfMesh();
+  const table = el('div', 'gtable');
+
+  const head = el('div', 'gtrow ghead');
+  head.append(el('span', 'c0', T('group.part')), el('span', 'c1', T('mask.mainShort')), el('span', 'c2', T('mask.subShort')));
+  table.appendChild(head);
+
+  // 掩码行
+  const mrow = el('div', 'gtrow');
+  mrow.appendChild(el('span', 'c0 dim', T('group.mask')));
+  for (const mode of ['main', 'sub']) {
+    const cell = el('div', 'cell');
+    const val = maskOf(mode);
+    const inp = el('input'); inp.type = 'text'; inp.className = 'midx';
+    inp.value = val == null ? '' : maskDecU(val);
+    inp.placeholder = T('mask.unknown');
+    const hx = el('span', 'hex', maskHex(val));
+    inp.oninput = () => {
+      const nm = toU64(inp.value);
+      if (nm == null && inp.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
+      setMaskOf(mode, nm || 0n);
+      hx.textContent = maskHex(nm || 0n);
+      applyMask(); syncRows(); renderList();
+    };
+    cell.append(inp, hx);
+    mrow.appendChild(cell);
+  }
+  table.appendChild(mrow);
+
+  // 分组按钮行（每列只管自己的掩码）
+  const brow = el('div', 'gtrow');
+  brow.appendChild(el('span', 'c0 dim', T('group.group')));
+  for (const mode of ['main', 'sub']) {
+    const cell = el('div', 'cell btns');
+    const on = el('button', null, T('btn.allOn')); on.onclick = () => setAllBits(mode, true);
+    const off = el('button', null, T('btn.allOff')); off.onclick = () => setAllBits(mode, false);
+    const def = el('button', null, T('btn.default')); def.onclick = () => resetMask(mode);
+    cell.append(on, off, def);
+    brow.appendChild(cell);
+  }
+  table.appendChild(brow);
+
+  // 分组行：每行两个勾（主件 / 子件）
+  const glist = el('div', 'glist');
+  if (!gids.length) glist.appendChild(el('div', 'empty', S.mesh ? T('viewer.none') : T('viewer.loading')));
+  for (const gid of gids) {
+    const row = el('div', 'gtrow gitem');
+    row.dataset.gid = gid;
+    const nm = el('span', 'c0');
+    nm.appendChild(el('span', 'gno', 'G' + gid));
+    nm.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
+    row.appendChild(nm);
+    for (const mode of ['main', 'sub']) {
+      const cell = el('div', 'cell');
+      const cb = el('input'); cb.type = 'checkbox'; cb.dataset.mode = mode;
+      cb.checked = bitSet(mode, gid);
+      cb.onchange = () => {
+        if (mode !== S.maskMode) { S.maskMode = mode; loadMesh(); }
+        toggleBit(mode, gid, cb.checked);
+        applyMask(); syncInputs(); renderList();
+      };
+      cell.appendChild(cb);
+      row.appendChild(cell);
     }
-
-    const comp = meshName ? S.meshComp.get(meshName) : null;
-    if (meshName) ensureDeps(meshName);
-    const info = meshName ? S.deps.get(meshName) : null;
-    if (info) {
-      const parts = [];
-      parts.push(info.clsp
-        ? T('dep.clspDetail', { n: info.clsp.presets, shapes: (info.clsp.shapes || []).join('/') || '—' })
-        : T('dep.noClsp'));
-      parts.push(info.gpuc
-        ? T('dep.gpucDetail', { bones: info.gpuc.deformBones, lod: info.gpuc.lodCount })
-        : T('dep.noGpuc'));
-      parts.push(info.chain
-        ? T('dep.chainDetail', { g: info.chain.groups, n: info.chain.nodes })
-        : T('dep.noChain'));
-      const d = el('div', 'note', parts.join('  ·  '));
-      if (!info.clsp) d.style.color = 'var(--warn)';
-      box.appendChild(d);
-    } else if (comp) {
-      const dep = ['chain', 'clsp', 'gpuc'].map(k => k + (comp[k] ? ' ✓' : ' ✗')).join('   ');
-      box.appendChild(el('div', 'note', T('dep.line') + dep));
-    }
+    row.onmouseenter = () => highlightGid(gid, true);
+    row.onmouseleave = () => highlightGid(gid, false);
+    glist.appendChild(row);
   }
+  table.appendChild(glist);
+  box.appendChild(table);
 
-  // 部件位动作
-  const ar = el('div', 'row');
-  ar.appendChild(el('label', null, T('btn.parts')));
-  const acts = [
-    ['allOn', () => setAllBits(true)],
-    ['allOff', () => setAllBits(false)],
-    ['default', () => { s.p[k] = (s.__orig?.[k] || s.p[k]).slice(); renderEditor(); applyMask(); }],
-  ];
-  for (const [key, fn] of acts) {
-    const b = el('button', null, T('btn.' + (key === 'default' ? 'default' : key)));
-    b.onclick = fn;
-    ar.appendChild(b);
-  }
-  box.appendChild(ar);
-
-  // 掩码（主件/子件同时决定预览的是哪个网格）
-  const mr = el('div', 'row');
-  mr.appendChild(el('label', null, S.maskMode === 'main' ? T('mask.main') : T('mask.sub')));
-  const seg = el('div', 'seg');
-  for (const [m, key] of [['main', 'mask.mainShort'], ['sub', 'mask.subShort']]) {
-    const b = el('button', S.maskMode === m ? 'on' : '', T(key));
-    b.onclick = () => { S.maskMode = m; renderEditor(); loadMesh(); };
-    seg.appendChild(b);
-  }
-  mr.appendChild(seg);
-
-  const idx = S.maskMode === 'main' ? 4 : 5;
-  const m = toU64(v[idx]);
-  const mi = el('input');
-  mi.type = 'text';
-  mi.style.width = '190px';
-  mi.value = m == null ? '' : maskDec(m);
-  mi.placeholder = T('mask.unknown');
-  const hx = el('span', 'dim mono', maskHex(m));
-  mi.oninput = () => {
-    const nm = toU64(mi.value);
-    if (nm == null && mi.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
-    v[idx] = (nm ?? 0n).toString();
-    hx.textContent = maskHex(nm ?? 0n);
-    applyMask();
-    syncRows();
-  };
-  mr.appendChild(mi); mr.appendChild(hx);
-  box.appendChild(mr);
-
-  // 部位件列表（一行一条）
-  const plist = el('div', 'plist');
-  plist.id = 'plist';
-  box.appendChild(plist);
-  renderRows(plist);
-
-  // 开关区：上方 [按网格修改] [恢复默认]，下面 3×2 排列，跟原值不同的标黄
+  // ---------- 开关：布料 / 骨骼链 / 毛皮（带伴随文件计数）----------
   const bottom = el('div', 'ebottom');
-  const nameMain = S.id2name.get(Number(v[0]) >>> 0);
-  const nameSub = S.id2name.get(Number(v[2]) >>> 0);
-  if (nameMain) ensureMatCandidates(nameMain);
-  if (nameSub) ensureMatCandidates(nameSub);
-  const compMain = nameMain ? S.meshComp.get(nameMain) : null;
-  const compSub = nameSub ? S.meshComp.get(nameSub) : null;
-
-  const SW = [[7, 'switch.cloth', compMain], [6, 'switch.chain', compMain], [8, 'switch.fur', compMain],
-              [10, 'switch.subCloth', compSub], [9, 'switch.subChain', compSub], [11, 'switch.subFur', compSub]];
+  const meshName = S.id2name.get(Number(v[0]) >>> 0) || '';
+  const info = S.deps.get(meshName);
+  if (meshName) ensureDeps(meshName);
+  const mark = {
+    cloth: info && info.clsp ? String(info.clsp.presets) : '✗',
+    chain: info && info.chain ? String(info.chain.groups) : '✗',
+    fur: ''
+  };
 
   const bar = el('div', 'warnrow');
-  const clothOn = Number(v[7] || 0) === 1;
-  if (clothOn && compMain && compMain.clsp === false) {
-    bar.appendChild(el('span', null, T('dep.clothWarn')));
-  }
+  if (Number(v[7] || 0) === 1 && info && info.clsp == null) bar.appendChild(el('span', 'warn', T('dep.clothWarn')));
   bar.appendChild(el('span', 'grow'));
-
   const alignBtn = el('button', null, T('dep.align'));
   alignBtn.title = T('dep.alignTip');
   alignBtn.onclick = () => {
-    // 布料按 .clsp（有就开、没有就关）；骨骼链只在“有 chain 文件”时补上，缺了不动（数据不支持强关）
-    if (compMain) { v[7] = compMain.clsp ? '1' : '0'; if (compMain.chain) v[6] = '1'; }
-    if (compSub) { v[10] = compSub.clsp ? '1' : '0'; if (compSub.chain) v[9] = '1'; }
+    const comp = S.meshComp.get(meshName);
+    if (!comp) return;
+    v[7] = comp.clsp ? '1' : '0';
+    if (comp.chain) v[6] = '1';
     renderEditor();
   };
   const resetBtn = el('button', null, T('dep.reset'));
   resetBtn.title = T('dep.resetTip');
-  resetBtn.onclick = () => {
-    const o = S.orig?.[k];
-    if (o) for (let i = 6; i < 12; i++) v[i] = o[i];
-    renderEditor();
-  };
-  bar.appendChild(alignBtn);
-  bar.appendChild(resetBtn);
+  resetBtn.onclick = () => { const o = S.orig && S.orig[k]; if (o) for (let i = 6; i < 12; i++) v[i] = o[i]; renderEditor(); };
+  bar.appendChild(alignBtn); bar.appendChild(resetBtn);
   bottom.appendChild(bar);
 
   const sw = el('div', 'switches');
-  const orig = S.orig?.[k];
-  for (const [i, key] of SW.map(x => [x[0], x[1]])) {
+  const SW = [[7, 'switch.cloth', 'cloth'], [6, 'switch.chain', 'chain'], [8, 'switch.fur', 'fur'],
+              [10, 'switch.subCloth', 'cloth'], [9, 'switch.subChain', 'chain'], [11, 'switch.subFur', 'fur']];
+  const orig = S.orig && S.orig[k];
+  for (const [i, key, mk] of SW) {
     const lb = el('label');
     const cb = el('input'); cb.type = 'checkbox';
     cb.checked = !!Number(v[i] || 0);
     cb.onchange = () => { v[i] = cb.checked ? '1' : '0'; renderEditor(); };
     if (orig && String(orig[i]) !== String(v[i])) lb.classList.add('chg');
-    lb.appendChild(cb); lb.appendChild(el('span', null, T(key)));
+    lb.appendChild(cb);
+    lb.appendChild(el('span', null, T(key) + (mark[mk] ? ' ' + mark[mk] : '')));
     sw.appendChild(lb);
   }
   bottom.appendChild(sw);
@@ -566,15 +523,26 @@ function renderRows(plist) {
 }
 
 function syncRows() {
-  const plist = $('#plist');
-  if (!plist) return;
-  const m = currentMask();
-  for (const row of plist.querySelectorAll('.prow')) {
+  for (const row of document.querySelectorAll('.gitem')) {
     const gid = Number(row.dataset.gid);
-    const on = m == null ? false : (m & bitOf(gid)) !== 0n;
-    row.querySelector('input').checked = on;
+    for (const cb of row.querySelectorAll('input[data-mode]')) {
+      const m = maskOf(cb.dataset.mode);
+      cb.checked = m == null ? false : (m & bitOf(gid)) !== 0n;
+    }
   }
   applyMask();
+}
+
+function syncInputs() {
+  const cells = document.querySelectorAll('#editor .gtable .midx');
+  ['main', 'sub'].forEach((mode, i) => {
+    const inp = cells[i];
+    if (!inp) return;
+    const m = maskOf(mode);
+    inp.value = m == null ? '' : maskDecU(m);
+    const hx = inp.nextElementSibling;
+    if (hx) hx.textContent = maskHex(m);
+  });
 }
 
 function syncMaskInputs() {
@@ -589,23 +557,43 @@ function syncMaskInputs() {
 
 /* ---------------- 掩码读写 ---------------- */
 function maskIdx() { return S.maskMode === 'main' ? 4 : 5; }
-function currentMask() {
+function maskIdxOf(mode) { return mode === 'sub' ? 5 : 4; }
+
+function maskOf(mode) {
   if (!S.cur || !S.part || S.part === 'other') return null;
-  return toU64(S.cur.p[S.part][maskIdx()]);
+  const arr = S.cur.p[S.part];
+  if (!arr) return null;
+  return toU64(arr[maskIdxOf(mode)]);
 }
-function setMaskValue(m) {
-  S.cur.p[S.part][maskIdx()] = BigInt.asIntN(64, m).toString();
+function setMaskOf(mode, m) {
+  if (!S.cur || !S.part || S.part === 'other') return;
+  const arr = S.cur.p[S.part];
+  if (!arr) return;
+  arr[maskIdxOf(mode)] = BigInt.asIntN(64, m).toString();
 }
-function toggleBit(gid, on) {
-  let m = currentMask() ?? 0n;
+function currentMask() { return maskOf(S.maskMode); }
+function setMaskValue(m) { setMaskOf(S.maskMode, m); }
+
+function bitSet(mode, gid) {
+  const m = maskOf(mode);
+  return m != null && (m & bitOf(gid)) !== 0n;
+}
+function toggleBit(mode, gid, on) {
+  let m = maskOf(mode) ?? 0n;
   m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
-  setMaskValue(m & MASK64);
+  setMaskOf(mode, m & MASK64);
 }
-function setAllBits(on) {
-  let m = currentMask() ?? 0n;
+function setAllBits(mode, on) {
+  let m = maskOf(mode) ?? 0n;
   for (const gid of gidsOfMesh()) m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
-  setMaskValue(m & MASK64);
-  syncMaskInputs(); syncRows();
+  setMaskOf(mode, m & MASK64);
+  syncInputs(); syncRows(); renderList();
+}
+function resetMask(mode) {
+  const o = S.orig && S.orig[S.part];
+  if (!o) return;
+  setMaskOf(mode, toU64(o[maskIdxOf(mode)]) ?? 0n);
+  syncInputs(); syncRows(); renderList();
 }
 
 /* ---------------- 3D ---------------- */
@@ -1197,46 +1185,42 @@ function downloadText(filename, text) {
 /* ================= 操作条：导出单件 / 打包 / 清除 ================= */
 
 function renderActionBar() {
-  const bar = el('div', 'actionbar');
+  const wrap = el('div', 'actionbar');
   const d = S.cur ? diffStyle(S.cur) : null;
-
-  const exp = el('button', null, T('action.exportOne'));
-  exp.title = T('action.exportOneTip');
-  exp.disabled = !d;
-  exp.onclick = () => {
-    const j = diffStyle(S.cur);
-    if (!j) return;
-    downloadText(S.cur.s + '.json', JSON.stringify(j, null, 2));
-  };
-
-  const pack = el('button', 'primary', T('action.pack'));
-  pack.title = T('action.packTip');
-  pack.disabled = editedStyles().length === 0;
-  pack.onclick = packFmm;
-
-  const clr = el('button', null, T('action.clearOne'));
-  clr.disabled = !d;
-  clr.onclick = () => {
-    if (!confirm(T('action.clearOneAsk', { name: S.cur.s }))) return;
-    clearStyle(S.cur);
-  };
-
-  const clrAll = el('button', 'danger', T('action.clearAll'));
   const n = editedStyles().length;
-  clrAll.disabled = n === 0;
-  clrAll.textContent = T('action.clearAll') + (n ? ' (' + n + ')' : '');
-  clrAll.onclick = () => {
-    if (!confirm(T('action.clearAllAsk', { n }))) return;
-    clearAll();
+
+  // 第一行：当前装备
+  const r1 = el('div', 'arow');
+  r1.appendChild(el('span', 'alabel', T('action.local')));
+  const expJson = el('button', null, T('action.exportJson'));
+  expJson.title = T('action.exportJsonTip');
+  expJson.disabled = !d;
+  expJson.onclick = () => {
+    const j = diffStyle(S.cur);
+    if (j) downloadText(S.cur.s + '.json', JSON.stringify(j, null, 2));
   };
+  const resetOne = el('button', null, T('action.reset'));
+  resetOne.disabled = !d;
+  resetOne.onclick = () => { if (confirm(T('action.clearOneAsk', { name: S.cur.s }))) clearStyle(S.cur); };
+  r1.append(expJson, resetOne);
+  wrap.appendChild(r1);
 
-  bar.append(exp, pack, clr, clrAll);
-  bar.appendChild(el('span', 'grow'));
-
-  const openBtn = el('button', null, T('json.openModsShort'));
+  // 第二行：全局装备
+  const r2 = el('div', 'arow');
+  r2.appendChild(el('span', 'alabel', T('action.global')));
+  const pack = el('button', 'primary', T('action.exportMod'));
+  pack.title = T('action.packTip');
+  pack.disabled = n === 0;
+  pack.onclick = packFmm;
+  const resetAll = el('button', 'danger', T('action.reset') + (n ? ' (' + n + ')' : ''));
+  resetAll.disabled = n === 0;
+  resetAll.onclick = () => { if (confirm(T('action.clearAllAsk', { n }))) clearAll(); };
+  r2.append(pack, resetAll);
+  const openBtn = el('button', 'ghost', T('json.openModsShort'));
   openBtn.onclick = () => fetch('/api/open?what=mods');
-  bar.appendChild(openBtn);
-  return bar;
+  r2.appendChild(openBtn);
+  wrap.appendChild(r2);
+  return wrap;
 }
 
 function clearStyle(s) {
