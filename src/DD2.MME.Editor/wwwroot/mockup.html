@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>UI 草图 · DD2 MME 编辑器</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  /* 草图专用：列表/标签里的假数据用，正式版会换成真实数据 */
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tabs button { padding: 2px 8px; font-size: 11.5px; }
+  .hdr { display: flex; gap: 8px; align-items: baseline; margin: 0 0 10px; flex-wrap: wrap; }
+  .hdr .no { font-family: var(--mono); color: var(--dim); }
+  .hdr .nm { font-weight: 600; }
+  .note { color: var(--dim); font-size: 11.5px; margin: 2px 0 8px; }
+</style>
+</head>
+<body>
+
+<header id="top">
+  <div class="brand"><span class="dot"></span><span>DD2 MME 编辑器</span></div>
+  <div class="grow"></div>
+  <div id="statusbar">
+    <span class="chip ok">就绪：3078 文件 / 1154 样式</span>
+    <span class="dim mono">D:\Games\steamapps\common\Dragons Dogma 2</span>
+  </div>
+  <button>选择游戏目录</button>
+  <select><option>中文</option><option>English</option><option>日本語</option></select>
+</header>
+
+<main>
+  <section id="colList">
+    <div class="filters">
+      <select><option>全部</option><option>上衣</option><option>裤子</option><option>头盔</option></select>
+      <select><option>全部</option><option>女</option><option>男</option></select>
+    </div>
+    <input type="search" placeholder="搜索样式 / 编号 / 名称" value="">
+    <div class="list">
+      <div class="srow sel"><span class="dot">●</span><span class="no">[012]</span><span class="nm">征伐者外套</span><span class="g">女</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[012]</span><span class="nm">征伐者外套</span><span class="g">男</span></div>
+      <div class="srow edited"><span class="dot">●</span><span class="no">[003]</span><span class="nm">传道者法袍</span><span class="g">女</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[008]</span><span class="nm">旅人外衣</span><span class="g">女</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[008]</span><span class="nm">旅人外衣</span><span class="g">男</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[021]</span><span class="nm">骑士胸甲</span><span class="g">女</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[021]</span><span class="nm">骑士胸甲</span><span class="g">男</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[045]</span><span class="nm none">（无名称）</span><span class="g">女</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[061]</span><span class="nm">宫廷礼装</span><span class="g">女</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[077]</span><span class="nm">兽皮背心</span><span class="g">男</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[102]</span><span class="nm">游侠短衣</span><span class="g">女</span></div>
+      <div class="srow"><span class="dot">●</span><span class="no">[205]</span><span class="nm">秘银长袍</span><span class="g">女</span></div>
+    </div>
+    <div class="foot dim">12 项 / 共 1154 项</div>
+  </section>
+
+  <section id="colEdit">
+    <div class="hdr">
+      <span class="no">[012]</span><span class="nm">征伐者外套</span>
+      <span class="dim">Tops_012 · 女</span>
+    </div>
+
+    <div class="tabs">
+      <button class="on">手臂 AM</button>
+      <button>身体 BD</button>
+      <button>腰带 BT</button>
+      <button>下摆 WB</button>
+    </div>
+
+    <details class="part" open>
+      <summary>
+        <span class="code">BD</span><span>身体</span>
+        <span class="tag">tops_012_bd_f</span>
+        <span class="tag chg">已修改</span>
+      </summary>
+      <div class="body">
+        <div class="grid">
+          <div class="field">
+            <label>网格 (_BdMeshID) · 9 个材质</label>
+            <div class="row">
+              <select style="flex:1"><option>tops_012_bd_f</option><option>tops_003_bd_f</option><option>underwear_500_f</option></select>
+              <select><option>本类</option><option>全部</option></select>
+              <select><option>女</option><option>男</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label>材质 (_BdSkinID) · 按样式字段解析</label>
+            <div class="row">
+              <select style="flex:1"><option>tops_012_bd_f</option><option>pants_011_wl_m ⚠ 仅男性</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <label>部件位</label>
+          <button>全开</button><button>全关</button><button>隐藏</button><button>默认</button>
+        </div>
+
+        <div class="row">
+          <label>主件位掩码</label>
+          <div class="seg"><button class="on">主件</button><button>子件</button></div>
+          <input type="text" value="-5764607521949997045" style="width:200px">
+          <span class="dim mono">0xe00401004e0b8003</span>
+        </div>
+
+        <details open>
+          <summary class="dim" style="cursor:pointer">展开部件位（14 个，按组号排序 · 当前编辑主件）</summary>
+          <div class="flags">
+            <label><input type="checkbox" checked><span class="gno">G0</span><span>Torso</span><span class="v">0x1</span></label>
+            <label><input type="checkbox" checked><span class="gno">G1</span><span>Pelvis</span><span class="v">0x2</span></label>
+            <label><input type="checkbox"><span class="gno">G15</span><span>(保留位)</span><span class="v">0x8000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G16</span><span>LeftShoulder</span><span class="v">0x10000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G17</span><span>RightShoulder</span><span class="v">0x20000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G19</span><span>Sleeve</span><span class="v">0x80000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G26</span><span>SkirtFront</span><span class="v">0x4000000</span></label>
+            <label><input type="checkbox"><span class="gno">G27</span><span>SkirtBack</span><span class="v">0x8000000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G30</span><span>Belt</span><span class="v">0x40000000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G40</span><span>Back</span><span class="v">0x10000000000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G50</span><span>Hood</span><span class="v">0x4000000000000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G61</span><span>ClothFront</span><span class="v">0x2000000000000000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G62</span><span>ClothBack</span><span class="v">0x4000000000000000</span></label>
+            <label><input type="checkbox" checked><span class="gno">G63</span><span>ClothSide</span><span class="v">0x8000000000000000</span></label>
+          </div>
+        </details>
+
+        <div class="switches">
+          <label><input type="checkbox" checked>布料 (UseGpuCloth)</label>
+          <label><input type="checkbox" checked>骨骼链 (UseChain)</label>
+          <label><input type="checkbox" checked>毛皮 (UseShellFur)</label>
+          <label><input type="checkbox" checked>子件布料</label>
+          <label><input type="checkbox" checked>子件骨骼链</label>
+          <label><input type="checkbox" checked>子件毛皮</label>
+        </div>
+      </div>
+    </details>
+
+    <details class="part">
+      <summary><span class="code">其他</span><span>杂项修改</span><span class="tag">已修改 2</span></summary>
+      <div class="body note">遮挡 / 保留字段。正式版这里会接真实字段。</div>
+    </details>
+  </section>
+
+  <section id="colView">
+    <div id="cvWrap"><canvas id="cv"></canvas>
+      <div class="hint overlay dim">左键拖动旋转 · 滚轮缩放 · 点模型高亮分组</div>
+    </div>
+    <div id="groupPanel">
+      <div class="gpHead">
+        <span class="dim mono">14 组 · 13972 顶点 · 20557 三角面</span>
+        <span class="grow"></span>
+        <button>全开</button><button>全关</button><button>反选</button><button>独显</button>
+      </div>
+      <div class="groups">
+        <label><input type="checkbox" checked><span class="sw" style="background:#7fb2ff"></span><span class="gno">G0</span><span class="nm">Torso</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#7fd18d"></span><span class="gno">G1</span><span class="nm">Pelvis</span></label>
+        <label><input type="checkbox"><span class="sw" style="background:#2c333d"></span><span class="gno">G15</span><span class="nm keep">（掩码保留位，网格里没有）</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#e0a34a"></span><span class="gno">G16</span><span class="nm">LeftShoulder</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#e06c6c"></span><span class="gno">G17</span><span class="nm">RightShoulder</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#b98cff"></span><span class="gno">G19</span><span class="nm">Sleeve</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#54d6d0"></span><span class="gno">G26</span><span class="nm">SkirtFront</span></label>
+        <label><input type="checkbox"><span class="sw" style="background:#f2a6c0"></span><span class="gno">G27</span><span class="nm">SkirtBack</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#9fd3ff"></span><span class="gno">G30</span><span class="nm">Belt</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#c8e06a"></span><span class="gno">G40</span><span class="nm">Back</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#ffa07a"></span><span class="gno">G50</span><span class="nm">Hood</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#a0e0ff"></span><span class="gno">G61</span><span class="nm">ClothFront</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#d4a6ff"></span><span class="gno">G62</span><span class="nm">ClothBack</span></label>
+        <label><input type="checkbox" checked><span class="sw" style="background:#7fb2ff"></span><span class="gno">G63</span><span class="nm">ClothSide</span></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="three.min.js"></script>
+<script>
+/* 草图只放一个占位体，让位置/比例看着对；正式版这里是真的网格 */
+const cv = document.getElementById('cv');
+const wrap = document.getElementById('cvWrap');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x14161a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.1));
+const d1 = new THREE.DirectionalLight(0xffffff, 1.5); d1.position.set(1, 1.6, 1); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0x88aaff, .8); d2.position.set(-1, -.6, -1); scene.add(d2);
+const camera = new THREE.PerspectiveCamera(40, 1, .01, 100);
+
+const grp = new THREE.Group();
+const mats = [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0].map(c =>
+  new THREE.MeshStandardMaterial({ color: c, metalness: .15, roughness: .6, flatShading: true, side: THREE.DoubleSide }));
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(.34, .9, 4, 12), mats[0]); grp.add(body);
+const head = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), mats[1]); head.position.y = .92; grp.add(head);
+const armL = new THREE.Mesh(new THREE.CapsuleGeometry(.09, .55, 4, 8), mats[2]); armL.position.set(-.42, .2, 0); armL.rotation.z = .25; grp.add(armL);
+const armR = armL.clone(); armR.material = mats[3]; armR.position.x = .42; armR.rotation.z = -.25; grp.add(armR);
+const skirt = new THREE.Mesh(new THREE.CylinderGeometry(.24, .52, .72, 16, 1, true), mats[4]); skirt.position.y = -.28; grp.add(skirt);
+const belt = new THREE.Mesh(new THREE.TorusGeometry(.3, .045, 8, 24), mats[5]); belt.position.y = .05; belt.rotation.x = Math.PI / 2; grp.add(belt);
+scene.add(grp);
+
+let az = .55, el = .18, dist = 3.1, drag = false, lx = 0, ly = 0;
+function update() {
+  const r = dist;
+  camera.position.set(Math.cos(el) * Math.sin(az) * r, Math.sin(el) * r, Math.cos(el) * Math.cos(az) * r);
+  camera.lookAt(0, .12, 0);
+}
+function resize() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  update();
+}
+cv.addEventListener('mousedown', e => { drag = true; lx = e.clientX; ly = e.clientY; });
+addEventListener('mouseup', () => drag = false);
+addEventListener('mousemove', e => {
+  if (!drag) return;
+  az -= (e.clientX - lx) * .01;
+  el = Math.max(-1.3, Math.min(1.3, el + (e.clientY - ly) * .01));
+  lx = e.clientX; ly = e.clientY; update();
+});
+cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(1, Math.min(8, dist * (e.deltaY > 0 ? 1.1 : .9))); update(); }, { passive: false });
+addEventListener('resize', resize);
+new ResizeObserver(resize).observe(wrap);
+resize();
+(function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
+</script>
+</body>
+</html>

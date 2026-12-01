@@ -1,0 +1,257 @@
+using System.Buffers.Binary;
+using System.Text.Json;
+using ReeLib.Common;
+
+namespace DD2.MME.Editor.Core;
+
+/// <summary>
+/// 把游戏里的样式数据（REFramework 的 probe dump）整理成前端要的样式表。
+/// 数据来源：reframework/data/001_probe12.json（上装/下装）、001_probe13.json（头盔等）。
+/// </summary>
+public sealed class StylesBuilder
+{
+    /// <summary>[MeshID, SkinID, SubMeshID, SubSkinID, PartsEnable, SubPartsEnable, UseChain, UseGpuCloth, UseShellFur, SubUseChain, SubUseGpuCloth, SubUseShellFur]</summary>
+    private static readonly string[] Slots =
+    [
+        "MeshID", "SkinID", "SubMeshID", "SubSkinID", "PartsEnable", "SubPartsEnable",
+        "UseChain", "UseGpuCloth", "UseShellFur", "SubUseChain", "SubUseGpuCloth", "SubUseShellFur",
+    ];
+
+    private static readonly Dictionary<string, string[]> Parts = new()
+    {
+        ["Tops"] = ["_Am", "_Bd", "_Bt", "_Wb"],
+        ["Pants"] = ["_Lg", "_Wl"],
+    };
+
+    private static readonly Dictionary<string, string[]> Extra = new()
+    {
+        ["Tops"] = ["_PantsLgHideParts", "_PantsWlHideParts", "_HelmHideParts", "_BtPartsKeep"],
+        ["Pants"] = ["_FootPartsEnable"],
+    };
+
+    private static readonly string[] ExtraCats = ["Helm", "Mantle", "Facewear", "Underwear"];
+    private static readonly Dictionary<string, string> CatDir = new()
+    {
+        ["Helm"] = "helms", ["Mantle"] = "mantles", ["Backpack"] = "backpacks",
+        ["Facewear"] = "facewear", ["Underwear"] = "underwear",
+    };
+
+    public sealed class StyleRow
+    {
+        public string s { get; set; } = "";
+        public string c { get; set; } = "";
+        public string g { get; set; } = "F";
+        public int n { get; set; }
+        public string i { get; set; } = "";
+        public Dictionary<string, string[]> p { get; set; } = new();
+        public Dictionary<string, string> x { get; set; } = new();
+    }
+
+    public sealed record DataPayload(
+        object[][] res,
+        Dictionary<string, object[][]> flags,
+        List<StyleRow> styles,
+        Dictionary<string, int[]> present,
+        string? error);
+
+    /// <summary>名字 -> 游戏里的 32 位哈希（murmur3 / UTF-16LE）。</summary>
+    public static uint HashName(string name)
+    {
+        var bytes = new byte[name.Length * 2];
+        for (int i = 0; i < name.Length; i++)
+            BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(i * 2), name[i]);
+        return MurMur3HashUtils.MurMur3Hash(bytes);
+    }
+
+    public static DataPayload Build(GameFiles files, string gameDir, Action<string>? log = null)
+    {
+        var dbDir = Path.Combine(gameDir, "reframework", "data");
+        var p12 = Path.Combine(dbDir, "001_probe12.json");
+        var p13 = Path.Combine(dbDir, "001_probe13.json");
+        if (!File.Exists(p12) && !File.Exists(p13))
+            return new DataPayload([], new(), [], new(), "probe_files_missing");
+
+        // ---- 资源表：pak 索引里的 mesh / mdf2 ----
+        var res = new List<object[]>();
+        foreach (var name in files.MeshNames.Concat(files.MdfNames).Distinct().Order())
+        {
+            var isMesh = files.Resolve(name)?.kind == "mesh" ? 1 : 0;
+            var isMdf = files.Resolve(name)?.kind == "mdf2" ? 1 : 0;
+            res.Add([name, HashName(name), isMesh, isMdf]);
+        }
+
+        // ---- 位表 ----
+        var flags = new Dictionary<string, object[][]>();
+        foreach (var f in new[] { Path.Combine(AppPaths.BaseDir, "res", "enum_tops_partflags.json"),
+                                  Path.Combine(AppPaths.BaseDir, "res", "probe7_pants_005_006_900.json") })
+        {
+            if (!File.Exists(f)) continue;
+            using var doc = JsonDocument.Parse(File.ReadAllText(f));
+            foreach (var prop in doc.RootElement.EnumerateObject())
+            {
+                if (!prop.Name.EndsWith("PartFlags") || prop.Value.ValueKind != JsonValueKind.Object) continue;
+                var arr = new List<object[]>();
+                foreach (var e in prop.Value.EnumerateObject())
+                    if (e.Value.ValueKind == JsonValueKind.Number)
+                        arr.Add([e.Name, e.Value.GetInt64().ToString()]);
+                flags[prop.Name] = arr.ToArray();
+            }
+        }
+
+        var styles = new List<StyleRow>();
+        var present = new Dictionary<string, int[]>();
+
+        // ---- 上装 / 下装（probe12）----
+        if (File.Exists(p12))
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(p12));
+            if (doc.RootElement.TryGetProperty("styles", out var st) && st.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var kv in st.EnumerateObject())
+                {
+                    var parts = kv.Name.Split('|');
+                    if (parts.Length != 3) continue;
+                    var (cat, sname, gender) = (parts[0], parts[1], parts[2]);
+                    if (!Parts.ContainsKey(cat)) continue;
+                    var row = kv.Value;
+                    var no = GetInt(row, "style_no");
+                    if (no == 0) continue;
+
+                    var rowParts = new Dictionary<string, string[]>();
+                    foreach (var pre in Parts[cat])
+                    {
+                        var v = new string[12];
+                        v[0] = GetInt(row, pre + "MeshID").ToString();
+                        v[1] = GetInt(row, pre + "SkinID").ToString();
+                        v[2] = GetInt(row, pre + "SubMeshID").ToString();
+                        v[3] = GetInt(row, pre + "SubSkinID").ToString();
+                        v[4] = GetLong(row, pre + "PartsEnable").ToString();
+                        v[5] = GetLong(row, pre + "SubPartsEnable").ToString();
+                        v[6] = GetBool(row, pre + "UseChain") ? "1" : "0";
+                        v[7] = GetBool(row, pre + "UseGpuCloth") ? "1" : "0";
+                        v[8] = GetBool(row, pre + "UseShellFur") ? "1" : "0";
+                        v[9] = GetBool(row, pre + "SubUseChain") ? "1" : "0";
+                        v[10] = GetBool(row, pre + "SubUseGpuCloth") ? "1" : "0";
+                        v[11] = GetBool(row, pre + "SubUseShellFur") ? "1" : "0";
+
+                        // 全 0 的部件等于“这件装备不用这个部件”
+                        if (v.Take(6).All(x => x == "0" || x == "U")) continue;
+                        rowParts[pre[1..].ToLowerInvariant()] = v;
+                    }
+                    if (rowParts.Count == 0) continue;
+
+                    var xs = new Dictionary<string, string>();
+                    if (Extra.TryGetValue(cat, out var extraKeys))
+                        foreach (var k in extraKeys)
+                            if (row.TryGetProperty(k, out var ev))
+                                xs[k] = GetLong(row, k).ToString();
+
+                    styles.Add(new StyleRow
+                    {
+                        s = sname,
+                        c = cat,
+                        g = gender == "Female" ? "F" : "M",
+                        n = no,
+                        i = CleanItem(row),
+                        p = rowParts,
+                        x = xs,
+                    });
+                }
+            }
+        }
+
+        // ---- 头盔 / 披风 / 面饰 / 内衣（probe13）----
+        if (File.Exists(p13))
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(p13));
+            if (doc.RootElement.TryGetProperty("styles", out var st) && st.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var kv in st.EnumerateObject())
+                {
+                    var parts = kv.Name.Split('|');
+                    if (parts.Length != 3) continue;
+                    var (cat, sname, gender) = (parts[0], parts[1], parts[2]);
+                    if (!ExtraCats.Contains(cat)) continue;
+
+                    var row = kv.Value;
+                    var v = new string[12];
+                    var pres = new SortedSet<int>();
+                    for (int i = 0; i < Slots.Length; i++)
+                    {
+                        if (!row.TryGetProperty("_" + Slots[i], out var e) || e.ValueKind == JsonValueKind.Null)
+                        {
+                            v[i] = i >= 6 ? "0" : "U";
+                            continue;
+                        }
+                        pres.Add(i);
+                        v[i] = e.ValueKind switch
+                        {
+                            JsonValueKind.True => "1",
+                            JsonValueKind.False => "0",
+                            JsonValueKind.Number => i >= 4 ? e.GetInt64().ToString() : e.GetInt32().ToString(),
+                            _ => "U",
+                        };
+                    }
+
+                    var xs = new Dictionary<string, string>();
+                    foreach (var f in row.EnumerateObject())
+                    {
+                        if (!f.Name.StartsWith('_') || f.Name.EndsWith('@')) continue;
+                        if (Slots.Contains(f.Name[1..])) continue;
+                        if (f.Name.EndsWith("Style") || f.Name is "_Gender" or "_HairStyleForcedDisplay") continue;
+                        if (f.Value.ValueKind == JsonValueKind.Number)
+                            xs[f.Name] = f.Value.GetInt64().ToString();
+                    }
+
+                    styles.Add(new StyleRow
+                    {
+                        s = sname, c = cat, g = gender == "Female" ? "F" : "M",
+                        n = GetInt(row, "style_no"), i = CleanItem(row),
+                        p = new Dictionary<string, string[]> { ["one"] = v },
+                        x = xs,
+                    });
+                    present[cat] = pres.ToArray();
+                }
+            }
+        }
+
+        present["Tops"] = Enumerable.Range(0, 12).ToArray();
+        present["Pants"] = Enumerable.Range(0, 12).ToArray();
+
+        styles = styles.OrderBy(r => r.c).ThenBy(r => r.n).ThenBy(r => r.g).ToList();
+        log?.Invoke($"样式 {styles.Count} 条 / 资源 {res.Count} 条");
+        return new DataPayload(res.ToArray(), flags, styles, present, null);
+    }
+
+    private static string CleanItem(JsonElement row)
+    {
+        var item = row.TryGetProperty("item", out var e) ? e.GetString() ?? "" : "";
+        item = System.Text.RegularExpressions.Regex.Replace(item, "<[^>]+>", "").Trim();
+        if (item.Contains("#Rejected#") || item.StartsWith("item_name_")) return "";
+        return item;
+    }
+
+    private static long GetLong(JsonElement row, string name)
+    {
+        if (!row.TryGetProperty(name, out var e)) return 0;
+        return e.ValueKind switch
+        {
+            JsonValueKind.Number => e.TryGetInt64(out var l) ? l : (long)e.GetDouble(),
+            JsonValueKind.String => long.TryParse(e.GetString(), out var s) ? s : 0,
+            _ => 0,
+        };
+    }
+
+    private static int GetInt(JsonElement row, string name) => (int)GetLong(row, name);
+
+    private static bool GetBool(JsonElement row, string name)
+    {
+        if (!row.TryGetProperty(name, out var e)) return false;
+        return e.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.String => e.GetString() == "true",
+            _ => false,
+        };
+    }
+}

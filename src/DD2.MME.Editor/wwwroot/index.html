@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="app.title">DD2 MME Editor</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header id="top">
+  <div class="brand"><span class="dot"></span><span data-i18n="app.title">DD2 MME Editor</span></div>
+  <div class="grow"></div>
+  <div id="statusbar"><span id="chip" class="chip">…</span><span id="gameDir" class="dim mono"></span></div>
+  <button id="pickDir" data-i18n="action.pickDir">Choose folder</button>
+  <select id="lang" title="language">
+    <option value="zh-CN">中文</option>
+    <option value="en">English</option>
+    <option value="ja">日本語</option>
+  </select>
+</header>
+
+<main>
+  <!-- 左：样式列表 -->
+  <section id="colList">
+    <div class="filters">
+      <select id="cat"></select>
+      <select id="gen"></select>
+    </div>
+    <input id="q" type="search" data-i18n-ph="action.search" placeholder="搜索">
+    <div id="list" class="list"></div>
+    <div id="count" class="dim foot"></div>
+  </section>
+
+  <!-- 中：参数 -->
+  <section id="colEdit">
+    <div id="editor"><div class="empty" data-i18n="editor.empty">← pick a style</div></div>
+  </section>
+
+  <!-- 右：3D + 分组 -->
+  <section id="colView">
+    <div id="cvWrap"><canvas id="cv"></canvas>
+      <div id="viewerHint" class="hint overlay" data-i18n="viewer.hint"></div>
+    </div>
+    <div id="groupPanel">
+      <div class="gpHead">
+        <span id="stats" class="dim mono"></span>
+        <span class="grow"></span>
+        <button data-act="allOn" data-i18n="btn.allOn">All on</button>
+        <button data-act="allOff" data-i18n="btn.allOff">All off</button>
+        <button data-act="invert" data-i18n="btn.invert">Invert</button>
+      </div>
+      <div id="groups" class="groups"></div>
+    </div>
+  </section>
+</main>
+
+<script src="three.min.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+using System.IO.Compression;
+using System.Text.Json;
+using DD2.MME.Editor.Core;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace DD2.MME.Editor.Web;
+
+/// <summary>本地 HTTP 服务：给 WebView2 里的前端供数据。</summary>
+public sealed class ApiServer
+{
+    private readonly AppHost _host;
+    private WebApplication? _app;
+
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNamingPolicy = null,   // 保持字段名原样（前端按 gid/mat/v/i 读）
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public ApiServer(AppHost host) => _host = host;
+
+    public async Task<string> StartAsync()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Logging.ClearProviders();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddResponseCompression(o =>
+        {
+            o.EnableForHttps = true;
+            o.Providers.Add<GzipCompressionProvider>();
+            o.MimeTypes = ["application/json", "text/html", "application/javascript", "text/css", "text/plain"];
+        });
+        builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+
+        var app = builder.Build();
+        app.UseResponseCompression();
+
+        app.MapGet("/", () => ServeFile("index.html"));
+        app.MapGet("/api/status", () => Json(new
+        {
+            gameDir = _host.Settings.GameDir,
+            paks = _host.Files.PakPaths.Select(Path.GetFileName).ToArray(),
+            files = _host.Files.FileCount,
+            meshes = _host.Files.MeshNames.Count(),
+            mdfs = _host.Files.MdfNames.Count(),
+            state = _host.LoadState,
+            error = _host.Files.Error,
+            lang = _host.Settings.Lang,
+            version = typeof(ApiServer).Assembly.GetName().Version?.ToString(),
+        }));
+
+        app.MapPost("/api/game", async (HttpRequest req) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<GameDirRequest>(req.Body);
+            var dir = body?.dir;
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                return Json(new { ok = false, error = "dir_not_found", dir });
+            _host.Settings.GameDir = dir;
+            _host.Settings.Save();
+            Task.Run(() => _host.LoadGame(dir));
+            return Json(new { ok = true, dir });
+        });
+
+        app.MapPost("/api/lang", async (HttpRequest req) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<LangRequest>(req.Body);
+            if (!string.IsNullOrWhiteSpace(body?.lang))
+            {
+                _host.Settings.Lang = body!.lang;
+                _host.Settings.Save();
+            }
+            return Json(new { ok = true, lang = _host.Settings.Lang });
+        });
+
+        app.MapGet("/api/data", () => _host.Styles == null
+            ? Err("data_not_ready")
+            : Json(_host.Styles));
+
+        app.MapGet("/api/meshes", () => Json(_host.Files.MeshNames.ToArray()));
+        app.MapGet("/api/mdfs", () => Json(_host.Files.MdfNames.ToArray()));
+
+        app.MapGet("/api/mesh", async (string name, int? lod) =>
+        {
+            if (string.IsNullOrWhiteSpace(name)) return Err("name_required");
+            var bytes = _host.Files.Read(name, "mesh");
+            if (bytes == null) return Err("mesh_not_found", name);
+            try
+            {
+                var data = MeshReader.Export(name, bytes, _host.Files.PathOf(name, "mesh")!, lod ?? 0);
+                return Results.Text(JsonSerializer.Serialize(data, JsonOpts), "application/json; charset=utf-8");
+            }
+            catch (Exception e)
+            {
+                AppPaths.Log($"解析网格 {name} 失败: {e}");
+                return Json(new { error = e.Message });
+            }
+        });
+
+        app.MapGet("/api/mdf", (string name) =>
+        {
+            var bytes = _host.Files.Read(name, "mdf2");
+            if (bytes == null) return Err("mdf_not_found", name);
+            try { return Json(MdfReader.Export(name, bytes, _host.Files.PathOf(name, "mdf2")!)); }
+            catch (Exception e) { return Json(new { error = e.Message }); }
+        });
+
+        // 静态文件（wwwroot）
+        app.MapGet("/{file}", (string file) => ServeFile(file));
+
+        await app.StartAsync();
+        _app = app;
+        var url = app.Urls.First();
+        AppPaths.Log("服务已启动: " + url);
+        return url;
+    }
+
+    public Task StopAsync() => _app?.StopAsync() ?? Task.CompletedTask;
+
+    private static IResult Json(object o) =>
+        Results.Text(JsonSerializer.Serialize(o, JsonOpts), "application/json; charset=utf-8");
+
+    /// <summary>错误一律用 code，前端按语言包翻译。</summary>
+    private static IResult Err(string code, string? name = null, string? detail = null) =>
+        Json(new { error = code, name, detail });
+
+    private static IResult ServeFile(string name)
+    {
+        var safe = name.Replace("..", "").Replace("/", "").Replace("\\", "");
+        var path = Path.Combine(AppPaths.WwwRoot, safe);
+        if (!File.Exists(path)) return Results.NotFound("404 " + safe);
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        var mime = ext switch
+        {
+            ".html" => "text/html; charset=utf-8",
+            ".js" => "application/javascript; charset=utf-8",
+            ".css" => "text/css; charset=utf-8",
+            ".json" => "application/json; charset=utf-8",
+            ".png" => "image/png",
+            ".ico" => "image/x-icon",
+            _ => "application/octet-stream",
+        };
+        return Results.File(path, mime);
+    }
+
+    private sealed record GameDirRequest(string? dir);
+    private sealed record LangRequest(string? lang);
+}
