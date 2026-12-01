@@ -121,5 +121,21 @@
     "noCandidate": "no mdf2 contains this mesh's material names",
     "onlyFull": "Full match only",
     "onlyFullTip": "Show only mdf2 files that contain every material name this mesh needs"
+  },
+  "filter": {
+    "self": "This cat.",
+    "all": "All",
+    "topsAm": "Tops·arms",
+    "topsBd": "Tops·body",
+    "topsBt": "Tops·belt",
+    "topsWb": "Tops·waist",
+    "pantsLg": "Pants·legs",
+    "pantsWl": "Pants·waist",
+    "helm": "Helm",
+    "mantle": "Mantle",
+    "facewear": "Facewear",
+    "underwear": "Underwear",
+    "scopeTip": "Where the mesh comes from — cross-category picks allowed (e.g. underwear mesh into a tops slot)",
+    "genderTip": "Filter by file suffix _f / _m"
   }
 }

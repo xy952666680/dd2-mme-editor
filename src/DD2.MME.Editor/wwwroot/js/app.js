@@ -24,6 +24,8 @@ const S = {
   hoverGid: null,
   matCand: new Map(),   // meshName -> [{mdf2,hit,total}]
   onlyFull: localStorage.getItem('mmOnlyFull') === '1',
+  meshFilter: JSON.parse(localStorage.getItem('mmMeshFilter') || '{}'),   // part -> {scope, gen}
+
   palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
             0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
 };
@@ -172,6 +174,21 @@ function selectStyle(s) {
 }
 
 /* ---------------- 中栏 ---------------- */
+const SCOPES = [
+  ['SELF', 'filter.self'], ['ALL', 'filter.all'],
+  ['tops:am', 'filter.topsAm'], ['tops:bd', 'filter.topsBd'], ['tops:bt', 'filter.topsBt'], ['tops:wb', 'filter.topsWb'],
+  ['pants:lg', 'filter.pantsLg'], ['pants:wl', 'filter.pantsWl'],
+  ['helm', 'filter.helm'], ['mantle', 'filter.mantle'], ['facewear', 'filter.facewear'], ['underwear', 'filter.underwear'],
+];
+
+function filterOf(part) {
+  if (!S.meshFilter[part]) S.meshFilter[part] = { scope: 'SELF', gen: 'ALL' };
+  return S.meshFilter[part];
+}
+function saveFilters() {
+  localStorage.setItem('mmMeshFilter', JSON.stringify(S.meshFilter));
+}
+
 function partLabel(k) { return T('part.' + k) || k.toUpperCase(); }
 
 function renderEditor() {
@@ -213,6 +230,26 @@ function renderPart(box, k) {
     const fd = el('div', 'field');
     fd.appendChild(el('label', null, label));
     const row = el('div', 'row');
+    // 跨类筛选：来源范围 + 性别（旧版就有，别丢）
+    if (isMesh) {
+      const flt = filterOf(k);
+      const scopeSel = el('select', 'filt');
+      scopeSel.title = T('filter.scopeTip');
+      for (const [v, key] of SCOPES) scopeSel.appendChild(new Option(T(key), v));
+      scopeSel.value = flt.scope;
+      scopeSel.onchange = () => { flt.scope = scopeSel.value; saveFilters(); renderEditor(); };
+
+      const genSel = el('select', 'filt');
+      genSel.title = T('filter.genderTip');
+      for (const [v, key] of [['ALL', 'gender.all'], ['F', 'gender.F'], ['M', 'gender.M']])
+        genSel.appendChild(new Option(T(key), v));
+      genSel.value = flt.gen;
+      genSel.onchange = () => { flt.gen = genSel.value; saveFilters(); renderEditor(); };
+
+      row.appendChild(scopeSel);
+      row.appendChild(genSel);
+    }
+
     const sel = el('select');
     sel.style.flex = '1';
     sel.appendChild(new Option(T('field.none'), ''));
@@ -651,11 +688,23 @@ function pickGid(ev) {
 
 /* ---------------- 候选列表 ---------------- */
 function meshCandidates(part) {
-  const pfx = { am: 'am', bd: 'bd', bt: 'bt', wb: 'wb', lg: 'lg', wl: 'wl', one: null }[part];
+  const flt = filterOf(part);
+  const catPfx = { Tops: 'tops', Pants: 'pants', Helm: 'helm', Mantle: 'mantle', Facewear: 'facewear', Underwear: 'underwear' }[S.cur?.c] || 'tops';
+  const scope = flt.scope || 'SELF';
+
+  let catPfxFilter = null, partFilter = null;
+  if (scope === 'SELF') catPfxFilter = catPfx;
+  else if (scope === 'ALL') { /* 全部 */ }
+  else if (scope.includes(':')) { const [c, p] = scope.split(':'); catPfxFilter = c; partFilter = p; }
+  else catPfxFilter = scope;
+
   const out = [];
-  for (const [name, hash] of S.name2id) {
-    if (!/_([fm])$/.test(name)) continue;
-    if (pfx && !name.includes('_' + pfx + '_')) continue;
+  for (const [name] of S.name2id) {
+    const m = name.match(/^([a-z]+)_(\d+)(?:_(am|bd|bt|wb|lg|wl))?_([fm])$/);
+    if (!m) continue;
+    if (flt.gen !== 'ALL' && m[4] !== flt.gen.toLowerCase()) continue;
+    if (catPfxFilter && m[1] !== catPfxFilter) continue;
+    if (partFilter && m[3] !== partFilter) continue;
     out.push(name);
   }
   return out.sort((a, b) => {

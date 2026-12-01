@@ -121,5 +121,21 @@
     "noCandidate": "没有 mdf2 覆盖这个网格的材质名",
     "onlyFull": "只显示全命中",
     "onlyFullTip": "只列出材质名与你这个网格完全对得上的 mdf2（保证渲染不缺材质）"
+  },
+  "filter": {
+    "self": "本类",
+    "all": "全部",
+    "topsAm": "上装·手臂",
+    "topsBd": "上装·身体",
+    "topsBt": "上装·腰带",
+    "topsWb": "上装·下摆",
+    "pantsLg": "下装·腿",
+    "pantsWl": "下装·腰",
+    "helm": "头盔",
+    "mantle": "披风",
+    "facewear": "面饰",
+    "underwear": "内衣",
+    "scopeTip": "网格来源范围：可以跨类别挑（例如把内衣网格塞进上衣槽位）",
+    "genderTip": "按文件名 _f/_m 过滤"
   }
 }

@@ -121,5 +121,21 @@
     "noCandidate": "このメッシュのマテリアル名を含む mdf2 がありません",
     "onlyFull": "完全一致のみ",
     "onlyFullTip": "このメッシュのマテリアル名をすべて含む mdf2 だけを表示"
+  },
+  "filter": {
+    "self": "同カテゴリ",
+    "all": "すべて",
+    "topsAm": "トップス·腕",
+    "topsBd": "トップス·胴",
+    "topsBt": "トップス·ベルト",
+    "topsWb": "トップス·裾",
+    "pantsLg": "ボトムス·脚",
+    "pantsWl": "ボトムス·腰",
+    "helm": "ヘルム",
+    "mantle": "マント",
+    "facewear": "フェイスウェア",
+    "underwear": "下着",
+    "scopeTip": "メッシュの取得範囲（カテゴリを跨いで選択可）",
+    "genderTip": "ファイル名の _f / _m で絞り込み"
   }
 }
