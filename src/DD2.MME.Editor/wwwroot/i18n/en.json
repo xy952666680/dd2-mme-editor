@@ -139,7 +139,9 @@
     "skinMiss": "current Skin points to {skin}, not in candidates",
     "noCandidate": "no mdf2 contains this mesh's material names",
     "onlyFull": "Full only",
-    "onlyFullTip": "Show only mdf2 files that contain every material name this mesh needs"
+    "onlyFullTip": "Show only mdf2 files that contain every material name this mesh needs",
+    "fullHit": "full",
+    "filterFull": "Filter full"
   },
   "filter": {
     "self": "This cat.",

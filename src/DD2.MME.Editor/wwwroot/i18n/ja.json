@@ -139,7 +139,9 @@
     "skinMiss": "現在の Skin は {skin}（候補外）",
     "noCandidate": "このメッシュのマテリアル名を含む mdf2 がありません",
     "onlyFull": "全一致",
-    "onlyFullTip": "このメッシュのマテリアル名をすべて含む mdf2 だけを表示"
+    "onlyFullTip": "このメッシュのマテリアル名をすべて含む mdf2 だけを表示",
+    "fullHit": "一致",
+    "filterFull": "一致のみ"
   },
   "filter": {
     "self": "同カテゴリ",

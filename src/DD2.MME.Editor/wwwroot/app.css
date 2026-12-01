@@ -272,3 +272,10 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .field > .row .mini { flex: none; display: flex; align-items: center; height: 26px; line-height: 1; }
 .field > .row > input[type=checkbox] { margin: 0; }
 .field > .row { height: 26px; }
+
+/* 材质行标签：文字 + 计数 + 右端筛选复选框 */
+.field > label.labrow { display: flex; align-items: center; gap: 8px; }
+.field > label.labrow .mini { margin-left: auto; display: flex; align-items: center; gap: 4px;
+                              height: 14px; font-size: 11px; color: var(--dim); cursor: pointer; }
+.field > label.labrow .mini input { margin: 0; }
+.switches { grid-template-columns: repeat(3, 1fr); }

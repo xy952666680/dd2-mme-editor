@@ -23,7 +23,7 @@ const S = {
   groups: new Map(),        // gid -> [THREE.Mesh]
   hoverGid: null,
   matCand: new Map(),   // meshName -> [{mdf2,hit,total}]
-  onlyFull: localStorage.getItem('mmOnlyFull') === '1',
+  onlyFull: localStorage.getItem('mmFilterFull') !== '0',
   meshFilter: JSON.parse(localStorage.getItem('mmMeshFilter') || '{}'),   // part -> {scope, gen}
   meshComp: new Map(),   // meshName -> {chain, clsp, gpuc}
   deps: new Map(),       // meshName -> /api/deps 解析结果
@@ -280,7 +280,30 @@ function renderPart(box, k) {
                   [T('field.subMesh'), 2, true], [T('field.subMaterial'), 3, false]];
   for (const [label, idx, isMesh] of FIELDS) {
     const fd = el('div', 'field');
-    fd.appendChild(el('label', null, label));
+
+    // 材质行：标签上带「材质 N / 全命中 K」，筛选复选框挪到同一行右端
+    let labText = label;
+    if (!isMesh) {
+      const mIdx = idx === 1 ? 0 : 2;
+      const mn = S.id2name.get(Number(v[mIdx]) >>> 0) || '';
+      let cands = mn ? S.matCand.get(mn) : null;
+      if (mn && !cands) ensureMatCandidates(mn);
+      const tot = cands && cands[0] ? cands[0].total : 0;
+      const full = cands ? cands.filter(c => c.hit === c.total).length : 0;
+      labText = label + ' ' + tot + '   ' + T('mat.fullHit') + ' ' + full;
+    }
+    const lab = el('label', isMesh ? null : 'labrow');
+    lab.appendChild(el('span', null, labText));
+    if (!isMesh) {
+      const mini = el('span', 'mini');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = S.onlyFull;
+      cb.onchange = () => { S.onlyFull = cb.checked; localStorage.setItem('mmFilterFull', cb.checked ? '1' : '0'); renderEditor(); };
+      mini.appendChild(cb);
+      mini.appendChild(el('span', null, T('mat.filterFull')));
+      mini.title = T('mat.onlyFullTip');
+      lab.appendChild(mini);
+    }
+    fd.appendChild(lab);
     const row = el('div', 'row');
     if (isMesh) {
       const flt = filterOf(k);
@@ -322,14 +345,6 @@ function renderPart(box, k) {
       if (idx === previewIdx) loadMesh();
     };
     row.appendChild(sel);
-    if (!isMesh) {
-      const lb = el('label', 'mini');
-      const cb = el('input'); cb.type = 'checkbox'; cb.checked = S.onlyFull;
-      cb.onchange = () => { S.onlyFull = cb.checked; localStorage.setItem('mmOnlyFull', cb.checked ? '1' : '0'); renderEditor(); };
-      lb.appendChild(cb); lb.appendChild(el('span', null, T('mat.onlyFull')));
-      lb.title = T('mat.onlyFullTip');
-      row.appendChild(lb);
-    }
     fd.appendChild(row);
     f.appendChild(fd);
   }
@@ -412,9 +427,9 @@ function renderPart(box, k) {
   const info = S.deps.get(meshName);
   if (meshName) ensureDeps(meshName);
   const mark = {
-    cloth: info && info.clsp ? String(info.clsp.presets) : '✗',
-    chain: info && info.chain ? String(info.chain.groups) : '✗',
-    fur: ''
+    cloth: info && info.clsp ? String(info.clsp.presets) : '0',
+    chain: info && info.chain ? String(info.chain.groups) : '0',
+    fur: '0'
   };
 
   const bar = el('div', 'warnrow');
