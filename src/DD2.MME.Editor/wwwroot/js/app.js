@@ -259,13 +259,21 @@ function renderPart(box, k) {
       if (![...sel.options].some(o => o.value === curName)) sel.appendChild(new Option(curName + ' (当前值)', curName));
       sel.value = curName;
     }
-    sel.onchange = () => {
+    sel.onchange = async () => {
       v[idx] = sel.value ? String(S.name2id.get(sel.value) || 0) : '0';
-      // 换网格时顺手给出同名材质建议
+
+      // 换网格 → 材质必须跟着换：原 Skin 覆盖不了新网格的材质名就自动挑一个
       if (isMesh && sel.value) {
-        const guess = S.name2id.get(sel.value.replace(/_(am|bd|bt|wb|lg|wl)_([fm])$/, (m0, p, g) => '_' + p + '_' + g)) && sel.value;
-        if (guess) v[idx + 1] = String(S.name2id.get(guess) || v[idx + 1]);
+        const matIdx = idx + 1;
+        const cand = await ensureMatCandidates(sel.value, false);
+        const curMat = S.id2name.get(Number(v[matIdx]) >>> 0);
+        const stillOk = cand.some(c => c.mdf2 === curMat && c.hit === c.total);
+        if (!stillOk) {
+          const best = pickMaterial(sel.value, cand);
+          if (best) v[matIdx] = String(S.name2id.get(best.mdf2) || 0);
+        }
       }
+
       const previewIdx = S.maskMode === 'main' ? 0 : 2;
       renderEditor();
       if (idx === previewIdx) loadMesh();
@@ -588,15 +596,35 @@ async function loadMesh() {
   else renderEditor();
 }
 
-async function ensureMatCandidates(meshName) {
-  if (S.matCand.has(meshName)) return;
+async function ensureMatCandidates(meshName, rerender = true) {
+  if (S.matCand.has(meshName)) return S.matCand.get(meshName);
   try {
     const r = await fetch('/api/materials?mesh=' + encodeURIComponent(meshName)).then(x => x.json());
     if (r && !r.error) {
       S.matCand.set(meshName, r.candidates || []);
-      if (S.cur) renderEditor();     // 候选到位后刷新下拉
+      if (rerender && S.cur) renderEditor();     // 候选到位后刷新下拉
+      return S.matCand.get(meshName);
     }
   } catch { /* 忽略 */ }
+  return [];
+}
+
+/// 换网格后自动挑材质：优先全命中 → 同前缀 → 同性别 → 样式号最接近
+function pickMaterial(meshName, cand) {
+  if (!cand || !cand.length) return null;
+  const full = cand.filter(c => c.hit === c.total);
+  const pool = full.length ? full : cand;
+  const base = meshName.replace(/_(am|bd|bt|wb|lg|wl)?_?([fm])$/, '');
+  const gen = (meshName.match(/_([fm])$/) || [])[1] || '';
+  const score = c => {
+    let s = 0;
+    if (c.mdf2 === meshName) s += 100;
+    if (c.mdf2.startsWith(base)) s += 20;
+    if (gen && c.mdf2.endsWith('_' + gen)) s += 10;
+    if (c.mdf2.endsWith('_' + (gen === 'f' ? 'm' : 'f'))) s -= 2;
+    return s;
+  };
+  return pool.slice().sort((a, b) => score(b) - score(a) || a.mdf2.localeCompare(b.mdf2))[0];
 }
 
 function buildGeometry(data) {
