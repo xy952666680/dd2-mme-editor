@@ -177,6 +177,7 @@ public sealed partial class GameFiles
         }
 
         // 3) 散文件覆盖：natives/ 下的文件优先级最高（FMM loose 模式）
+        lock (_lock) _loose.Clear();   // 关掉 MOD 时必须清掉上一次的散文件
         var looseCount = includeMods ? ScanLoose(gameDir, progress) : 0;
 
         AppPaths.Log($"索引完成: {_byKey.Count} 个唯一文件（{added} 条目）/ {paks.Length} 个 pak / 散文件 {looseCount} / {sw.ElapsedMilliseconds}ms");
