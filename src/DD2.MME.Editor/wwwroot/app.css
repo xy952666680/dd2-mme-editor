@@ -213,7 +213,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .actionbar { position: sticky; bottom: 0; background: var(--bg); z-index: 5; }
 
 /* 部位件表：部位件 | 主件 | 子件 */
-.gtable { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
+.gtable { margin: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
 .gtrow { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12px; }
 .gtrow .c0 { width: 58px; flex: none; }
 .gtrow .cell { display: flex; gap: 6px; align-items: center; justify-content: flex-start; }
@@ -252,3 +252,8 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 
 .jsonwrap { padding: 0 0 12px; }
 .jsonhead { margin-top: 0; }
+
+/* G 行：色块 + 位值 */
+.gitem .sw { width: 8px; height: 8px; border-radius: 2px; flex: none; opacity: .9; }
+.gitem .v { margin-left: auto; color: var(--muted); font-size: 11px; font-family: ui-monospace, Consolas, monospace; }
+.gitem .nm { flex: 0 1 auto; }

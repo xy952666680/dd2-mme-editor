@@ -392,8 +392,12 @@ function renderPart(box, k) {
     cb.checked = bitSet(S.maskMode, gid);
     cb.onchange = () => { toggleBit(S.maskMode, gid, cb.checked); syncInputs(); applyMask(); renderList(); };
     cell.appendChild(cb);
+    const sw = el('span', 'sw');
+    sw.style.background = '#' + S.palette[gid % S.palette.length].toString(16).padStart(6, '0');
+    cell.appendChild(sw);
     cell.appendChild(el('span', 'gno', 'G' + gid));
     cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
+    cell.appendChild(el('span', 'v', maskHex(bitOf(gid)).replace(/^0x0+/, '0x')));
     row.appendChild(cell);
     row.onmouseenter = () => highlightGid(gid, true);
     row.onmouseleave = () => highlightGid(gid, false);
