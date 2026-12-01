@@ -27,6 +27,9 @@ const S = {
   meshFilter: JSON.parse(localStorage.getItem('mmMeshFilter') || '{}'),   // part -> {scope, gen}
   meshComp: new Map(),   // meshName -> {chain, clsp, gpuc}
   deps: new Map(),       // meshName -> /api/deps 解析结果
+  texCache: new Map(),   // texName -> THREE.Texture|Promise
+  mdfCache: new Map(),   // mdfName -> 材质表
+  showTex: localStorage.getItem('mmShowTex') !== '0',
 
   palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
             0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
@@ -581,11 +584,14 @@ function initViewer() {
   const cv = $('#cv'), wrap = $('#cvWrap');
   renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x14161a);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.05));
-  const d1 = new THREE.DirectionalLight(0xffffff, 1.5); d1.position.set(1, 1.6, 1); scene.add(d1);
-  const d2 = new THREE.DirectionalLight(0x88aaff, .8); d2.position.set(-1, -.6, -1); scene.add(d2);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x22262e, 0.55));
+  const d1 = new THREE.DirectionalLight(0xffffff, 1.35); d1.position.set(.8, 1.4, 1.2); scene.add(d1);
+  const d2 = new THREE.DirectionalLight(0x9ab4ff, 0.45); d2.position.set(-1.2, -.3, -.8); scene.add(d2);
   camera = new THREE.PerspectiveCamera(40, 1, .01, 100);
   root = new THREE.Group(); scene.add(root);
   raycaster = new THREE.Raycaster();
@@ -733,6 +739,7 @@ function buildGeometry(data) {
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.gid = g.gid;
+    mesh.userData.matIdx = g.mat;
     root.add(mesh);
     bbox.expandByObject(mesh);
     if (!S.groups.has(g.gid)) S.groups.set(g.gid, []);
@@ -748,6 +755,7 @@ function buildGeometry(data) {
   fitDistance();
   updateCamera();
   applyMask();
+  if (S.showTex) applyTextures(data);   // 贴图异步加载，失败就保持分组色块
 }
 
 /* 2%~98% 分位数的包围盒（离群点不参与取景） */
@@ -854,4 +862,133 @@ function mdfCandidates(idx) {
   }
   out.sort();
   return out.slice(0, 200);
+}
+
+
+/* ================= 贴图：DDS（BC1/BC5/BC7）直接用 WebGL 压缩格式上传 ================= */
+
+const DXGI = {
+  71: ['DXT1', 8], 72: ['DXT1', 8],
+  74: ['DXT3', 16], 75: ['DXT3', 16],
+  77: ['DXT5', 16], 78: ['DXT5', 16],
+  80: ['RGTC1', 8],
+  83: ['RGTC2', 16],
+  98: ['BPTC', 16], 99: ['BPTC', 16],
+};
+
+function parseDDS(buffer) {
+  const dv = new DataView(buffer);
+  if (dv.getUint32(0, true) !== 0x20534444) throw new Error('not a DDS');
+  const height = dv.getUint32(12, true);
+  const width = dv.getUint32(16, true);
+  const mipCount = Math.max(1, dv.getUint32(28, true));
+  const fourCC = String.fromCharCode(dv.getUint8(84), dv.getUint8(85), dv.getUint8(86), dv.getUint8(87));
+  let dxgi = 0, offset = 128;
+  if (fourCC === 'DX10') { dxgi = dv.getUint32(128, true); offset = 148; }
+
+  const fmt = DXGI[dxgi];
+  if (!fmt) throw new Error('unsupported DXGI ' + dxgi);
+  const [kind, blockBytes] = fmt;
+
+  const mips = [];
+  let w = width, h = height, off = offset;
+  for (let i = 0; i < mipCount; i++) {
+    const bw = Math.max(1, Math.ceil(w / 4));
+    const bh = Math.max(1, Math.ceil(h / 4));
+    const size = bw * bh * blockBytes;
+    if (off + size > buffer.byteLength) break;
+    mips.push({ data: new Uint8Array(buffer, off, size), width: w, height: h });
+    off += size;
+    w = Math.max(1, w >> 1);
+    h = Math.max(1, h >> 1);
+  }
+  return { width, height, mips, kind };
+}
+
+const THREE_FMT = {
+  DXT1: () => THREE.RGB_S3TC_DXT1_Format,
+  DXT3: () => THREE.RGBA_S3TC_DXT3_Format,
+  DXT5: () => THREE.RGBA_S3TC_DXT5_Format,
+  RGTC1: () => THREE.RED_RGTC1_Format,
+  RGTC2: () => THREE.RED_GREEN_RGTC2_Format,
+  BPTC: () => THREE.RGBA_BPTC_Format,
+};
+
+async function loadTex(texPath, isColor) {
+  const name = texPath.split('/').pop().replace(/\.tex\..*$/, '').replace(/\.tex$/i, '').toLowerCase();
+  const key = name + (isColor ? '|c' : '|n');
+  if (S.texCache.has(key)) return S.texCache.get(key);
+
+  const p = (async () => {
+    try {
+      const r = await fetch('/api/tex?name=' + encodeURIComponent(name) + '&mips=3');
+      if (!r.ok) return null;
+      const buf = await r.arrayBuffer();
+      const dds = parseDDS(buf);
+      const fmt = THREE_FMT[dds.kind]();
+      if (fmt == null) return null;
+      const tex = new THREE.CompressedTexture(dds.mips, dds.width, dds.height, fmt, THREE.UnsignedByteType);
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      tex.flipY = false;
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return tex;
+    } catch (e) {
+      return null;
+    }
+  })();
+  S.texCache.set(key, p);
+  return p;
+}
+
+async function getMdf(mdfName) {
+  if (S.mdfCache.has(mdfName)) return S.mdfCache.get(mdfName);
+  const p = (async () => {
+    try {
+      const r = await fetch('/api/mdf?name=' + encodeURIComponent(mdfName)).then(x => x.json());
+      if (r.error) return null;
+          const byName = new Map((r.materials || []).map(m => [m.name, m]));
+      return byName;
+    } catch { return null; }
+  })();
+  S.mdfCache.set(mdfName, p);
+  return p;
+}
+
+async function applyTextures(meshData) {
+  const v = S.cur?.p?.[S.part];
+  if (!v || !meshData?.materials) return;
+  const skinName = S.id2name.get(Number(v[1]) >>> 0);
+  if (!skinName) return;
+
+  const byName = await getMdf(skinName);
+  if (!byName) return;
+
+  let pending = [];
+  for (const mesh of root.children) {
+    const matName = meshData.materials[mesh.userData.matIdx];
+    const m = byName.get(matName);
+    if (!m) continue;
+
+    const albd = (m.textures || []).find(t => t.type === 'BaseDielectricMap');
+    const nrmr = (m.textures || []).find(t => t.type === 'NormalRoughnessMap');
+
+    if (albd) pending.push(loadTex(albd.path, true).then(t => {
+      if (!t || !mesh.material) return;
+      mesh.material.map = t;
+      mesh.material.color.set(0xffffff);
+      mesh.material.metalness = 0.0;
+      mesh.material.roughness = 0.85;
+      mesh.material.needsUpdate = true;
+    }));
+    if (nrmr) pending.push(loadTex(nrmr.path, false).then(t => {
+      if (!t || !mesh.material) return;
+      mesh.material.normalMap = t;
+      mesh.material.normalScale = new THREE.Vector2(1, 1);
+      mesh.material.needsUpdate = true;
+    }));
+  }
+  await Promise.all(pending);
 }

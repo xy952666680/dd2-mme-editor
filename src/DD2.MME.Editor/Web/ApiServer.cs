@@ -116,6 +116,21 @@ public sealed class ApiServer
             gpuc = _host.Files.SourceOf(name, "gpuc"),
         }));
 
+        // 贴图：.tex -> DDS（原始块压缩，交给 WebGL 的 s3tc/rgtc/bptc）
+        app.MapGet("/api/tex", (string name, bool? info, int? mips) =>
+        {
+            if (string.IsNullOrWhiteSpace(name)) return Err("name_required");
+            var texName = TexReader.NameOf(name);
+            if (info == true)
+            {
+                var i = TexReader.Info(_host.Files, texName);
+                return i == null ? Err("tex_not_found", texName) : Json(i);
+            }
+            var dds = TexReader.ToDds(_host.Files, texName, mips ?? 3, out var err);
+            if (dds == null) return Err(err ?? "tex_failed", texName);
+            return Results.Bytes(dds, "application/octet-stream");
+        });
+
         app.MapGet("/api/meshes", () => Json(_host.Files.MeshNames.ToArray()));
         app.MapGet("/api/mdfs", () => Json(_host.Files.MdfNames.ToArray()));
 
