@@ -174,7 +174,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 /* 依赖警告行 */
 .warnrow { display: flex; gap: 8px; align-items: center; justify-content: flex-start; margin: 14px 0 0; padding: 0;
            border: 0; color: var(--warn); font-size: 11.5px; }
-.ebottom { margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.ebottom { margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .warnrow button { padding: 2px 8px; font-size: 11.5px; }
 .switches label.hintless { color: var(--warn); }
 
@@ -244,7 +244,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .arow button.danger { border-color: #5d2f2f; color: var(--danger); }
 .arow button.ghost { color: var(--muted); }
 .arow button:disabled { opacity: .4; }
-.ebottom .switches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; margin-top: 12px; }
+.ebottom .switches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; margin-top: 14px; }
 
 #editor, #editor * { text-align: left; }
 #editor .gitem .c0 { display: none; }
