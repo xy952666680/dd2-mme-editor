@@ -145,8 +145,14 @@
     "missing": "This mesh has no {file}; switch unavailable",
     "clothWarn": "Cloth is enabled in the style but this mesh has no .clsp",
     "align": "Align to mesh",
-    "alignTip": "Cloth follows whether the mesh has .clsp; bone chain only gets enabled if the mesh has .chain",
+    "alignTip": "Cloth follows .clsp presence (matches the game value ~83% of the time); bone chain is only enabled when the mesh has a .chain file",
     "reset": "Restore default",
-    "resetTip": "Restore the original values from the game style"
+    "resetTip": "Restore the original values from the game style",
+    "clspDetail": "clsp {n} collider presets ({shapes})",
+    "noClsp": "no clsp (no cloth colliders)",
+    "gpucDetail": "gpuc {bones} deform bones / LOD {lod}",
+    "noGpuc": "no gpuc",
+    "chainDetail": "chain {g} chains / {n} nodes",
+    "noChain": "no chain"
   }
 }

@@ -145,8 +145,14 @@
     "missing": "このメッシュに {file} が無いため使用できません",
     "clothWarn": "スタイルではクロスが有効ですが、このメッシュに .clsp がありません",
     "align": "メッシュに合わせる",
-    "alignTip": "クロスは .clsp の有無で決定。ボーンチェーンは .chain がある場合のみ有効化",
+    "alignTip": "クロスは .clsp の有無で判定（ゲーム本来の値と約 83% 一致）。ボーンチェーンは .chain がある場合のみ有効化",
     "reset": "既定に戻す",
-    "resetTip": "ゲーム本来のスタイル値に戻す"
+    "resetTip": "ゲーム本来のスタイル値に戻す",
+    "clspDetail": "clsp コリジョン {n} 件（{shapes}）",
+    "noClsp": "clsp なし（クロスコリジョン無し）",
+    "gpucDetail": "gpuc 変形ボーン {bones} 本 / LOD {lod}",
+    "noGpuc": "gpuc なし",
+    "chainDetail": "chain {g} 本 / {n} ノード",
+    "noChain": "chain なし"
   }
 }

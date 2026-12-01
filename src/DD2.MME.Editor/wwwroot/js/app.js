@@ -26,6 +26,7 @@ const S = {
   onlyFull: localStorage.getItem('mmOnlyFull') === '1',
   meshFilter: JSON.parse(localStorage.getItem('mmMeshFilter') || '{}'),   // part -> {scope, gen}
   meshComp: new Map(),   // meshName -> {chain, clsp, gpuc}
+  deps: new Map(),       // meshName -> /api/deps 解析结果
 
   palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
             0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
@@ -322,11 +323,25 @@ function renderPart(box, k) {
     }
 
     const comp = meshName ? S.meshComp.get(meshName) : null;
-    if (comp) {
-      const dep = ['chain', 'clsp', 'gpuc'].map(k => k + (comp[k] ? ' ✓' : ' ✗')).join('   ');
-      const d = el('div', 'note', T('dep.line') + dep);
-      if (!comp.clsp) d.style.color = 'var(--warn)';   // 只有布料(clsp)缺失才真的影响，chain 本来大多没有
+    if (meshName) ensureDeps(meshName);
+    const info = meshName ? S.deps.get(meshName) : null;
+    if (info) {
+      const parts = [];
+      parts.push(info.clsp
+        ? T('dep.clspDetail', { n: info.clsp.presets, shapes: (info.clsp.shapes || []).join('/') || '—' })
+        : T('dep.noClsp'));
+      parts.push(info.gpuc
+        ? T('dep.gpucDetail', { bones: info.gpuc.deformBones, lod: info.gpuc.lodCount })
+        : T('dep.noGpuc'));
+      parts.push(info.chain
+        ? T('dep.chainDetail', { g: info.chain.groups, n: info.chain.nodes })
+        : T('dep.noChain'));
+      const d = el('div', 'note', parts.join('  ·  '));
+      if (!info.clsp) d.style.color = 'var(--warn)';
       box.appendChild(d);
+    } else if (comp) {
+      const dep = ['chain', 'clsp', 'gpuc'].map(k => k + (comp[k] ? ' ✓' : ' ✗')).join('   ');
+      box.appendChild(el('div', 'note', T('dep.line') + dep));
     }
   }
 
@@ -645,6 +660,15 @@ async function loadMesh() {
   $('#vstats').textContent = T('viewer.stats', { g: new Set(data.groups.map(g => g.gid)).size, v: verts, t: tris });
   if ($('#plist')) renderRows($('#plist'));
   else renderEditor();
+}
+
+async function ensureDeps(meshName) {
+  if (!meshName || S.deps.has(meshName)) return S.deps.get(meshName);
+  try {
+    const r = await fetch('/api/deps?mesh=' + encodeURIComponent(meshName)).then(x => x.json());
+    if (r && !r.error) { S.deps.set(meshName, r); if (S.cur) renderEditor(); return r; }
+  } catch { /* 忽略 */ }
+  return null;
 }
 
 async function ensureMatCandidates(meshName, rerender = true) {

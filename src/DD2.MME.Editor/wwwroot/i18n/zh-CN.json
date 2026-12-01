@@ -145,8 +145,14 @@
     "missing": "这个网格没有 {file}，开关不可用",
     "clothWarn": "样式里布料是开着的，但当前网格没有 .clsp",
     "align": "按网格修改",
-    "alignTip": "布料按网格有没有 .clsp 来定；骨骼链只在网格有 .chain 时补上",
+    "alignTip": "布料按网格有没有 .clsp 判定（与游戏原值约 83% 一致）；骨骼链只在网格有 .chain 时补上，缺了不动",
     "reset": "恢复默认",
-    "resetTip": "恢复成游戏里这个样式的原值"
+    "resetTip": "恢复成游戏里这个样式的原值",
+    "clspDetail": "clsp {n} 个碰撞体（{shapes}）",
+    "noClsp": "clsp 无（没有布料碰撞体）",
+    "gpucDetail": "gpuc {bones} 根变形骨骼 / LOD {lod}",
+    "noGpuc": "gpuc 无",
+    "chainDetail": "chain {g} 条链 / {n} 节点",
+    "noChain": "chain 无"
   }
 }

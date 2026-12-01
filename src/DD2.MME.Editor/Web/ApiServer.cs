@@ -82,6 +82,14 @@ public sealed class ApiServer
             ? Err("data_not_ready")
             : Json(_host.Styles));
 
+        // 伴随文件内部结构（clsp 碰撞体 / gpuc 网格哈希 / chain 骨骼链）
+        app.MapGet("/api/deps", (string mesh) =>
+        {
+            if (string.IsNullOrWhiteSpace(mesh)) return Err("name_required");
+            try { return Json(CompanionReader.Read(_host.Files, mesh)); }
+            catch (Exception e) { return Err("deps_failed", mesh, e.Message); }
+        });
+
         app.MapGet("/api/meshes", () => Json(_host.Files.MeshNames.ToArray()));
         app.MapGet("/api/mdfs", () => Json(_host.Files.MdfNames.ToArray()));
 
