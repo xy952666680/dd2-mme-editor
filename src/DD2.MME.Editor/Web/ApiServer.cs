@@ -97,7 +97,14 @@ public sealed class ApiServer
                 var rank = _host.Materials.Ready
                     ? _host.Materials.Rank(mats).Select(x => new { mdf2 = x.mdf2, hit = x.hit, total = x.total }).ToArray()
                     : [];
-                return Json(new { mesh, materials = mats, candidates = rank, indexReady = _host.Materials.Ready });
+                // 伴随文件：换网格后这些开关要跟着走，否则游戏会去找不存在的文件
+                var companions = new Dictionary<string, bool>
+                {
+                    ["chain"] = _host.Files.Has(mesh, "chain"),
+                    ["clsp"] = _host.Files.Has(mesh, "clsp"),
+                    ["gpuc"] = _host.Files.Has(mesh, "gpuc"),
+                };
+                return Json(new { mesh, materials = mats, candidates = rank, indexReady = _host.Materials.Ready, companions });
             }
             catch (Exception e)
             {

@@ -25,6 +25,7 @@ const S = {
   matCand: new Map(),   // meshName -> [{mdf2,hit,total}]
   onlyFull: localStorage.getItem('mmOnlyFull') === '1',
   meshFilter: JSON.parse(localStorage.getItem('mmMeshFilter') || '{}'),   // part -> {scope, gen}
+  meshComp: new Map(),   // meshName -> {chain, clsp, gpuc}
 
   palette: [0x7fb2ff, 0x7fd18d, 0xe0a34a, 0xe06c6c, 0xb98cff, 0x54d6d0, 0xf2a6c0,
             0x9fd3ff, 0xc8e06a, 0xffa07a, 0xa0e0ff, 0xd4a6ff, 0x8ce0b0, 0xffd08a],
@@ -262,7 +263,7 @@ function renderPart(box, k) {
     sel.onchange = async () => {
       v[idx] = sel.value ? String(S.name2id.get(sel.value) || 0) : '0';
 
-      // 换网格 → 材质必须跟着换：原 Skin 覆盖不了新网格的材质名就自动挑一个
+      // 换网格 → 材质跟着换 + 依赖开关跟着换
       if (isMesh && sel.value) {
         const matIdx = idx + 1;
         const cand = await ensureMatCandidates(sel.value, false);
@@ -271,6 +272,14 @@ function renderPart(box, k) {
         if (!stillOk) {
           const best = pickMaterial(sel.value, cand);
           if (best) v[matIdx] = String(S.name2id.get(best.mdf2) || 0);
+        }
+
+        // 新网格没有 chain/clsp/gpuc 就把对应开关关掉，避免游戏找不到文件
+        const comp = S.meshComp.get(sel.value);
+        if (comp) {
+          const base = idx === 0 ? 6 : 9;      // 6/7/8 主件, 9/10/11 子件
+          if (comp.chain === false) v[base + 0] = '0';
+          if (comp.gpuc === false) v[base + 1] = '0';
         }
       }
 
@@ -313,6 +322,14 @@ function renderPart(box, k) {
         if (skin && !inList) tip.style.color = 'var(--warn)';
       }
       box.appendChild(tip);
+    }
+
+    const comp = meshName ? S.meshComp.get(meshName) : null;
+    if (comp) {
+      const dep = ['chain', 'clsp', 'gpuc'].map(k => k + (comp[k] ? ' ✓' : ' ✗')).join('   ');
+      const d = el('div', 'note', T('dep.line') + dep);
+      if (!comp.gpuc || !comp.chain) d.style.color = 'var(--warn)';
+      box.appendChild(d);
     }
   }
 
@@ -602,6 +619,7 @@ async function ensureMatCandidates(meshName, rerender = true) {
     const r = await fetch('/api/materials?mesh=' + encodeURIComponent(meshName)).then(x => x.json());
     if (r && !r.error) {
       S.matCand.set(meshName, r.candidates || []);
+      if (r.companions) S.meshComp.set(meshName, r.companions);
       if (rerender && S.cur) renderEditor();     // 候选到位后刷新下拉
       return S.matCand.get(meshName);
     }

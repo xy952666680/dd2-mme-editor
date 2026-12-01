@@ -137,5 +137,8 @@
     "underwear": "Underwear",
     "scopeTip": "Where the mesh comes from — cross-category picks allowed (e.g. underwear mesh into a tops slot)",
     "genderTip": "Filter by file suffix _f / _m"
+  },
+  "dep": {
+    "dep.line": "Companions: "
   }
 }
