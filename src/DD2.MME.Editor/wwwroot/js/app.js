@@ -447,7 +447,6 @@ function renderPart(box, k) {
   resetBtn.title = T('dep.resetTip');
   resetBtn.onclick = () => { const o = S.orig && S.orig[k]; if (o) for (let i = 6; i < 12; i++) v[i] = o[i]; renderEditor(); };
   bar.appendChild(alignBtn); bar.appendChild(resetBtn);
-  bottom.appendChild(bar);
 
   const sw = el('div', 'switches');
   const SW = [[7, 'switch.cloth', 'cloth'], [6, 'switch.chain', 'chain'], [8, 'switch.fur', 'fur'],
@@ -464,6 +463,7 @@ function renderPart(box, k) {
     sw.appendChild(lb);
   }
   bottom.appendChild(sw);
+  bottom.appendChild(bar);
   box.appendChild(bottom);
 }
 
