@@ -338,3 +338,7 @@ main.resizing { user-select: none; cursor: col-resize; }
 .gitem.hl { background: var(--gh, #24303f); outline: 1px solid var(--ge, #35506e); outline-offset: -1px; }
 .gitem.sub { opacity: .55; }
 .gitem.subhead { color: var(--muted); font-size: 11px; padding-top: 6px; }
+
+/* 模拟角色面板：非焦点淡显，悬停/聚焦恢复 */
+#mqPanel { opacity: .42; transition: opacity .15s ease; }
+#mqPanel:hover, #mqPanel:focus-within { opacity: 1; }

@@ -982,6 +982,8 @@ function clearScene() {
   for (const child of [...root.children]) { root.remove(child); child.geometry?.dispose(); child.material?.dispose(); }
   S.groups.clear();
   S.hoverGid = null;
+  pan.set(0, 0, 0);          // 复位右键平移，否则换性别/换件后模型偏在一边
+  root.position.set(0, 0, 0);
 }
 
 async function loadMesh() {
@@ -1113,6 +1115,7 @@ function buildGeometry(data, append = false) {
   root.position.copy(c).negate();   // 绝对赋值：多次载入不会累积偏移
   const size = box.getSize(new THREE.Vector3());
   S.fitRadius = Math.max(size.length() / 2, 1e-3);
+  pan.set(0, 0, 0);
   fitDistance();
   updateCamera();
   applyMask();
@@ -1877,6 +1880,7 @@ function refreshMannequinVisibility() {
 
 function frameAll() {
   if (!root.children.length) return;
+  pan.set(0, 0, 0);
   root.position.set(0, 0, 0);
   const box = new THREE.Box3();
   for (const m of root.children) box.expandByObject(m);
