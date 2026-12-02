@@ -1161,7 +1161,7 @@ async function loadTex(texPath, isColor) {
 
   const p = (async () => {
     try {
-      const r = await fetch('/api/tex?name=' + encodeURIComponent(name) + '&mips=3');
+      const r = await fetch('/api/tex?name=' + encodeURIComponent(name) + '&mips=3&path=' + encodeURIComponent(texPath));
       if (!r.ok) return null;
       const buf = await r.arrayBuffer();
       const dds = parseDDS(buf);

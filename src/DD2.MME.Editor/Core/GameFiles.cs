@@ -34,6 +34,55 @@ public sealed partial class GameFiles
     private readonly List<PakFile> _paks = [];
     private readonly object _lock = new();
 
+
+    /// <summary>
+    /// 清单里没有的路径（旧清单 / DLC / 大小写不一致）：直接算 hash 去 pak 条目里找。
+    /// mdf2 里写的路径带原始大小写，通常一试就中。
+    /// </summary>
+    public (byte[] data, string path)? ProbePath(string rel)
+    {
+        var clean = rel.Replace('\\', '/').Trim().TrimStart('/');
+        if (clean.StartsWith("natives/", StringComparison.OrdinalIgnoreCase)) clean = clean[8..];
+        if (!clean.StartsWith("stm/", StringComparison.OrdinalIgnoreCase)) clean = "stm/" + clean;
+
+        var full = "natives/" + clean;
+        var slash = full.LastIndexOf('/');
+        var dir = full[..(slash + 1)];
+        var file = full[(slash + 1)..];
+        var stem = Regex.Replace(file, @"\.\d+$", "");            // 去掉 .251211553
+        var bare = Regex.Replace(stem, @"\.(tex|mesh|mdf2)$", "", RegexOptions.IgnoreCase);
+
+        var cands = new List<string>();
+        foreach (var f in new[] { file, stem, bare })
+        {
+            cands.Add(dir + f);
+            cands.Add(dir + f.ToLowerInvariant());
+            cands.Add(dir + f.ToUpperInvariant());
+        }
+        cands.Add(dir + bare.ToLowerInvariant() + ".tex.251211553");
+        cands.Add(dir + bare + ".tex.251211553");
+
+        lock (_lock)
+        {
+            foreach (var c in cands.Distinct())
+            {
+                ulong h;
+                try { h = PakUtils.GetFilepathHash(c); } catch { continue; }
+                foreach (var pak in _paks)
+                {
+                    foreach (var e in pak.Entries)
+                    {
+                        if (e.pathHash != h || e.path == null) continue;
+                        using var ms = new MemoryStream();
+                        pak.Read(e, ms);
+                        return (ms.ToArray(), e.path);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
     /// <summary>从 pak 里读一个文件到内存（线程安全）。</summary>
     public byte[]? Read(string name, string kind)
     {

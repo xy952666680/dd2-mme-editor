@@ -153,16 +153,30 @@ public sealed class ApiServer
         }));
 
         // 贴图：.tex -> DDS（原始块压缩，交给 WebGL 的 s3tc/rgtc/bptc）
-        app.MapGet("/api/tex", (string name, bool? info, int? mips) =>
+        app.MapGet("/api/tex", (string name, bool? info, int? mips, string? path) =>
         {
             if (string.IsNullOrWhiteSpace(name)) return Err("name_required");
             var texName = TexReader.NameOf(name);
+
+            // 清单没收录的贴图（旧清单 / DLC / 大小写不一致）：拿 mdf2 里的原始路径直接去 pak 里探
+            byte[]? probeBytes = null; string? probePath = null;
+            if (_host.Files.Read(texName, "tex") == null && !string.IsNullOrWhiteSpace(path))
+            {
+                var hit = _host.Files.ProbePath(path);
+                if (hit != null) { probeBytes = hit.Value.data; probePath = hit.Value.path; }
+            }
+
             if (info == true)
             {
+                if (probeBytes != null) return Json(new { name = texName, path = probePath, source = "probe", bytes = probeBytes.Length });
                 var i = TexReader.Info(_host.Files, texName);
                 return i == null ? Err("tex_not_found", texName) : Json(i);
             }
-            var dds = TexReader.ToDds(_host.Files, texName, mips ?? 3, out var err);
+
+            byte[]? dds;
+            string? err;
+            if (probeBytes != null) dds = TexReader.ToDdsRaw(probeBytes, probePath!, mips ?? 3, out err);
+            else dds = TexReader.ToDds(_host.Files, texName, mips ?? 3, out err);
             if (dds == null) return Err(err ?? "tex_failed", texName);
             return Results.Bytes(dds, "application/octet-stream");
         });

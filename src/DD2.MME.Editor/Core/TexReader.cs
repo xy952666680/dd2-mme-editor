@@ -35,6 +35,28 @@ public static partial class TexReader
                            tex.Header.mipCount, bytes.Length, files.SourceOf(texName, "tex"));
     }
 
+    /// <summary>按已知字节转 DDS（路径探测命中时用，pak 里没有对应清单项）。</summary>
+    public static byte[]? ToDdsRaw(byte[] bytes, string path, int maxMips, out string? error)
+    {
+        error = null;
+        try
+        {
+            using var fh = new FileHandler(new MemoryStream(bytes), path);
+            var tex = new TexFile(fh);
+            tex.Read();
+            using var outMs = new MemoryStream();
+            var outHandler = new FileHandler(outMs, path + ".dds");
+            tex.ConvertToDDS(outHandler, maxMipCount: Math.Max(1, maxMips));
+            outMs.Position = 0;
+            return outMs.ToArray();
+        }
+        catch (Exception e)
+        {
+            error = e.Message;
+            return null;
+        }
+    }
+
     /// <summary>返回完整 DDS 文件字节（含 128 字节头 + 全部 mip）。</summary>
     public static byte[]? ToDds(GameFiles files, string texName, int maxMips, out string? error)
     {
