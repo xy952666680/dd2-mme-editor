@@ -373,3 +373,6 @@ body.frameless { border: 0; }
 
 /* 模拟角色：两个性别复选框靠右 */
 #mqPanel .mqrow .mqchk:first-of-type { margin-left: auto; }
+
+.gatebox .gaterow { display: flex; gap: 10px; justify-content: center; }
+.gatebox .gaterow button { min-width: 120px; }

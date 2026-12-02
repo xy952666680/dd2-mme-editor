@@ -262,7 +262,13 @@
     "noRefTitle": "REFramework not found",
     "noRefTip": "No reframework folder in this directory. MeshModEnabler requires REFramework — install it and run the game once.",
     "recheck": "Recheck",
-    "checking": "Reloading…"
+    "checking": "Reloading…",
+    "quit": "Quit",
+    "install": "Install probe",
+    "installing": "Installing probe…",
+    "installTitle": "Probe script required",
+    "installTip": "The editor needs a style table exported by a REFramework script. REFramework was found, but the script is not installed. Click \"Install probe\" to place it in reframework/autorun (two files only).",
+    "onlyInApp": "This action only works inside the desktop app."
   },
   "win": {
     "min": "Minimize",

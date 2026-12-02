@@ -85,7 +85,6 @@ public sealed class AppHost
         LoadState = "正在载入 " + dir;
         try
         {
-            EnsureProbe(dir, AppPaths.Log);
             var n = Files.Load(dir, Settings.LoadMods, s => LoadState = s);
             LoadState = n > 0
                 ? $"已载入 {n} 个文件（{Files.PakPaths.Length} 个 pak）"

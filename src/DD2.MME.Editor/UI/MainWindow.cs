@@ -181,6 +181,10 @@ public sealed class MainWindow : Form
                     case "max": ToggleMax(); break;
                     case "close": Close(); break;
                     case "pick-game-dir": PickGameDir(); break;
+                    case "install-probe":
+                        AppHost.EnsureProbe(_host.Settings.GameDir!, AppPaths.Log);
+                        try { _web.CoreWebView2?.Navigate(_host.Url + "?probe=" + DateTime.Now.Ticks); } catch { }
+                        break;
                 }
             };
             _web.Source = new Uri(_host.Url!);
@@ -224,8 +228,6 @@ public sealed class MainWindow : Form
 
         _host.Settings.GameDir = dir;
         _host.Settings.Save();
-        // 没装探针脚本就装过去（用户既然用 MME，REFramework 一定在）
-        AppHost.EnsureProbe(dir, AppPaths.Log);
         Task.Run(() => _host.LoadGame(dir));
         // 不依赖页面里的消息回调：直接让 WebView 重新加载一次，状态/引导页一定刷新
         try

@@ -110,8 +110,14 @@ function wireTop() {
   };
   const gp = $('#gatePick');
   if (gp) gp.onclick = () => {
-    if (S.gateMode === 'probe' || S.gateMode === 'noRef') recheckProbe();
+    if (S.gateMode === 'needProbe') installProbe();
+    else if (S.gateMode === 'probe' || S.gateMode === 'noRef') recheckProbe();
     else askGameDir();
+  };
+  const gq = $('#gateQuit');
+  if (gq) gq.onclick = () => {
+    if (window.chrome?.webview) window.chrome.webview.postMessage('close');
+    else window.close();
   };
   $('#q').oninput = e => { S.q = e.target.value.trim().toLowerCase(); renderList(); };
 }
@@ -1976,7 +1982,8 @@ function updateGate(st) {
   S.gateMode = 'ok';
   if (!st.gameDir) S.gateMode = 'pick';
   else if (!st.probeRef) S.gateMode = 'noRef';
-  else if (!st.probeJson) S.gateMode = 'probe';
+  else if (!st.probeLua) S.gateMode = 'needProbe';     // 有 REFramework 但没装探针 → 先问
+  else if (!st.probeJson) S.gateMode = 'probe';        // 装了探针，还没数据表
   else if (st.error) S.gateMode = 'bad';
   gate.classList.toggle('show', S.gateMode !== 'ok');
 
@@ -1985,6 +1992,8 @@ function updateGate(st) {
   const btn = $('#gatePick');
   if (S.gateMode === 'pick') {
     title.textContent = T('gate.title'); msg.textContent = T('gate.tip'); btn.textContent = T('gate.pick');
+  } else if (S.gateMode === 'needProbe') {
+    title.textContent = T('gate.installTitle'); msg.textContent = T('gate.installTip'); btn.textContent = T('gate.install');
   } else if (S.gateMode === 'probe') {
     title.textContent = T('gate.probeTitle'); msg.textContent = T('gate.probeTip'); btn.textContent = T('gate.recheck');
   } else if (S.gateMode === 'noRef') {
@@ -2065,4 +2074,14 @@ async function reloadApp() {
     renderList();
     if (S.cur) renderEditor();
   } catch (e) { location.reload(); }
+}
+
+/* 用户点了「安装探针」 */
+function installProbe() {
+  if (window.chrome?.webview) {
+    $('#gateMsg').textContent = T('gate.installing');
+    window.chrome.webview.postMessage('install-probe');
+  } else {
+    alert(T('gate.onlyInApp'));
+  }
 }

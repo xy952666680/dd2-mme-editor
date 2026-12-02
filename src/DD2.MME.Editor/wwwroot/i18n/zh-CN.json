@@ -262,7 +262,13 @@
     "noRefTitle": "没有找到 REFramework",
     "noRefTip": "这个目录里没有 reframework 文件夹。MeshModEnabler 依赖 REFramework，请先安装它再启动游戏。",
     "recheck": "重新检测",
-    "checking": "正在重新读取…"
+    "checking": "正在重新读取…",
+    "quit": "退出",
+    "install": "安装探针",
+    "installing": "正在安装探针…",
+    "installTitle": "需要安装数据探针",
+    "installTip": "编辑器需要一份样式数据表才能工作，它由一个 REFramework 脚本导出。检测到你的游戏里有 REFramework，但还没装这个脚本。点「安装探针」把它放进 reframework/autorun（只加两个文件，不动游戏其它内容）。",
+    "onlyInApp": "这个操作只能在桌面程序里执行。"
   },
   "win": {
     "min": "最小化",

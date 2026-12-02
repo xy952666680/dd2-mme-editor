@@ -262,7 +262,13 @@
     "noRefTitle": "REFramework が見つかりません",
     "noRefTip": "このフォルダに reframework がありません。MeshModEnabler は REFramework が必要です。",
     "recheck": "再確認",
-    "checking": "再読み込み中…"
+    "checking": "再読み込み中…",
+    "quit": "終了",
+    "install": "プローブを導入",
+    "installing": "プローブを導入中…",
+    "installTitle": "データプローブが必要です",
+    "installTip": "スタイル表は REFramework スクリプトが出力します。REFramework はありますがスクリプトが未導入です。「プローブを導入」で reframework/autorun に配置します。",
+    "onlyInApp": "この操作はデスクトップ版でのみ可能です。"
   },
   "win": {
     "min": "最小化",
