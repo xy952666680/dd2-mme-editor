@@ -309,3 +309,13 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 
 .ofield .ohead { display: flex; gap: 8px; align-items: baseline; }
 .ofield .oinv { font-size: 10.5px; color: var(--warn); }
+
+/* 假人模式面板（渲染窗左上角） */
+#mqPanel { position: absolute; left: 10px; top: 10px; z-index: 6; width: 236px;
+           background: rgba(16,18,22,.92); border: 1px solid var(--line); border-radius: 8px;
+           padding: 8px 10px; font-size: 11.5px; }
+#mqPanel .mqrow { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+#mqPanel .mqlab { width: 52px; flex: none; color: var(--dim); }
+#mqPanel .mqchk { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+#mqPanel .mqchk input, #mqPanel .mqlab input { margin: 0; }
+#mqPanel select { flex: 1; min-width: 0; height: 22px; font-size: 11px; }

@@ -85,7 +85,7 @@ function wireTop() {
   $('#lang').onchange = async e => {
     await I18N.load(e.target.value);
     I18N.apply();
-    fillCats(); fillGenders(); renderStatus(); renderList();
+    fillCats(); fillGenders(); renderStatus(); renderList(); initMannequin();
     if (S.cur) renderEditor();
     fetch('/api/lang', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: e.target.value }) });
   };
@@ -158,6 +158,7 @@ async function loadData() {
   fillCats();
   renderList();
   renderStatus();
+  initMannequin();
   const chipOk = $('#chip');
   chipOk.className = 'chip ok';
   chipOk.textContent = T('status.styles', { n: S.styles.length });
@@ -863,6 +864,7 @@ function clearScene() {
 }
 
 async function loadMesh() {
+  if (mannequinActive()) { renderMannequin(); return; }
   const v = S.cur?.p?.[S.part];
   if (!v || S.part === 'other') { clearScene(); $('#vstats').textContent = ''; return; }
   const meshIdx = S.maskMode === 'main' ? 0 : 2;
@@ -991,6 +993,7 @@ function robustBox(groups) {
 }
 
 function applyMask() {
+  if (mannequinActive()) { refreshMannequinVisibility(); return; }
   const m = currentMask();
   const on = m == null ? null : m;
   for (const [gid, meshes] of S.groups) {
@@ -1195,7 +1198,7 @@ async function applyTextures(meshData) {
       mesh.material.roughness = 0.85;
       mesh.material.needsUpdate = true;
     }));
-    if (nrmr) pending.push(loadTex(nrmr.path, false).then(t => {
+    if (nrmr && !isNull(nrmr.path)) pending.push(loadTex(nrmr.path, false).then(t => {
       if (!t || !mesh.material) return;
       mesh.material.normalMap = t;
       // RE Engine 的 NRMR：RG=法线XY，B=粗糙度（A 常见是 AO）。three 的 roughnessMap 只读 G，
@@ -1204,7 +1207,7 @@ async function applyTextures(meshData) {
       mesh.material.needsUpdate = true;
     }));
 
-    if (mskm) pending.push((async () => {
+    if (mskm && !isNull(mskm.path)) pending.push((async () => {
       const mt = await loadTex(mskm.path, false);
       const rt = nrmr ? await loadTex(nrmr.path, false) : null;
       if (!mt || !mesh.material) return;
@@ -1444,4 +1447,206 @@ function clearAll() {
   renderList();
   if (S.cur) { renderEditor(); loadMesh(); }
   updateEditedMarks();
+}
+
+
+/* ================= 假人模式 ================= */
+
+const MQ_SLOTS = [['Tops', 'cat.Tops'], ['Pants', 'cat.Pants'], ['Helm', 'cat.Helm'],
+                  ['Mantle', 'cat.Mantle'], ['Facewear', 'cat.Facewear'], ['Underwear', 'cat.Underwear']];
+const MQ_PARTS = { Tops: ['am', 'bd', 'bt', 'wb'], Pants: ['lg', 'wl'],
+                   Helm: ['one'], Mantle: ['one'], Facewear: ['one'], Underwear: ['one'] };
+
+function mannequinActive() {
+  return !!(S.mq && (S.mq.g || Object.values(S.mq.slots || {}).some(Boolean)));
+}
+
+function initMannequin() {
+  S.mq = S.mq || { g: null, slots: {} };
+  S.geoCache = S.geoCache || new Map();
+  const mqM = document.getElementById('mqM');
+  const mqF = document.getElementById('mqF');
+  const onGender = g => {
+    mqM.checked = g === 'M';
+    mqF.checked = g === 'F';
+    S.mq.g = g;
+    renderMannequin();
+  };
+  mqM.onchange = () => onGender(mqM.checked ? 'M' : null);
+  mqF.onchange = () => onGender(mqF.checked ? 'F' : null);
+
+  const host = document.getElementById('mqSlots');
+  for (const [cat, key] of MQ_SLOTS) {
+    const row = el('div', 'mqrow');
+    row.appendChild(el('span', 'mqlab', T(key)));
+    const sel = el('select', 'mqsel');
+    sel.dataset.cat = cat;
+    fillSlotSelect(sel, cat);
+    sel.onchange = () => {
+      S.mq.slots[cat] = sel.value ? S.styles.find(st => st.s === sel.value) : null;
+      renderMannequin();
+    };
+    row.appendChild(sel);
+    host.appendChild(row);
+  }
+}
+
+function fillSlotSelect(sel, cat) {
+  const cur = sel.value;
+  sel.innerHTML = '';
+  sel.appendChild(new Option(T('mq.none'), ''));
+  for (const st of S.styles) {
+    if (st.c !== cat) continue;
+    sel.appendChild(new Option('[' + String(st.n).padStart(3, '0') + '] ' + st.s + ' ' + T('gender.' + st.g), st.s));
+  }
+  if (cur) sel.value = cur;
+}
+
+async function fetchMeshData(name) {
+  if (S.geoCache.has(name)) return S.geoCache.get(name);
+  const p = fetch('/api/mesh?name=' + encodeURIComponent(name))
+    .then(r => r.json()).catch(() => ({ error: 'generic' }));
+  S.geoCache.set(name, p);
+  const d = await p;
+  if (!d || d.error) { S.geoCache.delete(name); return null; }
+  return d;
+}
+
+function addMeshGroups(data, opt) {
+  const meshes = [];
+  for (const g of data.groups) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(g.v, 3));
+    geo.setIndex(g.i);
+    if (g.n && g.n.length === g.v.length) geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3));
+    else geo.computeVertexNormals();
+    if (g.t && g.t.length === (g.v.length / 3) * 2) geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.t, 2));
+    const mat = new THREE.MeshStandardMaterial({
+      color: S.palette[g.gid % S.palette.length],
+      metalness: .12, roughness: .62, side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.userData = { gid: g.gid, matIdx: g.mat, style: opt.style || null, part: opt.part || null, tag: opt.tag };
+    root.add(mesh);
+    meshes.push(mesh);
+  }
+  applyTexToMeshes(meshes, data, opt.mdfName);
+  return meshes;
+}
+
+async function applyTexToMeshes(meshes, data, mdfName) {
+  if (!mdfName || !data?.materials) return;
+  const byName = await getMdf(mdfName);
+  if (!byName) return;
+  const pending = [];
+  const isNull = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);
+  for (const mesh of meshes) {
+    const matName = data.materials[mesh.userData.matIdx];
+    const m = byName.get(matName);
+    if (!m) continue;
+    const albd = (m.textures || []).find(t => t.type === 'BaseDielectricMap' || t.type === 'AlbedoMap');
+    const nrmr = (m.textures || []).find(t => t.type === 'NormalRoughnessMap')
+             || (m.textures || []).find(t => t.type === 'NormalMap_Low');
+    const mskm = (m.textures || []).find(t => t.type === 'MaskMap')
+              || (m.textures || []).find(t => t.type === 'OcclusionCavityNormalMaskMap');
+    if (albd && !isNull(albd.path)) {
+      pending.push(loadTex(albd.path, true).then(t => {
+        if (!t) return;
+        mesh.material.map = t; mesh.material.color.set(0xffffff);
+        mesh.material.needsUpdate = true;
+      }));
+    } else if (mesh.userData.tag === 'body' || mesh.userData.tag === 'head') {
+      // 皮肤没有 albedo（由捏脸系统给），用中性肤色
+      mesh.material.color.set(0xc9a893);
+      mesh.material.roughness = .72; mesh.material.metalness = 0;
+      mesh.material.needsUpdate = true;
+    }
+    if (nrmr && !isNull(nrmr.path)) pending.push(loadTex(nrmr.path, false).then(t => {
+      if (!t) return;
+      mesh.material.normalMap = t; mesh.material.normalScale = new THREE.Vector2(1, 1);
+      mesh.material.needsUpdate = true;
+    }));
+    if (mskm && !isNull(mskm.path)) pending.push((async () => {
+      const mt = await loadTex(mskm.path, false);
+      const rt = nrmr ? await loadTex(nrmr.path, false) : null;
+      if (!mt) return;
+      applyMaskMap(mesh.material, mt, rt);
+    })());
+  }
+  await Promise.all(pending);
+}
+
+async function renderMannequin() {
+  if (!S.mq) return;
+  clearScene();
+  $('#vmsg').textContent = mannequinActive() ? T('mq.loading') : '';
+  const jobs = [];
+  const g = S.mq.g;
+
+  // 身体 + 头部
+  if (g) {
+    const sex = g === 'M' ? 'm' : 'f';
+    const bodyName = 'body_000_' + sex;
+    const headName = 'head_000_' + sex;
+    const bodyMdf = bodyName + '_mannequin';
+    const headMdf = headName === 'head_000_m' ? headName : headName + '_mannequin';
+    jobs.push((async () => {
+      const d = await fetchMeshData(bodyName);
+      if (d) addMeshGroups(d, { mdfName: bodyMdf, tag: 'body' });
+    })());
+    jobs.push((async () => {
+      const d = await fetchMeshData(headName);
+      if (d) addMeshGroups(d, { mdfName: headMdf, tag: 'head' });
+    })());
+  }
+
+  // 各槽位装备
+  for (const [cat] of MQ_SLOTS) {
+    const st = S.mq.slots[cat];
+    if (!st) continue;
+    for (const part of MQ_PARTS[cat]) {
+      const arr = st.p && st.p[part];
+      if (!arr) continue;
+      const meshName = S.id2name.get(Number(arr[0]) >>> 0);
+      if (!meshName) continue;
+      const mdfName = S.id2name.get(Number(arr[1]) >>> 0) || meshName;
+      jobs.push((async () => {
+        const d = await fetchMeshData(meshName);
+        if (!d) return;
+        addMeshGroups(d, { mdfName, tag: cat, style: st, part });
+      })());
+    }
+  }
+
+  await Promise.all(jobs);
+  refreshMannequinVisibility();
+  frameAll();
+  $('#vmsg').textContent = mannequinActive() ? '' : T('mq.tip');
+  const verts = root.children.reduce((a, m) => a + (m.geometry?.attributes?.position?.count || 0), 0);
+  $('#vstats').textContent = T('mq.stats', { n: root.children.length, v: verts });
+}
+
+function refreshMannequinVisibility() {
+  for (const mesh of root.children) {
+    const ud = mesh.userData || {};
+    if (!ud.style || !ud.part) continue;      // 身体/头部常显
+    const arr = ud.style.p && ud.style.p[ud.part];
+    if (!arr) continue;
+    const m = toU64(arr[4]);
+    mesh.visible = m == null ? true : (m & bitOf(ud.gid)) !== 0n;
+  }
+}
+
+function frameAll() {
+  if (!root.children.length) return;
+  root.position.set(0, 0, 0);
+  const box = new THREE.Box3();
+  for (const m of root.children) box.expandByObject(m);
+  if (box.isEmpty()) return;
+  const c = box.getCenter(new THREE.Vector3());
+  const sz = box.getSize(new THREE.Vector3());
+  root.position.set(-c.x, -c.y, -c.z);
+  S.fitRadius = Math.max(sz.x, sz.y, sz.z) / 2;
+  if (!S.userZoom) fitDistance();
+  updateCamera();
 }

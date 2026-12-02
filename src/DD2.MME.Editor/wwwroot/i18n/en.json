@@ -231,5 +231,12 @@
     "part": "Part",
     "mask": "Mask",
     "group": "Groups"
+  },
+  "mq": {
+    "title": "Mannequin",
+    "none": "— none —",
+    "loading": "Assembling…",
+    "tip": "Pick a gender, then choose gear",
+    "stats": "{n} parts · {v} verts"
   }
 }
