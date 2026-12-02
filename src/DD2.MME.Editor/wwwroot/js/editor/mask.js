@@ -119,7 +119,7 @@ export function renderPart(box, k) {
   const subLbl = el('label', 'mini');
   const subCb = el('input'); subCb.type = 'checkbox';
   subCb.checked = !!S.showSubMesh;
-  subCb.onchange = () => { S.showSubMesh = subCb.checked; loadMesh(); };
+  subCb.onchange = () => { S.showSubMesh = subCb.checked; localStorage.setItem('mmShowSubMesh', subCb.checked ? '1' : '0'); loadMesh(); };
   subLbl.appendChild(subCb);
   subLbl.appendChild(document.createTextNode(' ' + T('mask.showSub')));
   subLbl.style.marginLeft = '10px';

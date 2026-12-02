@@ -8,7 +8,9 @@ export const S = {
   id2name: new Map(), name2id: new Map(),
   flags: {}, present: {},
   cat: 'Tops', gen: 'all', q: '',
-  cur: null, part: null, maskMode: 'main', showSubMesh: false,
+  cur: null, part: null, maskMode: 'main',
+  // 主件显示子件网格：默认勾选（换新键名，避免旧 localStorage 里的 0 把默认值压掉）
+  showSubMesh: localStorage.getItem('mmShowSubMesh') !== '0',
   mesh: null,
   meshName: null,
   meshMissing: null,        // null | 'sub' | 'none'
