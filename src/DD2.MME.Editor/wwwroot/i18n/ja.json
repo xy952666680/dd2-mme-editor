@@ -28,7 +28,9 @@
     "syncGenderNone": "別性別なし",
     "syncGenderTip": "このスタイルの変更を別性別の同名スタイルへ書き込む",
     "syncGenderAsk": "{s} の変更を{g}版へ同期しますか？",
-    "syncGenderDone": "{n} 項目を別性別へ同期しました"
+    "syncGenderDone": "{n} 項目を別性別へ同期しました",
+    "crossGender": "性別またぎ編集",
+    "crossGenderTip": "一方の性別を編集すると、同名の別性別にも反映（既定でオン）"
   },
   "cat": {
     "all": "すべて",
@@ -346,6 +348,7 @@
     "noneChecked": "左が未選択",
     "btn2": "一括置換",
     "apply2": "実行",
-    "done2": "{n} 箇所を置換、マテリアル {m} 件変更"
+    "done2": "{n} 箇所を置換、マテリアル {m} 件変更",
+    "sameMat": "≡ は現在と同一（テクスチャ＋色）"
   }
 }

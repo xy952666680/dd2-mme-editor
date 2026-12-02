@@ -89,7 +89,42 @@ export function refreshJson() {
   renderCurrentJson(w);
 }
 
+/* 跨性别：把每条已改样式的差异，原样写到同名另一性别上（幂等，值相同就跳过） */
+export function mirrorAllEdited() {
+  if (!S.crossGender) return 0;
+  let n = 0;
+  for (const st of S.styles) {
+    const orig = S.origAll[st.__i];
+    if (!orig) continue;
+    const other = S.styles.find(x => x.s === st.s && x.g !== st.g);
+    if (!other) continue;
+    for (const part of Object.keys(st.p || {})) {
+      const dst = other.p?.[part];
+      if (!dst) continue;
+      const o = (orig.p || {})[part] || [];
+      for (let i = 0; i < 12; i++) {
+        const cv = String(st.p[part][i] ?? '');
+        if (cv === String(o[i] ?? '')) continue;         // 这项没改
+        if (String(dst[i] ?? '') === cv) continue;       // 那边已经一样
+        dst[i] = st.p[part][i];
+        n++;
+      }
+    }
+    const xo = orig.x || {};
+    other.x = other.x || {};
+    for (const k of Object.keys(st.x || {})) {
+      const cv = String(st.x[k] ?? '');
+      if (cv === String(xo[k] ?? '')) continue;
+      if (String(other.x[k] ?? '') === cv) continue;
+      other.x[k] = st.x[k];
+      n++;
+    }
+  }
+  return n;
+}
+
 export function updateEditedMarks() {
+  mirrorAllEdited();            // 跨性别开关开着时，先把改动同步到另一性别
   const edited = new Set();
   for (const st of S.styles) if (diffStyle(st)) edited.add(st.__i);
   for (const row of document.querySelectorAll('#list .srow')) {

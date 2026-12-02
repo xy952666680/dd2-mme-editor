@@ -147,6 +147,15 @@ export function renderActionBar() {
 }
 
 export function clearStyle(s) {
+  // 跨性别开关开着时，另一性别那份也一起还原
+  if (S.crossGender) {
+    const other = S.styles.find(x => x.s === s.s && x.g !== s.g);
+    const oo = other ? S.origAll[other.__i] : null;
+    if (other && oo) {
+      other.p = JSON.parse(JSON.stringify(oo.p || {}));
+      other.x = JSON.parse(JSON.stringify(oo.x || {}));
+    }
+  }
   const o = S.origAll[s.__i];
   if (!o) return;
   s.p = JSON.parse(JSON.stringify(o.p || {}));

@@ -28,7 +28,9 @@
     "syncGenderNone": "No other gender",
     "syncGenderTip": "Copy this style's edits onto the same style of the other gender",
     "syncGenderAsk": "Copy edits of {s} to the {g} version?",
-    "syncGenderDone": "Synced {n} fields to the other gender"
+    "syncGenderDone": "Synced {n} fields to the other gender",
+    "crossGender": "Cross-gender",
+    "crossGenderTip": "Apply edits to the same style of the other gender (default on)"
   },
   "cat": {
     "all": "All",
@@ -346,6 +348,7 @@
     "noneChecked": "Nothing selected on the left",
     "btn2": "Batch replace",
     "apply2": "Apply",
-    "done2": "Replaced {n} references, changed {m} materials"
+    "done2": "Replaced {n} references, changed {m} materials",
+    "sameMat": "≡ items are identical to the current one (textures + color)"
   }
 }

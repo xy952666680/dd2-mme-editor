@@ -28,7 +28,9 @@
     "syncGenderNone": "无另一性别",
     "syncGenderTip": "把这个样式的改动原样写到同名的另一性别上（男女各一份的装备，只改一边游戏里可能没反应）",
     "syncGenderAsk": "把 {s} 的改动同步到{g}版？",
-    "syncGenderDone": "已同步 {n} 个字段到另一性别"
+    "syncGenderDone": "已同步 {n} 个字段到另一性别",
+    "crossGender": "跨性别修改",
+    "crossGenderTip": "改一个性别时，同名的另一性别一起改（默认开）"
   },
   "cat": {
     "all": "全部",
@@ -346,6 +348,7 @@
     "noneChecked": "左边一件都没勾",
     "btn2": "批量组件替换",
     "apply2": "执行替换",
-    "done2": "已替换 {n} 处引用，改材质 {m} 件"
+    "done2": "已替换 {n} 处引用，改材质 {m} 件",
+    "sameMat": "带 ≡ 的与当前完全相同（贴图 + 颜色），换了画面不会变"
   }
 }

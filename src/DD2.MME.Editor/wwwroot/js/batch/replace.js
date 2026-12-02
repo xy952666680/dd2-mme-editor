@@ -305,6 +305,25 @@ function matCandidates(dstEnt) {
 }
 
 /* 目标网格的组 */
+const sigCache = new Map();
+async function matSigOf(name) {
+  if (!name) return '';
+  if (sigCache.has(name)) return sigCache.get(name);
+  let sig = '';
+  try {
+    const r = await fetch('/api/mdf?name=' + encodeURIComponent(name)).then(x => x.json());
+    if (r && r.materials) {
+      sig = r.materials.map(m =>
+        (m.name || '') + '|' +
+        (m.textures || []).map(t => t.type + ':' + t.path).sort().join(',') + '|' +
+        (m.baseColor ? [m.baseColor.r, m.baseColor.g, m.baseColor.b].join('/') : '-')
+      ).join(';');
+    }
+  } catch { /* 查不到就当未知 */ }
+  sigCache.set(name, sig);
+  return sig;
+}
+
 const gCache = {};
 async function groupsOfTarget() {
   if (!B.dst?.name) return [];
@@ -389,7 +408,22 @@ function buildDetail(it, i) {
     renderItems();
   };
   mrow.appendChild(msel);
+  const same = el('span', 'bsame', '');
+  mrow.appendChild(same);
   det.appendChild(mrow);
+
+  // 异步标出「跟当前材质完全一样」的项（贴图 + BaseColor 都相同 → 换了画面也不会变）
+  (async () => {
+    const curSig = await matSigOf(S.id2name.get(it.matId) || '');
+    if (!curSig) return;
+    let marked = 0;
+    for (const op of msel.options) {
+      if (String(op.value) === String(it.matId)) continue;
+      const sig = await matSigOf(S.id2name.get(Number(op.value)) || '');
+      if (sig && sig === curSig) { op.textContent += ' ≡'; marked++; }
+    }
+    if (marked) same.textContent = T('batch.sameMat');
+  })();
 
   det.appendChild(el('div', 'gdhead', T('batch.groupsHead')));
   const glist = el('div', 'glist');

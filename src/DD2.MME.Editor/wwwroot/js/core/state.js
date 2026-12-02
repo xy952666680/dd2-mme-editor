@@ -6,6 +6,7 @@ export const S = {
   status: null,
   styles: [], res: [],
   id2name: new Map(), name2id: new Map(),
+  crossGender: true,          // 改一个性别时另一性别同步（顶栏开关，默认开）
   flags: {}, present: {},
   cat: 'Tops', gen: 'all', q: '',
   cur: null, part: null, maskMode: 'main',

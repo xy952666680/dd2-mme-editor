@@ -98,6 +98,20 @@ export function initSplitters() {
 
   // 清空缓存
   const cc = document.getElementById('clearCache');
+  // 跨性别修改：改一个性别时另一性别同步（默认开，记在 localStorage）
+  const cg = $('#crossGender');
+  if (cg) {
+    const saved = localStorage.getItem('mmCrossGender');
+    cg.checked = saved === null ? true : saved === '1';
+    S.crossGender = cg.checked;
+    cg.onchange = () => {
+      S.crossGender = cg.checked;
+      localStorage.setItem('mmCrossGender', cg.checked ? '1' : '0');
+      hooks.updateEditedMarks();     // 一开就把当前改动同步过去
+      hooks.renderList();
+    };
+  }
+
   if (cc) cc.onclick = async () => {
     if (!(await dialogConfirm(T('cache.confirm'), { danger: true }))) return;
     const r = await fetch('/api/clear-cache', { method: 'POST' }).then(x => x.json()).catch(() => null);

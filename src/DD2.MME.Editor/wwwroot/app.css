@@ -492,3 +492,6 @@ body.batch .batchpane { display: flex; }
   padding: 3px 8px; border-radius: 10px; color: #bcd2ff;
   background: #18254199; border: 1px solid #2f4a78; pointer-events: none; }
 body:not(.batch) .vbatch { display: none; }
+
+.bmatrow .bsame { font-size: 10px; color: var(--muted); flex: none; }
+.bmatrow .bsame:empty { display: none; }
