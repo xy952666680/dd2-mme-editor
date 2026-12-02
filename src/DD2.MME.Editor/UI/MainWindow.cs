@@ -226,8 +226,12 @@ public sealed class MainWindow : Form
         _host.Settings.Save();
         // 没装探针脚本就装过去（用户既然用 MME，REFramework 一定在）
         AppHost.EnsureProbe(dir, AppPaths.Log);
-        _web.CoreWebView2?.PostWebMessageAsJson(
-            "{\"type\":\"gameOk\",\"dir\":" + System.Text.Json.JsonSerializer.Serialize(dir) + "}");
         Task.Run(() => _host.LoadGame(dir));
+        // 不依赖页面里的消息回调：直接让 WebView 重新加载一次，状态/引导页一定刷新
+        try
+        {
+            _web.CoreWebView2?.Navigate(_host.Url + "?pick=" + DateTime.Now.Ticks);
+        }
+        catch (Exception e) { AppPaths.Log("选完目录后刷新页面失败: " + e.Message); }
     }
 }
