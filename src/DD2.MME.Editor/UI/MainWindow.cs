@@ -193,12 +193,26 @@ public sealed class MainWindow : Form
         }
     }
 
+    private static bool _picking;
+    private static DateTime _lastPick = DateTime.MinValue;
+
     private void PickGameDir()
+    {
+        // 按钮被双击 / 连点会连发两条消息，挡掉重复弹窗
+        if (_picking || (DateTime.Now - _lastPick).TotalMilliseconds < 800) return;
+        _picking = true;
+        _lastPick = DateTime.Now;
+        try { PickGameDirCore(); }
+        finally { _picking = false; }
+    }
+
+    private void PickGameDirCore()
     {
         using var dlg = new OpenFileDialog { Title = "选择 DD2.exe（Dragon's Dogma 2 可执行文件）", Filter = "DD2 程序|DD2.exe|可执行文件|*.exe", CheckFileExists = true };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         // 选的是 DD2.exe，取它所在目录作为游戏根目录
         var dir = Path.GetDirectoryName(dlg.FileName);
+        AppPaths.Log("用户选择了 " + dlg.FileName);
         if (string.IsNullOrWhiteSpace(dir)) return;
 
         // 校验目录里真有游戏 pak，避免选到别的 exe

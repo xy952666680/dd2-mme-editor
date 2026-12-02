@@ -1994,7 +1994,11 @@ function updateGate(st) {
   }
 }
 
+let picking = false;
 function askGameDir() {
+  if (picking) return;                 // 连点/双击只弹一次对话框
+  picking = true;
+  setTimeout(() => { picking = false; }, 2000);
   if (window.chrome?.webview) { window.chrome.webview.postMessage('pick-game-dir'); return; }
   // 浏览器里退化成手填目录
   const d = prompt('DD2 folder', S.status?.gameDir || '');
@@ -2027,10 +2031,12 @@ function initTitleBar() {
   window.chrome?.webview?.addEventListener('message', ev => {
     const d = ev.data;
     if (d?.type === 'gameErr') {
+      picking = false;
       alert(T('gate.errPak', { f: d.detail }));
     } else if (d?.type === 'gameOk') {
+      picking = false;
       S.status = { ...(S.status || {}), gameDir: d.dir };
-      location.reload();
+      setTimeout(reloadApp, 800);      // 原地刷新，不再整页重载（重载会闪一下又像没选上）
     }
   });
 }
@@ -2047,4 +2053,16 @@ async function recheckProbe() {
     });
   } catch { }
   setTimeout(() => location.reload(), 1500);
+}
+
+/* 选完目录后原地刷新状态和数据，不整页重载 */
+async function reloadApp() {
+  try {
+    const st = await fetch('/api/status?ts=' + Date.now()).then(r => r.json());
+    S.status = st || {};
+    renderStatus();
+    await loadData();
+    renderList();
+    if (S.cur) renderEditor();
+  } catch (e) { location.reload(); }
 }

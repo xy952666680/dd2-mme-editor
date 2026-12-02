@@ -17,18 +17,17 @@ public sealed class AppHost
 
     public void Start()
     {
+        // 全新安装（settings 里没有目录）一律不自动探测，强制用户自己选 DD2.exe，
+        // 保证"第一次打开是空的"，不会被机器上已有的游戏目录/数据表带进来。
         var dir = Settings.GameDir;
-        var found = GameFiles.DetectGameDirs(dir).FirstOrDefault(Directory.Exists);
-        if (found != null)
+        if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
         {
-            Settings.GameDir = found;
-            Settings.Save();
-            Task.Run(() => LoadGame(found));
+            Task.Run(() => LoadGame(dir));
         }
         else
         {
             LoadState = "没有找到游戏目录";
-            AppPaths.Log("没有找到游戏目录，等待用户指定");
+            AppPaths.Log("尚未指定游戏目录，等待用户选择 DD2.exe");
         }
     }
 
