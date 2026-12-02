@@ -68,8 +68,17 @@ public sealed class StylesBuilder
         var dbDir = Path.Combine(gameDir ?? "", "reframework", "data");
         var p12 = Path.Combine(dbDir, "001_probe12.json");
         var p13 = Path.Combine(dbDir, "001_probe13.json");
-        if (!File.Exists(p12) && !File.Exists(p13))
+        // 合并版探针（新）：单文件包含全部分类，两个分支按前缀各自过滤，所以两边都指向它
+        var merged = Path.Combine(dbDir, "001_probe.json");
+        if (File.Exists(merged))
+        {
+            p12 = merged;
+            p13 = merged;
+        }
+        else if (!File.Exists(p12) && !File.Exists(p13))
+        {
             return new DataPayload([], new(), [], new(), "probe_files_missing");
+        }
 
         // ---- 资源表：pak 索引里的 mesh / mdf2 ----
         var res = new List<object[]>();
