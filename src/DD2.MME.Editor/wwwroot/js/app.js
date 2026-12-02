@@ -481,7 +481,10 @@ function renderOther(box) {
   const s = S.cur;
   const xs = s.x || {};
   const keys = Object.keys(xs);
-  box.appendChild(el('div', 'note', T('other.note')));
+  const head = el('div', 'oheader');
+  head.appendChild(el('div', 'otitle', T('other.title')));
+  head.appendChild(el('div', 'odesc', T('other.desc')));
+  box.appendChild(head);
   if (!keys.length) { box.appendChild(el('div', 'empty', T('other.empty'))); return; }
 
   const list = el('div', 'otherlist');
