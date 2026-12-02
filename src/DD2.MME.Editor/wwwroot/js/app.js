@@ -1233,6 +1233,14 @@ async function applyTextures(meshData) {
       mesh.material.needsUpdate = true;
     }));
 
+    if (!albd || isNull(albd.path)) {
+      if (mesh.userData.tag && mesh.userData.tag !== 'body' && mesh.userData.tag !== 'head') {
+        // 缺 albedo 的装备件：中性金属灰 + 靠法线/遮罩出细节，别渲染成彩色块
+        mesh.material.color.set(0xb6bac2);
+        mesh.material.metalness = .3; mesh.material.roughness = .55;
+        mesh.material.needsUpdate = true;
+      }
+    }
     if (mskm && !isNull(mskm.path)) pending.push((async () => {
       const mt = await loadTex(mskm.path, false);
       const rt = nrmr ? await loadTex(nrmr.path, false) : null;
@@ -1584,13 +1592,17 @@ function addMeshGroups(data, opt) {
     root.add(mesh);
     meshes.push(mesh);
   }
-  applyTexToMeshes(meshes, data, opt.mdfName);
+  applyTexToMeshes(meshes, data, opt.mdfName, opt.alts);
   return meshes;
 }
 
-async function applyTexToMeshes(meshes, data, mdfName) {
-  if (!mdfName || !data?.materials) return;
-  const byName = await getMdf(mdfName);
+async function applyTexToMeshes(meshes, data, mdfName, alts) {
+  if (!data?.materials) return;
+  let byName = mdfName ? await getMdf(mdfName) : null;
+  for (const alt of (alts || [])) {            // mdf 名对不上时依次回退
+    if (byName) break;
+    if (alt) byName = await getMdf(alt);
+  }
   if (!byName) return;
   const pending = [];
   const isNull = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);
@@ -1609,7 +1621,7 @@ async function applyTexToMeshes(meshes, data, mdfName) {
         mesh.material.map = t; mesh.material.color.set(0xffffff);
         mesh.material.needsUpdate = true;
       }));
-    } else if (mesh.userData.tag === 'body' || mesh.userData.tag === 'head') {
+    } else if (mesh.userData.tag && (mesh.userData.tag === 'body' || mesh.userData.tag === 'head')) {
       // 皮肤没有 albedo（由捏脸系统给），用中性肤色
       mesh.material.color.set(0xc9a893);
       mesh.material.roughness = .72; mesh.material.metalness = 0;
@@ -1620,6 +1632,14 @@ async function applyTexToMeshes(meshes, data, mdfName) {
       mesh.material.normalMap = t; mesh.material.normalScale = new THREE.Vector2(1, 1);
       mesh.material.needsUpdate = true;
     }));
+    if (!albd || isNull(albd.path)) {
+      if (mesh.userData.tag && mesh.userData.tag !== 'body' && mesh.userData.tag !== 'head') {
+        // 缺 albedo 的装备件：中性金属灰 + 靠法线/遮罩出细节，别渲染成彩色块
+        mesh.material.color.set(0xb6bac2);
+        mesh.material.metalness = .3; mesh.material.roughness = .55;
+        mesh.material.needsUpdate = true;
+      }
+    }
     if (mskm && !isNull(mskm.path)) pending.push((async () => {
       const mt = await loadTex(mskm.path, false);
       const rt = nrmr ? await loadTex(nrmr.path, false) : null;
@@ -1646,11 +1666,11 @@ async function renderMannequin() {
     const headMdf = headName === 'head_000_m' ? headName : headName + '_mannequin';
     jobs.push((async () => {
       const d = await fetchMeshData(bodyName);
-      if (d) addMeshGroups(d, { mdfName: bodyMdf, tag: 'body' });
+      if (d) addMeshGroups(d, { mdfName: bodyMdf, tag: 'body', alts: [bodyName] });
     })());
     jobs.push((async () => {
       const d = await fetchMeshData(headName);
-      if (d) addMeshGroups(d, { mdfName: headMdf, tag: 'head' });
+      if (d) addMeshGroups(d, { mdfName: headMdf, tag: 'head', alts: [headName] });
     })());
   }
 
@@ -1667,7 +1687,7 @@ async function renderMannequin() {
       jobs.push((async () => {
         const d = await fetchMeshData(meshName);
         if (!d) return;
-        addMeshGroups(d, { mdfName, tag: cat, style: st, part });
+        addMeshGroups(d, { mdfName, tag: cat, style: st, part, alts: [meshName] });
       })());
     }
   }
