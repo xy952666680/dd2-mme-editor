@@ -453,10 +453,11 @@ function renderPart(box, k) {
   table.appendChild(brow);
 
   const glist = el('div', 'glist');
+  // 假人模式下预览不进 loadMesh，这里保证编辑用的网格跟着“部位/主件子件”切
+  if (mannequinActive()) setTimeout(ensurePartMeshForEditor, 0);
   if (!gids.length) {
     glist.appendChild(el('div', 'empty', mannequinActive() ? T('mq.editingTip')
       : (S.mesh ? T('viewer.none') : T('viewer.loading'))));
-    if (mannequinActive()) setTimeout(ensurePartMeshForEditor, 0);
   }
   for (const gid of gids) {
     const row = el('div', 'gtrow gitem');
@@ -733,10 +734,12 @@ function bitNames(mask, flagTable) {
 async function ensurePartMeshForEditor() {
   const v = S.cur?.p?.[S.part];
   if (!v) return;
-  const name = S.id2name.get(Number(v[0]) >>> 0);
-  if (!name || S.mesh) return;
+  const idx = S.maskMode === 'sub' ? 2 : 0;
+  const name = S.id2name.get(Number(v[idx]) >>> 0) || S.id2name.get(Number(v[0]) >>> 0);
+  if (!name) return;
+  if (S.mesh && S.meshName === name) return;    // 已经是这个网格就不重复拉
   const d = await fetchMeshData(name);
-  if (d) { S.mesh = d; renderEditor(); }
+  if (d) { S.mesh = d; S.meshName = name; renderEditor(); }
 }
 
 
@@ -1009,6 +1012,7 @@ async function loadMesh() {
     return;
   }
   S.mesh = data;
+  S.meshName = name;
   S.subMesh = null;
   buildGeometry(data);
   // 主件模式：可选把子件网格一起画出来
@@ -1894,7 +1898,8 @@ function refreshMannequinVisibility() {
     if (!ud.style || !ud.part) continue;      // 身体/头部常显
     const arr = ud.style.p && ud.style.p[ud.part];
     if (!arr) continue;
-    const m = toU64(arr[4]);
+    const idx = (S.maskMode === 'sub' ? 5 : 4);
+    const m = toU64(arr[idx]);
     mesh.visible = m == null ? true : (m & bitOf(ud.gid)) !== 0n;
   }
 }
