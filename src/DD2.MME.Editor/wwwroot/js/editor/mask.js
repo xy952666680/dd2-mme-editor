@@ -88,10 +88,12 @@ export function renderPart(box, k) {
         }
       }
       const previewIdx = S.maskMode === 'main' ? 0 : 2;
+      const matIdx = S.maskMode === 'main' ? 1 : 3;
       hooks.renderEditor();
       // 假人模式下改网格/材质要重装假人，否则 3D 完全不动（loadMesh 在假人模式只管中栏）
       if (hooks.mannequinActive()) hooks.renderMannequin();
-      else if (idx === previewIdx) loadMesh();
+      // 单件模式：网格换了要重画，材质换了同样要重画（否则改配色 3D 不变）
+      else if (idx === previewIdx || idx === matIdx) loadMesh();
     };
     row.appendChild(sel);
     fd.appendChild(row);
