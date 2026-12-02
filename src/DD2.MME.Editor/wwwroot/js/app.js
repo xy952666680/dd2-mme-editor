@@ -1520,6 +1520,17 @@ function mannequinActive() {
   return !!(S.mq && (S.mq.g || Object.values(S.mq.slots || {}).some(Boolean)));
 }
 
+
+// 没勾选性别时隐藏组件（六个槽位 + 头发）
+function updateMqVisibility() {
+  const show = !!(S.mq && S.mq.g);
+  const slots = document.getElementById('mqSlots');
+  if (slots) slots.style.display = show ? '' : 'none';
+  const hs = document.getElementById('mqHair');
+  const row = hs && hs.closest('.mqrow');
+  if (row) row.style.display = show ? '' : 'none';
+}
+
 function initMannequin() {
   S.mq = S.mq || { g: null, slots: {} };
   S.geoCache = S.geoCache || new Map();
@@ -1542,6 +1553,7 @@ function initMannequin() {
       }
       renderList();
     }
+    updateMqVisibility();
     renderMannequin();
   };
   mqM.onchange = () => onGender(mqM.checked ? 'M' : null);
@@ -1573,13 +1585,10 @@ function initMannequin() {
     const hairs = [...S.name2id.keys()].filter(n => /^hair_\d+$/.test(n)).sort();
     for (const h of hairs) hs.appendChild(new Option(h, h));
     hs.onchange = () => { S.mq.hair = hs.value || null; renderMannequin(); };
-    // 默认挂 hair_900（有选项就用它）
-    if (!S.mq.hair) {
-      const def = hairs.includes('hair_900') ? 'hair_900' : (hairs[0] || null);
-      S.mq.hair = def;
-    }
+    S.mq.hair = S.mq.hair || null;      // 默认不穿头发
     hs.value = S.mq.hair || '';
   }
+  updateMqVisibility();
 }
 
 function fillSlotSelect(sel, cat) {
