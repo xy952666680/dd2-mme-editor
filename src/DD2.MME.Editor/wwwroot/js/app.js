@@ -290,6 +290,7 @@ function renderEditor() {
   const h = el('div', 'ehdr');
   h.appendChild(el('span', 'no', '[' + String(s.n).padStart(3, '0') + ']'));
   h.appendChild(el('span', 'nm', s.i || s.s || T('editor.noName')));
+  if (!s.i) h.lastChild.classList.add('none');
   h.appendChild(el('span', 'dim', s.s + ' · ' + T('gender.' + s.g)));
   box.appendChild(h);
 

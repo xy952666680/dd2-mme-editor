@@ -16,7 +16,7 @@ local function enum_table(tn)
 	return fwd, rev
 end
 
-local res = { styles = {}, enums = {}, missing = {} }
+local res = { styles = {}, enums = {}, missing = {}, enum_names = {} }
 local rev = {}
 
 local ENUMS = {
@@ -40,6 +40,7 @@ for _, tn in ipairs(ENUMS) do
 		res.enums[short] = "missing"
 	else
 		res.enums[short] = "ok"
+		res.enum_names[short] = fwd          -- 名称 -> 数值，用来核对“某个编号到底是不是样式”
 	end
 	rev[short] = rv
 end
