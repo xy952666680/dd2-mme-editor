@@ -1629,6 +1629,9 @@ function mannequinActive() {
 // 没勾选性别时隐藏组件（六个槽位 + 头发）
 function updateMqVisibility() {
   const show = !!(S.mq && S.mq.g);
+  // 选了性别才允许淡显（没选性别时面板保持正常亮度）
+  const panel = document.getElementById('mqPanel');
+  if (panel) panel.classList.toggle('active', show);
   const slots = document.getElementById('mqSlots');
   if (slots) slots.style.display = show ? '' : 'none';
   const hs = document.getElementById('mqHair');

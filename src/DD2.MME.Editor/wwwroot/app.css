@@ -339,6 +339,7 @@ main.resizing { user-select: none; cursor: col-resize; }
 .gitem.sub { opacity: .55; }
 .gitem.subhead { color: var(--muted); font-size: 11px; padding-top: 6px; }
 
-/* 模拟角色面板：非焦点淡显，悬停/聚焦恢复 */
-#mqPanel { opacity: .42; transition: opacity .15s ease; }
-#mqPanel:hover, #mqPanel:focus-within { opacity: 1; }
+/* 模拟角色面板：选了性别后，鼠标不在控件上就淡到 20%；没选性别保持正常 */
+#mqPanel { opacity: 1; transition: opacity .18s ease; }
+#mqPanel.active { opacity: .2; }
+#mqPanel.active:hover, #mqPanel.active:focus-within { opacity: 1; }
