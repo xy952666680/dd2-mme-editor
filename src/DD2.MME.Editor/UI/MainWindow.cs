@@ -66,10 +66,13 @@ public sealed class MainWindow : Form
 
     private void PickGameDir()
     {
-        using var dlg = new FolderBrowserDialog { Description = "选择 Dragon's Dogma 2 游戏目录（含 re_chunk_000.pak）" };
+        using var dlg = new OpenFileDialog { Title = "选择 DD2.exe（Dragon's Dogma 2 可执行文件）", Filter = "DD2 程序|DD2.exe|可执行文件|*.exe", CheckFileExists = true };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
-        _host.Settings.GameDir = dlg.SelectedPath;
+        // 选的是 DD2.exe，取它所在目录作为游戏根目录
+        var dir = Path.GetDirectoryName(dlg.FileName);
+        if (string.IsNullOrWhiteSpace(dir)) return;
+        _host.Settings.GameDir = dir;
         _host.Settings.Save();
-        Task.Run(() => _host.LoadGame(dlg.SelectedPath));
+        Task.Run(() => _host.LoadGame(dir));
     }
 }
