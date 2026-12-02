@@ -1788,9 +1788,12 @@ async function applyTexToMeshes(meshes, data, mdfName, alts) {
       mesh.material.roughness = .78; mesh.material.metalness = 0;
       mesh.material.needsUpdate = true;
     } else if (mesh.userData.tag && (mesh.userData.tag === 'body' || mesh.userData.tag === 'head')) {
-      // 皮肤没有 albedo（由捏脸系统给），用中性肤色
-      mesh.material.color.set(0xc9a893);
-      mesh.material.roughness = .72; mesh.material.metalness = 0;
+      // 皮肤没有 albedo（由捏脸系统给）：给“白里透红”的浅肤色 + 一点血色自发光
+      mesh.material.color.set(0xfff6f1);
+      mesh.material.roughness = .5;
+      mesh.material.metalness = 0;
+      mesh.material.emissive.setHex(0x8f6a66);   // 把暗部提亮成血色，避免整体发灰
+      mesh.material.emissiveIntensity = 1.0;
       mesh.material.needsUpdate = true;
     }
     if (nrmr && !isNullTexPath(nrmr.path)) pending.push(loadTex(nrmr.path, false).then(t => {
