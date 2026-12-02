@@ -447,11 +447,25 @@ function setBadge(text) {
   tag.textContent = text;
 }
 
+/* 组件自带的子网格：从「引用它的样式」里找一个非空的子网格 id */
+function subNameOf(ent) {
+  for (const r of ent?.refs || []) {
+    const id = Number(r.st.p[r.part][2]) >>> 0;
+    if (id) return S.id2name.get(id) || null;
+  }
+  return null;
+}
+
 function previewComp(side) {
   const e = side === 'src' ? B.src : B.dst;
   if (!e) return;
   const mats = matCandidates(e);
-  previewMesh({ name: e.name, material: mats[0]?.name || null });
+  previewMesh({
+    name: e.name,
+    material: mats[0]?.name || null,
+    subName: subNameOf(e),
+    subMaterial: mats[0]?.name || null,
+  });
   setBadge((side === 'src' ? T('batch.srcBadge') : T('batch.dstBadge')) + ' · ' + (e.name || '#' + e.id));
 }
 
@@ -462,7 +476,14 @@ function previewItem(i) {
   if (it.groups) for (const g of it.groups) if (it.groupState[g] && !it.groupState[g].on) hidden.add(g);
   const matName = (it.matId != null ? S.id2name.get(it.matId) : null)
     || it.mat || it.matOrig?.name || null;
-  previewMesh({ name: B.dst?.name, hidden, focus: B.groupFocus, material: matName });
+  const subId = Number(it.st.p[it.part][2]) >>> 0;
+  const subMat = it.matTouched ? (S.id2name.get(Number(it.st.p[it.part][3]) >>> 0) || null) : null;
+  previewMesh({
+    name: B.dst?.name, material: matName,
+    subName: subId ? (S.id2name.get(subId) || null) : null,
+    subMaterial: subMat,
+    hidden, focus: B.groupFocus,
+  });
   setBadge(T('batch.itemBadge') + ' · [' + it.st.s + '] ' + (it.st.i || T('editor.noName')) + ' · ' + matName);
 }
 

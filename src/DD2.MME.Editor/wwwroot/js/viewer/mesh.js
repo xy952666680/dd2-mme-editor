@@ -6,7 +6,7 @@ import { S, CAT_PFX, toU64, bitOf } from '../core/state.js';
 import { $, T, isNullTexPath } from '../core/util.js';
 import { apiMesh, apiMdf, apiTex } from '../core/api.js';
 import { hooks } from '../core/hooks.js';
-import { show, fitDistance, updateCamera } from '../viewer/scene.js';
+import { show, fitDistance, updateCamera, highlightGid } from '../viewer/scene.js';
 
 /* 分类 → 网格名前缀（ui/list.js 里的 filterOf 用的是同一张表，这里网格候选名要用到） */
 
@@ -156,9 +156,59 @@ function frameEdit(group, data) {
 /* 当前单件预览的容器：applyTextures 要在里面找网格（原来是遍历 root.children） */
 let editGroup = null;
 
+/* ---------------- 装配一件（唯一实现） ----------------
+   编辑器 loadMesh、批量替换网关都走这里，保证「同样的入参 → 同样的画面」。
+   只做：建几何 → 上台（scene.show）→ 登记 → 套贴图（主/子分段）→ 隐藏 → 聚焦。
+   opt = { name, material, subName, subMaterial, mask, hidden:Set, focus:gid, fit } */
+export async function assemblePreview(opt = {}) {
+  const { name, material = null, subName = null, subMaterial = null,
+          mask = false, hidden = null, focus = null, fit = true } = opt;
+  if (!name) return null;
+
+  const data = await fetchMeshData(name);
+  if (!data) return null;
+
+  const group = buildGeometry(data);
+  const mainCount = group.children.length;
+
+  let subData = null;
+  if (subName && subName !== name) {
+    const sd = await fetchMeshData(subName);
+    if (sd) { subData = sd; buildGeometry(sd, true, group); }   // append：子件网格排在后面
+  }
+
+  show('edit', [group]);
+  registerGroups(group);
+  if (fit) frameEdit(group, data);
+
+  if (material) {
+    try { await applyTextures(data, material, group, group.children.slice(0, mainCount), { mask }); }
+    catch (e) { /* 贴图缺失就保留分组色 */ }
+  }
+  if (subData && subMaterial) {
+    try { await applyTextures(subData, subMaterial, group, group.children.slice(mainCount), { mask }); }
+    catch (e) { /* 同上 */ }
+  }
+  // 没有 albedo 的组给中性灰（和编辑器同一口径），别留成调色板色块
+  for (const m of group.children) {
+    if (m.material && !m.material.map) {
+      m.material.color.setHex(0xb6bac2);
+      m.material.metalness = .3;
+      m.material.roughness = .55;
+      m.material.needsUpdate = true;
+    }
+  }
+  if (hidden && hidden.size) {
+    for (const m of group.children) if (hidden.has(m.userData.gid)) m.visible = false;
+  }
+  if (focus != null) highlightGid(focus, true);
+
+  return { data, subData, group, mainCount };
+}
+
+
 export async function loadMesh() {
   // 假人模式下换部位/换样式，只更新中栏用的网格，绝不重建整个假人
-  // （renderMannequin 会重装 30+ 个网格 + 贴图，主线程卡几秒，用户点什么都像没反应）
   if (hooks.mannequinActive()) { $('#vmsg').textContent = ''; await ensurePartMeshForEditor(); return; }
   const seq = (S.editSeq = (S.editSeq || 0) + 1);   // 过期请求作废（快速切部位/切样式时）
   const myPart = S.part, myCur = S.cur;
@@ -176,51 +226,37 @@ export async function loadMesh() {
   if (!name) {                      // 子件没设网格 → 预览清空
     show('edit', []);
     S.mesh = null;
-    S.meshMissing = S.maskMode === 'sub' ? 'sub' : 'none';   // 让中栏显示「无」而不是「正在读取」
+    S.meshMissing = S.maskMode === 'sub' ? 'sub' : 'none';
     $('#vmsg').textContent = T(S.maskMode === 'sub' ? 'viewer.noSub' : 'viewer.none');
     hooks.renderEditor();
     return;
   }
   $('#vmsg').textContent = T('viewer.loading');
-  const data = await apiMesh(name);
-  if (seq !== S.editSeq || S.part !== myPart || S.cur !== myCur) return;   // 期间切走了，丢弃这次结果
-  if (data.error) {
-    show('edit', []);
-    $('#vmsg').textContent = T('err.' + data.error, { name });
-    return;
-  }
-  S.mesh = data;
+
+  // 主件模式且勾了「主件显示子件」→ 子件网格一起上台
+  const subName = (S.maskMode === 'main' && S.showSubMesh)
+    ? (S.id2name.get(Number(v[2]) >>> 0) || null) : null;
+  const subMaterial = subName ? (S.id2name.get(Number(v[3]) >>> 0) || null) : null;
+
+  const res = await assemblePreview({
+    name,
+    material: S.showTex ? (S.id2name.get(Number(v[S.maskMode === 'sub' ? 3 : 1]) >>> 0) || null) : null,
+    subName, subMaterial,
+    fit: false,                     // 编辑器用自己的稳健取景
+  });
+  if (seq !== S.editSeq || S.part !== myPart || S.cur !== myCur) return;   // 期间切走了，丢弃
+  if (!res) { show('edit', []); $('#vmsg').textContent = T('err.mesh_not_found', { name }); return; }
+
+  S.mesh = res.data;
   S.meshName = name;
+  S.subMesh = res.subData;
+  S.subMeshName = subName;
   S.meshMissing = null;
-  S.subMesh = null;
-  S.subMeshName = null;
-  const group = buildGeometry(data);
-  editGroup = group;
-  const mainMeshes = group.children.slice();      // 主件自己的网格（子件稍后追加在后面）
-  // 主件模式：可选把子件网格一起画出来
-  if (S.maskMode === 'main' && S.showSubMesh) {
-    const subName = S.id2name.get(Number(v[2]) >>> 0);
-    if (subName) {
-      const sd = await apiMesh(subName);
-      if (sd && !sd.error) {
-        S.subMesh = sd;
-        S.subMeshName = subName;
-        buildGeometry(sd, true, group);
-      }
-    }
-  }
+  editGroup = res.group;
+
   ensureMatCandidates(name);
-  show('edit', [group]);            // 换场景：清空 + 添加 + 统计都在 scene.js 里
-  registerGroups(group);
   applyMask();
-  if (S.showTex) applyTextures(data, null, group, mainMeshes);   // 贴图异步加载，失败就保持分组色块
-  if (S.maskMode === 'main' && S.showSubMesh && S.subMesh) {
-    // 追加进来的子件网格单独套子材质的贴图（只给追加的那几个网格）
-    const subSkin = S.id2name.get(Number(v[3]) >>> 0);
-    const subMeshes = group.children.slice(mainMeshes.length);
-    if (subSkin && subMeshes.length) applyTextures(S.subMesh, subSkin, group, subMeshes);
-  }
-  frameEdit(group, data);
+  frameEdit(res.group, res.data);
   $('#vmsg').textContent = S.meshFallback ? T('viewer.fallback') : '';
   hooks.renderEditor();
 }
