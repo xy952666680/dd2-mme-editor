@@ -65,7 +65,8 @@
     "bad": "格式错",
     "mainShort": "主件",
     "subShort": "子件",
-    "showSub": "主件显示子件网格"
+    "showSub": "主件显示子件网格",
+    "subGroups": "子件分组（只读）"
   },
   "btn": {
     "allOn": "全开",

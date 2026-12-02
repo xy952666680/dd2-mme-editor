@@ -482,6 +482,32 @@ function renderPart(box, k) {
     row.onmouseleave = () => highlightGid(gid, false);
     glist.appendChild(row);
   }
+  // 主件 + 显示子件：子件的分组也要能看到（只读，避免和主件掩码混淆）
+  if (S.maskMode === 'main' && S.showSubMesh && S.subMesh && S.subMesh !== S.mesh) {
+    const subGids = [...new Set(S.subMesh.groups.map(g => g.gid))].sort((a, b) => a - b);
+    if (subGids.length) {
+      const sh = el('div', 'gtrow gitem subhead');
+      sh.appendChild(el('span', 'nm dim', T('mask.subGroups')));
+      glist.appendChild(sh);
+      for (const gid of subGids) {
+        const row = el('div', 'gtrow gitem sub');
+        row.dataset.gid = gid;
+        row.dataset.sub = '1';
+        const cell = el('div', 'cell left');
+        const cb = el('input'); cb.type = 'checkbox'; cb.disabled = true;
+        cb.checked = bitSet('sub', gid);
+        cell.appendChild(cb);
+        const sw = el('span', 'sw');
+        sw.style.background = '#' + S.palette[gid % S.palette.length].toString(16).padStart(6, '0');
+        cell.appendChild(sw);
+        cell.appendChild(el('span', 'gno', 'G' + gid));
+        cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
+        cell.appendChild(el('span', 'v', maskHex(bitOf(gid)).replace(/^0x0+/, '0x')));
+        row.appendChild(cell);
+        glist.appendChild(row);
+      }
+    }
+  }
   table.appendChild(glist);
   box.appendChild(table);
 
@@ -974,6 +1000,7 @@ async function loadMesh() {
     return;
   }
   S.mesh = data;
+  S.subMesh = null;
   buildGeometry(data);
   // 主件模式：可选把子件网格一起画出来
   if (S.maskMode === 'main' && S.showSubMesh) {
@@ -981,6 +1008,7 @@ async function loadMesh() {
     if (subName) {
       const sd = await fetch('/api/mesh?name=' + encodeURIComponent(subName)).then(r => r.json()).catch(() => null);
       if (sd && !sd.error) {
+        S.subMesh = sd;
         buildGeometry(sd, true);
         // 追加进来的子件网格单独套子材质的贴图
         const subSkin = S.id2name.get(Number(v[3]) >>> 0);
@@ -1056,10 +1084,13 @@ function buildGeometry(data, append = false) {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData.gid = g.gid;
     mesh.userData.matIdx = g.mat;
+    mesh.userData.sub = append;      // 子件网格：不参与鼠标拾取
     root.add(mesh);
     bbox.expandByObject(mesh);
-    if (!S.groups.has(g.gid)) S.groups.set(g.gid, []);
-    S.groups.get(g.gid).push(mesh);
+    if (!append) {                 // 子件网格不进高亮表，鼠标划子件不该点亮
+      if (!S.groups.has(g.gid)) S.groups.set(g.gid, []);
+      S.groups.get(g.gid).push(mesh);
+    }
   });
 
   if (append) return;    // 追加子件网格：沿用主件的居中/取景，别重算
@@ -1113,8 +1144,9 @@ function highlightGid(gid, on) {
   for (const mesh of meshes) {
     mesh.material.emissive.setHex(on ? 0x2a4a6a : 0x000000);
   }
-  const row = document.querySelector('.prow[data-gid="' + gid + '"]');
-  if (row) {
+  for (const sel of ['.prow[data-gid="' + gid + '"]', '.gitem[data-gid="' + gid + '"]']) {
+    const row = document.querySelector(sel);
+    if (!row) continue;
     row.classList.toggle('hl', on);
     if (on) row.scrollIntoView({ block: 'nearest' });
   }
@@ -1127,7 +1159,7 @@ function pickGid(ev) {
   ndc.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(root.children, false);
-  for (const h of hits) if (h.object.userData.gid != null) return h.object.userData.gid;
+  for (const h of hits) { if (h.object.userData.sub) continue; if (h.object.userData.gid != null) return h.object.userData.gid; }
   return null;
 }
 

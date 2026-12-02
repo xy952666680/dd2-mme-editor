@@ -65,7 +65,8 @@
     "bad": "bad",
     "mainShort": "Main",
     "subShort": "Sub",
-    "showSub": "Show sub mesh"
+    "showSub": "Show sub mesh",
+    "subGroups": "Sub groups (read-only)"
   },
   "btn": {
     "allOn": "All on",

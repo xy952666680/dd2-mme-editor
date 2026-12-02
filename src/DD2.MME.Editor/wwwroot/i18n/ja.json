@@ -65,7 +65,8 @@
     "bad": "形式エラー",
     "mainShort": "本体",
     "subShort": "サブ",
-    "showSub": "サブメッシュも表示"
+    "showSub": "サブメッシュも表示",
+    "subGroups": "サブグループ（参照のみ）"
   },
   "btn": {
     "allOn": "すべて表示",

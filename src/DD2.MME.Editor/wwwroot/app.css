@@ -327,3 +327,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .sp { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 8; }
 .sp:hover { background: rgba(90,140,200,.28); }
 main.resizing { user-select: none; cursor: col-resize; }
+
+/* 中栏隐藏滚动条（仍可用滚轮） */
+.ecscroll { scrollbar-width: none; -ms-overflow-style: none; }
+.ecscroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
