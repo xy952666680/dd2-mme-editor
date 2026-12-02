@@ -298,5 +298,31 @@
     "cancel": "Cancel",
     "confirmTitle": "Confirm",
     "noticeTitle": "Notice"
+  },
+  "batch": {
+    "title": "Replace by reference",
+    "hint": "Point every style that references A at B. Only mesh/material columns change.",
+    "src": "From",
+    "dst": "To",
+    "srcPh": "name to replace, e.g. pants_001_wl_f",
+    "dstPh": "replace with, e.g. pants_805_wl_f",
+    "useCur": "Use current {n}",
+    "scope": "Scope",
+    "scopeAll": "All styles",
+    "scopeCat": "Current category + gender",
+    "scopeFilter": "Current filter result",
+    "scopeEdited": "Edited only",
+    "slots": "Columns",
+    "slotmesh": "Mesh",
+    "slotskin": "Material",
+    "slotsubMesh": "Sub mesh",
+    "slotsubSkin": "Sub material",
+    "preview": "{n} references in {s} styles will change",
+    "none": "No style references it",
+    "notFound": "Name not in resource table",
+    "apply": "Replace",
+    "done": "Replaced {n} references: {src} → {dst}",
+    "btn": "Replace refs",
+    "btnTip": "Batch-retarget styles referencing A to B"
   }
 }

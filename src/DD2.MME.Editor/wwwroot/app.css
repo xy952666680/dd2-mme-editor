@@ -395,3 +395,24 @@ body.frameless { border: 0; }
 .dlgbox .gaterow button { min-width: 96px; }
 .dlgbox button.danger { color: var(--danger); border-color: #5d2f2f; }
 .dlgbox button.danger:hover { background: #3a1f1f; }
+
+/* 引用替换面板 */
+.refbox { width: 620px; max-width: 90vw; text-align: left; }
+.refbox h2 { text-align: left; font-size: 15px; margin-bottom: 6px; }
+.refhint { margin: 0 0 14px !important; color: var(--muted) !important; font-size: 12px !important; line-height: 1.6; text-align: left; white-space: normal; }
+.refrow { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.reflab { width: 46px; flex: none; color: var(--muted); font-size: 12px; }
+.refin { flex: 1; display: flex; align-items: center; gap: 8px; }
+.refin input { flex: 1; background: var(--bg2); border: 1px solid var(--line); color: var(--fg);
+               border-radius: 4px; padding: 6px 8px; font: inherit; font-size: 12px; }
+.refin input:focus { outline: none; border-color: var(--accent); }
+.reftip { width: 90px; flex: none; color: var(--muted); font-size: 11px; font-family: var(--mono); }
+.refpick { flex-wrap: wrap; margin-left: 58px; gap: 8px; min-height: 0; }
+.refpick button { font-size: 11px; padding: 4px 8px; }
+.refslots { display: flex; gap: 14px; flex-wrap: wrap; }
+.refslot { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--fg); cursor: pointer; }
+.refbox select { background: var(--bg2); border: 1px solid var(--line); color: var(--fg); border-radius: 4px; padding: 5px 8px; font-size: 12px; }
+.refpreview { margin: 14px 0 4px; padding: 9px 10px; border-radius: 5px; background: var(--bg2);
+              border: 1px solid var(--line); color: var(--warn); font-size: 12px; min-height: 34px; }
+.refpreview:empty { display: none; }
+.refbox .gaterow { justify-content: flex-end; margin-top: 12px; }

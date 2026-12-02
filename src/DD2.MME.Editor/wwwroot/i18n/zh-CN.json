@@ -298,5 +298,31 @@
     "cancel": "取消",
     "confirmTitle": "确认",
     "noticeTitle": "提示"
+  },
+  "batch": {
+    "title": "按引用批量替换",
+    "hint": "把「所有引用了 A 的装备」统统改成引用 B。只会动网格/材质这几列，其它字段不变。",
+    "src": "源",
+    "dst": "目标",
+    "srcPh": "被替换的名字，如 pants_001_wl_f",
+    "dstPh": "替换成，如 pants_805_wl_f",
+    "useCur": "用当前的 {n}",
+    "scope": "范围",
+    "scopeAll": "全部样式",
+    "scopeCat": "当前分类 + 性别",
+    "scopeFilter": "当前筛选结果",
+    "scopeEdited": "只改已改过的",
+    "slots": "槽位",
+    "slotmesh": "网格",
+    "slotskin": "材质",
+    "slotsubMesh": "子网格",
+    "slotsubSkin": "子材质",
+    "preview": "将修改 {s} 个样式的 {n} 处引用",
+    "none": "没有找到引用它的样式",
+    "notFound": "名字不在资源表里",
+    "apply": "替换",
+    "done": "已替换 {n} 处：{src} → {dst}",
+    "btn": "引用替换",
+    "btnTip": "把引用 A 的装备批量改成引用 B"
   }
 }

@@ -5,6 +5,7 @@ import { el, T } from '../core/util.js';
 import { postJSON } from '../core/api.js';
 import { dialogConfirm, dialogAlert } from '../ui/dialog.js';
 import { mirrorToOtherGender } from './diff.js';
+import { openReplacePanel } from '../batch/replace.js';
 import { hooks } from '../core/hooks.js';
 import { diffStyle, editedStyles, jsonPathOf, downloadText, updateEditedMarks } from './diff.js';
 
@@ -141,7 +142,11 @@ export function renderActionBar() {
     }
     fetch('/api/open?what=mods');
   };
-  r2.appendChild(openBtn);
+  const refBtn = el('button', 'ghost', T('batch.btn'));
+  refBtn.dataset.act = 'replaceRefs';
+  refBtn.title = T('batch.btnTip');
+  refBtn.onclick = () => openReplacePanel();
+  r2.append(openBtn, refBtn);
   wrap.appendChild(r2);
   return wrap;
 }
