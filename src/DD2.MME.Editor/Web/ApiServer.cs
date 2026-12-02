@@ -41,6 +41,15 @@ public sealed class ApiServer
         var app = builder.Build();
         app.UseResponseCompression();
 
+        // WebView2 会缓存静态资源：UI 更新后老页面会一直跑旧 JS，这里统一禁掉缓存
+        app.Use(async (ctx, next) =>
+        {
+            var path = ctx.Request.Path.Value ?? "";
+            if (path == "/" || path.EndsWith(".js") || path.EndsWith(".css") || path.EndsWith(".json") || path.EndsWith(".html"))
+                ctx.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+            await next();
+        });
+
         app.MapGet("/", () => ServeFile("index.html"));
         app.MapGet("/api/status", () => Json(new
         {
@@ -287,7 +296,7 @@ public sealed class ApiServer
             ".ico" => "image/x-icon",
             _ => "application/octet-stream",
         };
-        // 开发期不走浏览器缓存：文本类直接回内容，不产生 Last-Modified/ETag
+        // 文本类：显式 no-store，避免 WebView2 缓存旧版 UI
         if (ext is ".html" or ".css" or ".js" or ".json")
             return Results.Text(File.ReadAllText(path), mime);
         return Results.File(path, mime);

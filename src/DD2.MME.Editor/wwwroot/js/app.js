@@ -138,8 +138,13 @@ function fillGenders() {
 }
 
 /* ---------------- 数据 ---------------- */
-async function loadData() {
+async function loadData(tries = 0) {
   const r = await fetch('/api/data').then(x => x.json()).catch(e => ({ error: 'generic', detail: e.message }));
+  // 启动时窗口可能比索引快：数据还没就绪就轮询，别停在那儿
+  if (r.error === 'data_not_ready' && tries < 60) {
+    await new Promise(res => setTimeout(res, 500));
+    return loadData(tries + 1);
+  }
   if (r.error) {
     $('#chip').className = 'chip err';
     $('#chip').textContent = T('err.' + r.error) || r.error;
@@ -161,7 +166,8 @@ async function loadData() {
   initMannequin();
   const chipOk = $('#chip');
   chipOk.className = 'chip ok';
-  chipOk.textContent = T('status.styles', { n: S.styles.length });
+  chipOk.textContent = T('status.styles', { n: S.styles.length })
+    + (S.caps ? ` | BC7:${S.caps.bptc ? 'Y' : 'N'} BC5:${S.caps.rgtc ? 'Y' : 'N'} BC1:${S.caps.s3tc ? 'Y' : 'N'} GL2:${S.caps.webgl2 ? 'Y' : 'N'}` : '');
 }
 
 /* ---------------- 左栏列表 ---------------- */
@@ -822,6 +828,18 @@ function initViewer() {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x22262e, 0.55));
   const d1 = new THREE.DirectionalLight(0xffffff, 1.35); d1.position.set(.8, 1.4, 1.2); scene.add(d1);
   const d2 = new THREE.DirectionalLight(0x9ab4ff, 0.45); d2.position.set(-1.2, -.3, -.8); scene.add(d2);
+  // 诊断：WebView2 的压缩贴图扩展（BC7=BPTC / BC5=RGTC / BC1=S3TC）
+  try {
+    const gl = renderer.getContext();
+    S.caps = {
+      webgl2: renderer.capabilities.isWebGL2,
+      bptc: !!gl.getExtension('EXT_texture_compression_bptc'),
+      rgtc: !!gl.getExtension('EXT_texture_compression_rgtc'),
+      s3tc: !!gl.getExtension('WEBGL_compressed_texture_s3tc'),
+    };
+    console.log('caps', JSON.stringify(S.caps));
+  } catch (e) { S.caps = { err: String(e) }; }
+
   camera = new THREE.PerspectiveCamera(40, 1, .01, 100);
   root = new THREE.Group(); scene.add(root);
   raycaster = new THREE.Raycaster();
@@ -892,7 +910,12 @@ function clearScene() {
 async function loadMesh() {
   if (mannequinActive()) { $('#vmsg').textContent = ''; renderMannequin(); return; }
   const v = S.cur?.p?.[S.part];
-  if (!v || S.part === 'other') { clearScene(); $('#vstats').textContent = ''; return; }
+  if (!v || S.part === 'other') {
+    clearScene(); $('#vstats').textContent = '';
+    $('#vmsg').textContent = S.caps ? ('BC7:' + (S.caps.bptc ? 'Y' : 'N') + '  BC5:' + (S.caps.rgtc ? 'Y' : 'N')
+      + '  BC1:' + (S.caps.s3tc ? 'Y' : 'N') + '  WebGL2:' + (S.caps.webgl2 ? 'Y' : 'N')) : '';
+    return;
+  }
   const meshIdx = S.maskMode === 'main' ? 0 : 2;
   let name = S.id2name.get(Number(v[meshIdx]) >>> 0);
   // 子件没设网格时兜底用主件网格，否则分组列表和预览一起消失，没法编辑子掩码
@@ -915,7 +938,7 @@ async function loadMesh() {
   $('#vmsg').textContent = S.meshFallback ? T('viewer.fallback') : '';
   const verts = data.groups.reduce((a, g) => a + g.v.length / 3, 0);
   const tris = data.groups.reduce((a, g) => a + g.i.length / 3, 0);
-  $('#vstats').textContent = T('viewer.stats', { g: new Set(data.groups.map(g => g.gid)).size, v: verts, t: tris });
+  $('#vstats').textContent = T('viewer.stats', { g: new Set(data.groups.map(g => g.gid)).size, v: verts, t: tris }) + '  · tex ' + S.texCache.size;
   if ($('#plist')) renderRows($('#plist'));
   else renderEditor();
 }
@@ -1197,6 +1220,8 @@ async function getMdf(mdfName) {
   return p;
 }
 
+const isNullTexPath = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);
+
 async function applyTextures(meshData) {
   const v = S.cur?.p?.[S.part];
   if (!v || !meshData?.materials) return;
@@ -1224,7 +1249,7 @@ async function applyTextures(meshData) {
       mesh.material.roughness = 0.85;
       mesh.material.needsUpdate = true;
     }));
-    if (nrmr && !isNull(nrmr.path)) pending.push(loadTex(nrmr.path, false).then(t => {
+    if (nrmr && !isNullTexPath(nrmr.path)) pending.push(loadTex(nrmr.path, false).then(t => {
       if (!t || !mesh.material) return;
       mesh.material.normalMap = t;
       // RE Engine 的 NRMR：RG=法线XY，B=粗糙度（A 常见是 AO）。three 的 roughnessMap 只读 G，
@@ -1233,7 +1258,7 @@ async function applyTextures(meshData) {
       mesh.material.needsUpdate = true;
     }));
 
-    if (!albd || isNull(albd.path)) {
+    if (!albd || isNullTexPath(albd.path)) {
       if (mesh.userData.tag && mesh.userData.tag !== 'body' && mesh.userData.tag !== 'head') {
         // 缺 albedo 的装备件：中性金属灰 + 靠法线/遮罩出细节，别渲染成彩色块
         mesh.material.color.set(0xb6bac2);
@@ -1241,7 +1266,7 @@ async function applyTextures(meshData) {
         mesh.material.needsUpdate = true;
       }
     }
-    if (mskm && !isNull(mskm.path)) pending.push((async () => {
+    if (mskm && !isNullTexPath(mskm.path)) pending.push((async () => {
       const mt = await loadTex(mskm.path, false);
       const rt = nrmr ? await loadTex(nrmr.path, false) : null;
       if (!mt || !mesh.material) return;
@@ -1523,6 +1548,7 @@ function initMannequin() {
   mqF.onchange = () => onGender(mqF.checked ? 'F' : null);
 
   const host = document.getElementById('mqSlots');
+  host.innerHTML = '';        // 重复初始化（数据重载/切语言）时不要叠加
   for (const [cat, key] of MQ_SLOTS) {
     const row = el('div', 'mqrow');
     row.appendChild(el('span', 'mqlab', T(key)));
@@ -1621,7 +1647,6 @@ async function applyTexToMeshes(meshes, data, mdfName, alts) {
   }
   if (!byName) return;
   const pending = [];
-  const isNull = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);
   for (const mesh of meshes) {
     const matName = data.materials[mesh.userData.matIdx];
     const m = byName.get(matName);
@@ -1631,7 +1656,7 @@ async function applyTexToMeshes(meshes, data, mdfName, alts) {
              || (m.textures || []).find(t => t.type === 'NormalMap_Low');
     const mskm = (m.textures || []).find(t => t.type === 'MaskMap')
               || (m.textures || []).find(t => t.type === 'OcclusionCavityNormalMaskMap');
-    if (albd && !isNull(albd.path)) {
+    if (albd && !isNullTexPath(albd.path)) {
       pending.push(loadTex(albd.path, true).then(t => {
         if (!t) return;
         mesh.material.map = t; mesh.material.color.set(0xffffff);
@@ -1647,12 +1672,12 @@ async function applyTexToMeshes(meshes, data, mdfName, alts) {
       mesh.material.roughness = .72; mesh.material.metalness = 0;
       mesh.material.needsUpdate = true;
     }
-    if (nrmr && !isNull(nrmr.path)) pending.push(loadTex(nrmr.path, false).then(t => {
+    if (nrmr && !isNullTexPath(nrmr.path)) pending.push(loadTex(nrmr.path, false).then(t => {
       if (!t) return;
       mesh.material.normalMap = t; mesh.material.normalScale = new THREE.Vector2(1, 1);
       mesh.material.needsUpdate = true;
     }));
-    if (!albd || isNull(albd.path)) {
+    if (!albd || isNullTexPath(albd.path)) {
       if (mesh.userData.tag && mesh.userData.tag !== 'body' && mesh.userData.tag !== 'head') {
         // 缺 albedo 的装备件：中性金属灰 + 靠法线/遮罩出细节，别渲染成彩色块
         mesh.material.color.set(0xb6bac2);
@@ -1660,7 +1685,7 @@ async function applyTexToMeshes(meshes, data, mdfName, alts) {
         mesh.material.needsUpdate = true;
       }
     }
-    if (mskm && !isNull(mskm.path)) pending.push((async () => {
+    if (mskm && !isNullTexPath(mskm.path)) pending.push((async () => {
       const mt = await loadTex(mskm.path, false);
       const rt = nrmr ? await loadTex(nrmr.path, false) : null;
       if (!mt) return;
