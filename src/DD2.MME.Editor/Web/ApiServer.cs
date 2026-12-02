@@ -79,6 +79,7 @@ public sealed class ApiServer
                 return Json(new { ok = false, error = "dir_not_found", dir });
             _host.Settings.GameDir = dir;
             _host.Settings.Save();
+            AppHost.FreezeProbe(dir, AppPaths.Log);   // 点「重新检测」时就把探针收掉（数据已就位的话）
             Task.Run(() => _host.LoadGame(dir));
             return Json(new { ok = true, dir });
         });

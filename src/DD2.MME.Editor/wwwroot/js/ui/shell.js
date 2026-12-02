@@ -181,7 +181,9 @@ export function initTitleBar() {
     const d = ev.data;
     if (d?.type === 'gameErr') {
       picking = false;
-      dialogAlert(T('gate.errPak', { f: d.detail }));
+      // 选错目录：走闸门的「目录错误」态，按钮和「无游戏目录」一致（选择 DD2.exe / 退出）
+      S.status = { ...(S.status || {}), gameDir: d.dir || '', error: 'bad_dir' };
+      renderStatus();
     } else if (d?.type === 'gameOk') {
       picking = false;
       S.status = { ...(S.status || {}), gameDir: d.dir };
@@ -206,6 +208,8 @@ export function updateGate(st) {
   const title = gate.querySelector('h2');
   const msg = $('#gateMsg');
   const btn = $('#gatePick');
+  const gh = $('#gateGitHub');
+  if (gh) gh.hidden = S.gateMode !== 'noRef';      // 只有缺 REFramework 时给下载地址
   if (S.gateMode === 'pick') {
     title.textContent = T('gate.title'); msg.textContent = T('gate.tip'); btn.textContent = T('gate.pick');
   } else if (S.gateMode === 'needProbe') {
@@ -215,7 +219,7 @@ export function updateGate(st) {
   } else if (S.gateMode === 'noRef') {
     title.textContent = T('gate.noRefTitle'); msg.textContent = T('gate.noRefTip'); btn.textContent = T('gate.recheck');
   } else if (S.gateMode === 'bad') {
-    title.textContent = T('gate.title'); msg.textContent = T('gate.badDir', { dir: st.gameDir }); btn.textContent = T('gate.pick');
+    title.textContent = T('gate.errTitle'); msg.textContent = T('gate.badDir', { dir: st.gameDir }); btn.textContent = T('gate.pick');
   }
 }
 

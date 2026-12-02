@@ -300,7 +300,8 @@ public sealed class MainWindow : Form
         // 校验目录里真有游戏 pak，避免选到别的 exe
         if (!File.Exists(Path.Combine(dir, "re_chunk_000.pak")))
         {
-            _web.CoreWebView2?.PostWebMessageAsJson("{\"type\":\"gameErr\",\"detail\":\"re_chunk_000.pak\"}");
+            var errJson = System.Text.Json.JsonSerializer.Serialize(new { type = "gameErr", detail = "re_chunk_000.pak", dir });
+            _web.CoreWebView2?.PostWebMessageAsJson(errJson);
             return;
         }
 
