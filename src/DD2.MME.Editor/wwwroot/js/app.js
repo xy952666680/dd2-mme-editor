@@ -205,7 +205,16 @@ function updateEditedMarks() {
   }
   const pb = document.getElementById('packBtn');
   if (pb) pb.disabled = edited.size === 0;
+  refreshJson();
   return edited.size;
+}
+
+// 只刷新差异 JSON 面板（其他页/掩码改动后同步）
+function refreshJson() {
+  const w = document.querySelector('.jsonwrap');
+  if (!w || !S.cur) return;
+  w.innerHTML = '';
+  renderCurrentJson(w);
 }
 
 function selectStyle(s) {
@@ -522,10 +531,16 @@ const isMaskField = k => /(HideParts|PartsKeep|PartsEnable|Disp|Control)$/.test(
 function otherField(key, xs) {
   const [labelKey, flagTable] = OTHER_FIELDS[key] || [null, null];
   const title = labelKey ? T(labelKey) : key.replace(/^_/, '');
-  const orig = S.orig && S.orig.x ? S.orig.x[key] : undefined;
+  const origStyle = S.origAll && S.origAll[S.cur.__i];
+  const orig = origStyle && origStyle.x ? origStyle.x[key] : undefined;
+  // 原始字段是“保留(Keep)”含义时，界面统一取反成“勾选=隐藏”，数据仍是原字段
+  const isKeep = /PartsKeep$/.test(key);
 
   const wrap = el('div', 'ofield');
-  wrap.appendChild(el('div', 'ohead', title));
+  const head = el('div', 'ohead');
+  head.appendChild(el('span', null, title));
+  if (isKeep) head.appendChild(el('span', 'oinv', T('other.inverted')));
+  wrap.appendChild(head);
 
   const cur = toU64(xs[key]) ?? 0n;
   const line = el('div', 'oline');
@@ -540,51 +555,60 @@ function otherField(key, xs) {
     return wrap;
   }
 
-  // 分组按钮
-  const btnRow = el('div', 'oline');
-  btnRow.appendChild(el('span', 'olab', T('group.group')));
-  const mkBtn = (txt, fn) => { const b = el('button', null, txt); b.onclick = fn; return b; };
   const groups = groupsOf(flagTable);
-  const setMask = m => {
-    xs[key] = BigInt.asIntN(64, m).toString();
-    mi.value = maskDecU(m); hx.textContent = maskHex(m);
-    for (const cb of box_.querySelectorAll('input[data-bit]')) {
-      cb.checked = (m & (1n << BigInt(cb.dataset.bit))) !== 0n;
+  const body = el('div', 'obody');
+  body.style.display = 'none';
+
+  const apply = m => {
+    xs[key] = BigInt.asIntN(64, m & MASK64).toString();
+    mi.value = maskDecU(m & MASK64);
+    hx.textContent = maskHex(m & MASK64);
+    for (const cb of body.querySelectorAll('input[data-bit]')) {
+      const on = (m & (1n << BigInt(cb.dataset.bit))) !== 0n;
+      cb.checked = isKeep ? !on : on;          // 统一：勾上 = 隐藏
     }
     updateEditedMarks();
   };
-  const allOn = () => { let m = toU64(xs[key]) ?? 0n; for (const g of groups) m |= bitOf(g.gid ?? g.bit); setMask(m & MASK64); };
-  const allOff = () => { let m = toU64(xs[key]) ?? 0n; for (const g of groups) m &= ~bitOf(g.gid ?? g.bit); setMask(m & MASK64); };
-  const dflt = () => setMask(toU64(orig) ?? 0n);
 
-  btnRow.appendChild(mkBtn(T('btn.allOn'), allOn));
-  btnRow.appendChild(mkBtn(T('btn.allOff'), allOff));
-  btnRow.appendChild(mkBtn(T('btn.default'), dflt));
+  const btnRow = el('div', 'oline');
+  btnRow.appendChild(el('span', 'olab', T('group.group')));
+  const mkBtn = (txt, fn) => { const b = el('button', null, txt); b.onclick = fn; return b; };
+  // 全部隐藏 / 全部显示 / 默认 —— 语义统一，Keep 字段内部取反
+  const hideAll = () => {
+    let m = 0n;
+    if (isKeep) { for (const g of groups) m |= 1n << BigInt(g.bit); m = 0n; }
+    else { for (const g of groups) m |= 1n << BigInt(g.bit); }
+    apply(m);
+  };
+  const showAll = () => {
+    let m = 0n;
+    if (isKeep) { for (const g of groups) m |= 1n << BigInt(g.bit); }   // 保留=全部显示
+    apply(m);
+  };
+  btnRow.appendChild(mkBtn(T('other.hideAll'), hideAll));
+  btnRow.appendChild(mkBtn(T('other.showAll'), showAll));
+  btnRow.appendChild(mkBtn(T('btn.default'), () => apply(toU64(orig) ?? 0n)));
   wrap.appendChild(btnRow);
 
-  // 折叠：点开看所有组
-  const det = el('div', 'ogroups');
   const toggle = el('div', 'otoggle', T('other.showGroups', { n: groups.length }) + '  ▾');
-  const body = el('div', 'obody');
-  body.style.display = 'none';
   toggle.onclick = () => {
     const open = body.style.display === 'none';
     body.style.display = open ? '' : 'none';
     toggle.textContent = T('other.showGroups', { n: groups.length }) + (open ? '  ▴' : '  ▾');
   };
 
-  const box_ = body;
   for (const g of groups) {
-    const bit = g.gid ?? g.bit;
+    const bit = g.bit;
     const row = el('label', 'orow');
     const cb = el('input'); cb.type = 'checkbox'; cb.dataset.bit = bit;
-    cb.checked = ((toU64(xs[key]) ?? 0n) & (1n << BigInt(bit))) !== 0n;
+    const isSet = ((cur & (1n << BigInt(bit))) !== 0n);
+    cb.checked = isKeep ? !isSet : isSet;      // 勾上 = 隐藏
     cb.onchange = () => {
       let m = toU64(xs[key]) ?? 0n;
-      m = cb.checked ? (m | (1n << BigInt(bit))) : (m & ~(1n << BigInt(bit)));
-      xs[key] = BigInt.asIntN(64, m).toString();
-      mi.value = maskDecU(m & MASK64); hx.textContent = maskHex(m & MASK64);
-      updateEditedMarks();
+      const hidden = cb.checked;
+      const shouldSet = isKeep ? !hidden : hidden;
+      m = shouldSet ? (m | (1n << BigInt(bit))) : (m & ~(1n << BigInt(bit)));
+      apply(m);
     };
     row.appendChild(cb);
     row.appendChild(el('span', 'gno', String(bit)));
@@ -595,17 +619,11 @@ function otherField(key, xs) {
   mi.oninput = () => {
     const m = toU64(mi.value);
     if (m == null && mi.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
-    xs[key] = BigInt.asIntN(64, m ?? 0n).toString();
-    hx.textContent = maskHex(m ?? 0n);
-    for (const cb of body.querySelectorAll('input[data-bit]')) {
-      cb.checked = ((m ?? 0n) & (1n << BigInt(cb.dataset.bit))) !== 0n;
-    }
-    updateEditedMarks();
+    apply(m ?? 0n);
   };
 
-  det.appendChild(toggle);
-  det.appendChild(body);
-  wrap.appendChild(det);
+  wrap.appendChild(toggle);
+  wrap.appendChild(body);
   return wrap;
 }
 

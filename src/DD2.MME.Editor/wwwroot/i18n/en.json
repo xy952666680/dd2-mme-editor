@@ -135,7 +135,7 @@
     "pantsLg": "Hide pants · leg parts",
     "pantsWl": "Hide pants · waist parts",
     "helm": "Hide helm parts",
-    "btKeep": "Keep belt parts",
+    "btKeep": "Hide belt parts",
     "groups": "groups",
     "noneSet": "none",
     "topsAm": "Hide tops · arm parts",
@@ -156,7 +156,10 @@
     "mask": "Mask",
     "showGroups": "Groups",
     "title": "Occlusion setup",
-    "desc": "Controls which parts are hidden: check to hide, uncheck to show. Changes are written to the exported JSON only, never to the game files."
+    "desc": "Controls which parts are hidden: check to hide, uncheck to show. Changes are written to the exported JSON only, never to the game files.",
+    "inverted": "Raw field is “keep”, shown inverted",
+    "hideAll": "Hide all",
+    "showAll": "Show all"
   },
   "mat": {
     "summary": "{total} material names, {n} mdf2 cover them ({full} full match)",

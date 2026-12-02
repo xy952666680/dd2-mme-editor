@@ -306,3 +306,6 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .otherrow input { width: 140px; text-align: left; }
 .otherrow .hex { font-family: var(--mono); font-size: 11px; color: var(--dim); }
 .otherrow .bits { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+.ofield .ohead { display: flex; gap: 8px; align-items: baseline; }
+.ofield .oinv { font-size: 10.5px; color: var(--warn); }
