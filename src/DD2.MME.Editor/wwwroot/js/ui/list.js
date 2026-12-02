@@ -78,7 +78,9 @@ export function selectStyle(s) {
     S.mq.slots[s.c] = s;
     hooks.syncSlotSelects();
   }
-  hooks.loadMesh();
+  // 假人模式下选样式 = 往身上穿，必须重建假人；单件模式才走网格预览
+  if (mannequinActive()) hooks.renderMannequin();
+  else hooks.loadMesh();
   updateEditedMarks();
 }
 
