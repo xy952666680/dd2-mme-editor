@@ -331,3 +331,12 @@ main.resizing { user-select: none; cursor: col-resize; }
 /* 中栏隐藏滚动条（仍可用滚轮） */
 .ecscroll { scrollbar-width: none; -ms-overflow-style: none; }
 .ecscroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+/* 分组行对齐 + 底色 */
+.gitem { padding-left: 60px; margin: 1px 0; border-radius: 4px; background: var(--gb, transparent); transition: background .08s; }
+.gitem .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gitem .v { margin-left: auto; font-family: var(--mono); color: var(--dim); font-size: 10.5px; }
+.gitem:hover { background: var(--gh, #24303f); }
+.gitem.hl { background: var(--gh, #24303f); outline: 1px solid var(--ge, #35506e); outline-offset: -1px; }
+.gitem.sub { opacity: .55; }
+.gitem.subhead { color: var(--muted); font-size: 11px; padding-top: 6px; }
