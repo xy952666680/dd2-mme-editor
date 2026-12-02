@@ -200,7 +200,7 @@ function renderList() {
     row.dataset.i = s.__i;
     row.appendChild(el('span', 'dot', '●'));
     row.appendChild(el('span', 'no', '[' + String(s.n).padStart(3, '0') + ']'));
-    row.appendChild(el('span', 'nm' + (s.i ? '' : ' none'), s.i || T('editor.noName')));
+    row.appendChild(el('span', 'nm' + (s.i ? '' : ' none'), s.i || s.s || T('editor.noName')));
     row.appendChild(el('span', 'badge', T('list.editedBadge')));
     row.appendChild(el('span', 'g', T('gender.' + s.g)));
     row.onclick = () => selectStyle(s);
@@ -289,7 +289,7 @@ function renderEditor() {
 
   const h = el('div', 'ehdr');
   h.appendChild(el('span', 'no', '[' + String(s.n).padStart(3, '0') + ']'));
-  h.appendChild(el('span', 'nm', s.i || T('editor.noName')));
+  h.appendChild(el('span', 'nm', s.i || s.s || T('editor.noName')));
   h.appendChild(el('span', 'dim', s.s + ' · ' + T('gender.' + s.g)));
   box.appendChild(h);
 

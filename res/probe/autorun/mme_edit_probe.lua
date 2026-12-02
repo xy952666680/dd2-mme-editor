@@ -147,15 +147,18 @@ re.on_application_entry("UpdateBehavior", function()
 			end
 		end
 
-		res.count = 0
-		for _ in pairs(res.styles) do res.count = res.count + 1 end
+		res.count, res.named = 0, 0
+		for _, row in pairs(res.styles) do
+			res.count = res.count + 1
+			if row.item ~= nil then res.named = res.named + 1 end
+		end
 		res.db_ok = filled > 0
 	end)
 
 	if ok and res.db_ok then
 		done = true
 		json.dump_file("mme_edit_probe.json", res)
-		print("[mme_edit_probe] ok styles=" .. tostring(res.count))
+		print("[mme_edit_probe] ok styles=" .. tostring(res.count) .. " named=" .. tostring(res.named))
 	elseif ticks > 14400 then
 		done = true
 		json.dump_file("mme_edit_probe.json", res)
