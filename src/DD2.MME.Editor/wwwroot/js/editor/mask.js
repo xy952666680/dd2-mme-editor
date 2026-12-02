@@ -289,7 +289,7 @@ export function groupsOf(flagTable) {
 }
 
 // 把掩码拆成“组 2, 3, 4”，有名字表就带名字
-export function bitNames(mask, flagTable) {
+function bitNames(mask, flagTable) {
   if (mask == null) return '';
   const arr = flagTable ? S.flags[flagTable] : null;
   const out = [];
@@ -306,7 +306,7 @@ export function bitNames(mask, flagTable) {
 }
 
 /* 分组行底色：按调色板给一层淡色，悬停高亮时同一色系加深 */
-export function paintRow(row, gid, baseAlpha = .10) {
+function paintRow(row, gid, baseAlpha = .10) {
   const c = S.palette[gid % S.palette.length];
   const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
   row.style.setProperty('--gb', `rgba(${r},${g},${b},${baseAlpha})`);
@@ -314,12 +314,12 @@ export function paintRow(row, gid, baseAlpha = .10) {
   row.style.setProperty('--ge', `rgb(${r},${g},${b})`);
 }
 
-export function gidsOfMesh() {
+function gidsOfMesh() {
   if (!S.mesh) return [];
   return [...new Set(S.mesh.groups.map(g => g.gid))].sort((a, b) => a - b);
 }
 
-export function flagNameOf(gid) {
+function flagNameOf(gid) {
   // 位表里有名字就用名字，否则 G{n}
   const tableName = { am: 'TopsAmPartFlags', bd: 'TopsBdPartFlags', bt: 'TopsBtPartFlags', wb: 'TopsWbPartFlags',
                       lg: 'PantsLgPartFlags', wl: 'PantsWlPartFlags' }[S.part];
@@ -329,7 +329,7 @@ export function flagNameOf(gid) {
   return hit ? hit[0] : '';
 }
 
-export function syncRows() {
+function syncRows() {
   const m = maskOf(S.maskMode);
   for (const row of document.querySelectorAll('.gitem')) {
     const gid = Number(row.dataset.gid);
@@ -342,7 +342,7 @@ export function syncRows() {
   applyMask();
 }
 
-export function syncInputs() {
+function syncInputs() {
   const inp = document.querySelector('#editor .gtable .midx');
   const m = maskOf(S.maskMode);
   if (inp) {
@@ -353,40 +353,40 @@ export function syncInputs() {
 }
 
 /* ---------------- 掩码读写 ---------------- */
-export function maskIdx() { return S.maskMode === 'main' ? 4 : 5; }
-export function maskIdxOf(mode) { return mode === 'sub' ? 5 : 4; }
+function maskIdx() { return S.maskMode === 'main' ? 4 : 5; }
+function maskIdxOf(mode) { return mode === 'sub' ? 5 : 4; }
 
-export function maskOf(mode) {
+function maskOf(mode) {
   if (!S.cur || !S.part || S.part === 'other') return null;
   const arr = S.cur.p[S.part];
   if (!arr) return null;
   return toU64(arr[maskIdxOf(mode)]);
 }
-export function setMaskOf(mode, m) {
+function setMaskOf(mode, m) {
   if (!S.cur || !S.part || S.part === 'other') return;
   const arr = S.cur.p[S.part];
   if (!arr) return;
   arr[maskIdxOf(mode)] = BigInt.asIntN(64, m).toString();
 }
 export function currentMask() { return maskOf(S.maskMode); }
-export function setMaskValue(m) { setMaskOf(S.maskMode, m); }
+function setMaskValue(m) { setMaskOf(S.maskMode, m); }
 
-export function bitSet(mode, gid) {
+function bitSet(mode, gid) {
   const m = maskOf(mode);
   return m != null && (m & bitOf(gid)) !== 0n;
 }
-export function toggleBit(mode, gid, on) {
+function toggleBit(mode, gid, on) {
   let m = maskOf(mode) ?? 0n;
   m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
   setMaskOf(mode, m & MASK64);
 }
-export function setAllBits(mode, on) {
+function setAllBits(mode, on) {
   let m = maskOf(mode) ?? 0n;
   for (const gid of gidsOfMesh()) m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
   setMaskOf(mode, m & MASK64);
   syncInputs(); syncRows(); hooks.renderList();
 }
-export function resetMask(mode) {
+function resetMask(mode) {
   const o = S.orig && S.orig[S.part];
   if (!o) return;
   setMaskOf(mode, toU64(o[maskIdxOf(mode)]) ?? 0n);

@@ -7,7 +7,7 @@ import { hooks } from '../core/hooks.js';
 import { mannequinActive } from '../viewer/mannequin.js';
 import { updateEditedMarks } from '../export/diff.js';
 
-export const CAT_ORDER = ['Tops', 'Pants', 'Helm', 'Mantle', 'Facewear', 'Underwear', 'Backpack'];
+const CAT_ORDER = ['Tops', 'Pants', 'Helm', 'Mantle', 'Facewear', 'Underwear', 'Backpack'];
 
 export function fillCats() {
   const have = new Set(S.styles.map(s => s.c));

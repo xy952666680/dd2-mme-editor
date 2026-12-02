@@ -12,3 +12,6 @@ export const el = (tag, cls, txt) => {
 
 /* 文案：I18N 是 i18n.js 提供的全局对象 */
 export const T = (k, v) => I18N.t(k, v);
+
+/* 空贴图路径判断（NullWhite / NullBlack / NullNormal），纯字符串逻辑，与渲染层无关 */
+export const isNullTexPath = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);

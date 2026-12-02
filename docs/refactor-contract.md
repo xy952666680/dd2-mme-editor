@@ -19,41 +19,59 @@
 
 | 文件 | 导出 | 从前身的函数 |
 |---|---|---|
-| `js/core/util.js`（已存在） | `$` `$$` `el` `T` | 手写 |
-| `js/core/state.js`（已存在） | `S` `MASK64` `toU64` `maskHex` `maskDec` `maskDecU` `bitOf` | 手写 |
-| `js/core/api.js` | `getJSON` `postJSON` `apiData` `apiMesh` `apiTex` `apiMdf` `apiClearCache` `loadData` | `loadData` |
-| `js/ui/list.js` | `CAT_ORDER` `fillCats` `fillGenders` `renderList` `filterOf` `saveFilters` `selectStyle` | 同名 |
+| `js/core/util.js`（已存在） | `$` `$$` `el` `T` `isNullTexPath` | 手写 |
+| `js/core/state.js`（已存在） | `S` `MASK64` `CAT_PFX` `toU64` `maskHex` `maskDec` `maskDecU` `bitOf` | 手写 |
+| `js/core/hooks.js` | `hooks` | 手写 |
+| `js/core/api.js` | `postJSON` `apiMesh` `apiMdf` `apiTex` `loadData` | `loadData` |
+| `js/ui/list.js` | `fillCats` `fillGenders` `renderList` `filterOf` `saveFilters` `selectStyle` | 同名 |
 | `js/ui/shell.js` | `renderStatus` `wireTop` `initSplitters` `initTitleBar` `updateGate` `askGameDir` `recheckProbe` `reloadApp` `installProbe` | 同名 |
-| `js/editor/mask.js` | `renderPart` `groupsOf` `bitNames` `gidsOfMesh` `flagNameOf` `renderRows` `syncRows` `syncInputs` `syncMaskInputs` `maskIdx` `maskIdxOf` `maskOf` `setMaskOf` `currentMask` `setMaskValue` `bitSet` `toggleBit` `setAllBits` `resetMask` `paintRow` | 同名 |
+| `js/editor/mask.js` | `renderPart` `groupsOf` `currentMask` | 同名 |
 | `js/editor/fields.js` | `renderEditor` `renderOther` `otherField` `partLabel` `hideWholePart` | 同名 |
-| `js/viewer/scene.js` | `initViewer` `resizeViewer` `updateCamera` `fitDistance` `clearScene` `frameAll` `highlightGid` `pickGid` `applyMaskMap` `setStats` `scene` `camera` `renderer` `root` | 同名 + 新 `setStats` |
-| `js/viewer/mesh.js` | `loadMesh` `ensurePartMeshForEditor` `ensureDeps` `ensureMatCandidates` `pickMaterial` `buildGeometry` `robustBox` `applyMask` `meshCandidates` `mdfCandidates` `parseDDS` `loadTex` `getMdf` `applyTextures` `numOrStr` `fetchMeshData` | 同名 |
+| `js/viewer/scene.js` | `initViewer` `fitDistance` `updateCamera` `show` `highlightGid` `scene` `camera` `root` `raycaster` `ndc` | 同名 + 新 `show` |
+| `js/viewer/mesh.js` | `ensurePartMeshForEditor` `ensureDeps` `ensureMatCandidates` `pickMaterial` `registerGroups` `loadMesh` `applyMask` `meshCandidates` `mdfCandidates` `loadTex` `getMdf` `applyMaskMap` `numOrStr` `fetchMeshData` | 同名 |
 | `js/viewer/mannequin.js` | `mannequinActive` `updateMqVisibility` `initMannequin` `fillSlotSelect` `syncSlotSelects` `addMeshGroups` `applyTexToMeshes` `renderMannequin` `refreshMannequinVisibility` | 同名 |
-| `js/export/diff.js` | `diffStyle` `editedStyles` `jsonPathOf` `renderCurrentJson` `refreshJson` `downloadText` | 同名 |
+| `js/export/diff.js` | `diffStyle` `editedStyles` `jsonPathOf` `renderCurrentJson` `refreshJson` `updateEditedMarks` `downloadText` | 同名 |
 | `js/export/fmm.js` | `packFmm` `renderActionBar` `clearStyle` `clearAll` | 同名 |
 | `js/main.js` | 无导出；启动流程 `boot()` | 原 boot |
 
-## 允许的依赖方向
+## hooks 机制
+
+`core/hooks.js` 只导出 `hooks` 对象，是底层模块回调上层的唯一通道。当前槽位：
+
+`renderEditor` `renderList` `renderStatus` `initMannequin` `refreshJson` `updateEditedMarks`
+`renderMannequin` `loadMesh` `renderActionBar` `fillCats` `selectStyle` `syncSlotSelects`
+`mannequinActive` `refreshMannequinVisibility` `currentMask` `hideWholePart` `filterOf`
+
+- 启动时由 `main.js` 在调用 `loadData()` **之前**用 `Object.assign(hooks, {...})` 注入真实实现；
+  `loadData()` 内部再通过 `hooks.fillCats()` / `hooks.renderList()` / `hooks.renderStatus()` /
+  `hooks.initMannequin()` 触发首次渲染。
+- 底层模块（`core/api.js`、`viewer/mesh.js`、`editor/mask.js` 等）只能调用 `hooks.xxx()`，
+  不能 import `main.js` 或 `ui/*` 等上层模块；`core/hooks.js` 里的空函数只是加载阶段的兜底。
+- 新增跨层回调时先加槽位，再在 `main.js` 注入；不要用反向 import 代替 hooks。
+
+## 依赖方向
 
 ```
-main.js  →  所有模块
-ui/*     →  core/*  editor/*  viewer/*  export/*
-editor/* →  core/*  viewer/*  export/*
-viewer/* →  core/*
-export/* →  core/*
-core/*   →  无（util 除外）
+core  ←  viewer / editor / ui / export  ←  main.js
 ```
 
-禁止反向：`core` 不许 import `ui/editor/viewer/export`；`viewer/scene.js` 不许 import 除 `core` 之外的东西。
+- `core/*` 只依赖 `core/*`，不 import 任何上层模块；`viewer/*` 依赖 `core/*` 和 viewer 内部模块；
+  `export/*` 依赖 `core/*`；`editor/*`、`ui/*` 依赖 `core/*` 及更低的 viewer/export 模块；
+  `main.js` 在最高层装配所有模块并注入 hooks。
+- 禁止反向 import、禁止 `import *`；跨模块调用一律具名 import。
+- 每次重构后运行 `node scripts/check-cycles.mjs`，**必须输出 0 环**（当前 15 个文件无循环依赖）。
 
-## 场景归属（关键）
+## owner 边界
 
-- `viewer/scene.js` 是唯一能 `root.add()` / `root.remove()` 的文件。
-- 它导出 `show(kind, items)`：`kind` 为 `'edit'`（单件预览）或 `'mannequin'`（假人），
-  内部先清空再按 `items` 添加，并记录 `currentKind`。
-- `viewer/mesh.js` 只负责**造** `THREE.Group`（几何+材质+贴图），返回对象，不碰 `root`。
-- `viewer/mannequin.js` 同样只造 `THREE.Group` 数组，交给 `scene.show('mannequin', groups)`。
-- 于是「假人不显示 / 多件叠加」在结构上不可能再发生。
+- `viewer/scene.js`：独占 `THREE.Scene` 场景图根 `root`，是唯一能 `root.add()` / `root.remove()` 的文件；
+  同时负责相机、取景、拾取、统计与 `show(kind, items)`。
+- `viewer/mesh.js`：负责单件网格几何与**材质/贴图/着色器**（含 `applyMaskMap` 的
+  `onBeforeCompile` GLSL 注入）；只造 `THREE.Group`，不碰 `root`。
+- `viewer/mannequin.js`：只造假人的 `THREE.Group` 数组，交给 `scene.show('mannequin', groups)`。
+- `core/api.js`：所有 `/api/*` 数据抓取（`apiMesh` / `apiMdf` / `apiTex` / `loadData`）的唯一入口，
+  只做数据通道，不碰 DOM 与 3D 场景。
+- 约定：**scene.js 只管场景图与相机，材质/贴图/着色器归 mesh.js**；不要在 scene.js 里塞材质逻辑，
+  也不要在 mesh.js 里操作 `root`。
 
 ## 验收
 

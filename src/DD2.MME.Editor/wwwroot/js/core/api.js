@@ -7,7 +7,7 @@ import { hooks } from '../core/hooks.js';
 
 /* ---------------- 传输层 ---------------- */
 
-export const getJSON = path =>
+const getJSON = path =>
   fetch(path).then(r => r.json()).catch(e => ({ error: 'generic', detail: e.message }));
 
 async function postJson(url, body) {
@@ -21,10 +21,7 @@ export { postJson as postJSON };
 
 /* ---------------- 端点（路径照抄 app.js 里的真实用法） ---------------- */
 
-export const apiStatus = () => getJSON('/api/status');
-export const apiData = () => getJSON('/api/data');
 export const apiMesh = name => getJSON('/api/mesh?name=' + encodeURIComponent(name));
-export const apiDeps = mesh => getJSON('/api/deps?mesh=' + encodeURIComponent(mesh));
 export const apiMdf = name => getJSON('/api/mdf?name=' + encodeURIComponent(name));
 
 /* 贴图是原始 DDS 字节流，不能走 JSON：成功给 ArrayBuffer，失败给 null */
@@ -34,13 +31,6 @@ export async function apiTex(path) {
   if (!r.ok) return null;
   return r.arrayBuffer();
 }
-
-export const apiClearCache = () =>
-  fetch('/api/clear-cache', { method: 'POST' }).then(x => x.json()).catch(() => null);
-
-export const apiLang = lang => postJson('/api/lang', { lang });
-export const apiMods = on => postJson('/api/mods', { on });
-export const apiPack = (name, files) => postJson('/api/pack', { name, files });
 
 /* ---------------- 样式表 ---------------- */
 

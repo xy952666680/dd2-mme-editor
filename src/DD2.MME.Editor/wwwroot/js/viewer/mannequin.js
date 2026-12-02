@@ -3,10 +3,10 @@
    本文件不碰 root —— 场景（root / clearScene / 取景 / 统计）唯一归属地是 viewer/scene.js。 */
 
 import { S, toU64, bitOf } from '../core/state.js';
-import { $, el, T } from '../core/util.js';
+import { $, el, T, isNullTexPath } from '../core/util.js';
 import { hooks } from '../core/hooks.js';
 import { show } from '../viewer/scene.js';
-import { fetchMeshData, getMdf, loadTex, applyMaskMap, isNullTexPath, registerGroups } from './mesh.js';
+import { fetchMeshData, getMdf, loadTex, applyMaskMap, registerGroups } from './mesh.js';
 
 const MQ_SLOTS = [['Tops', 'cat.Tops'], ['Pants', 'cat.Pants'], ['Helm', 'cat.Helm'],
                   ['Mantle', 'cat.Mantle'], ['Facewear', 'cat.Facewear'], ['Underwear', 'cat.Underwear']];

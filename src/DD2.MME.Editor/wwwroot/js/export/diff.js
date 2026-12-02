@@ -4,10 +4,10 @@ import { S } from '../core/state.js';
 import { el, T } from '../core/util.js';
 import { numOrStr } from '../viewer/mesh.js';
 
-export const SUF = ['MeshID', 'SkinID', 'SubMeshID', 'SubSkinID', 'PartsEnable', 'SubPartsEnable',
+const SUF = ['MeshID', 'SkinID', 'SubMeshID', 'SubSkinID', 'PartsEnable', 'SubPartsEnable',
                     'UseChain', 'UseGpuCloth', 'UseShellFur', 'SubUseChain', 'SubUseGpuCloth', 'SubUseShellFur'];
-export const FNP = { am: 'Am', bd: 'Bd', bt: 'Bt', wb: 'Wb', lg: 'Lg', wl: 'Wl', one: '' };
-export const CATDIR = { Tops: 'tops', Pants: 'pants', Helm: 'helms', Mantle: 'mantles',
+const FNP = { am: 'Am', bd: 'Bd', bt: 'Bt', wb: 'Wb', lg: 'Lg', wl: 'Wl', one: '' };
+const CATDIR = { Tops: 'tops', Pants: 'pants', Helm: 'helms', Mantle: 'mantles',
                         Facewear: 'facewear', Underwear: 'underwear', Backpack: 'backpacks' };
 
 export function diffStyle(s) {

@@ -5,7 +5,8 @@
 import { S, bitOf } from '../core/state.js';
 import { $, T } from '../core/util.js';
 
-export let renderer, scene, camera, root, raycaster, ndc;
+let renderer;
+export let scene, camera, root, raycaster, ndc;
 let az = .5, elv = .12, dist = 3.2, dragging = false, lx = 0, ly = 0;
 const pan = new THREE.Vector3();
 
@@ -87,7 +88,7 @@ export function initViewer() {
   (function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
 }
 
-export function resizeViewer() {
+function resizeViewer() {
   const wrap = $('#cvWrap');
   if (!wrap || !renderer) return;
   const w = wrap.clientWidth, h = wrap.clientHeight;
@@ -112,7 +113,7 @@ export function updateCamera() {
   camera.lookAt(pan);
 }
 
-export function clearScene() {
+function clearScene() {
   for (const child of [...root.children]) {
     root.remove(child);
     child.traverse(o => {
@@ -141,7 +142,7 @@ export function show(kind, items) {
 }
 
 /* 顶点统计：edit 用 viewer.stats，mannequin 用 mq.stats */
-export function setStats(kindOrItems, maybeItems) {
+function setStats(kindOrItems, maybeItems) {
   let kind = typeof kindOrItems === 'string' ? kindOrItems : (S.sceneKind || 'edit');
   let items = maybeItems || (typeof kindOrItems === 'string' ? [] : kindOrItems) || [];
   const vstats = $('#vstats');
@@ -167,7 +168,7 @@ export function setStats(kindOrItems, maybeItems) {
   }
 }
 
-export function frameAll() {
+function frameAll() {
   if (!root.children.length) return;
   pan.set(0, 0, 0);
   root.position.set(0, 0, 0);
@@ -220,7 +221,7 @@ export function highlightGid(gid, on) {
   }
 }
 
-export function pickGid(ev) {
+function pickGid(ev) {
   const cv = $('#cv');
   if (!cv || !raycaster) return null;
   const r = cv.getBoundingClientRect();
@@ -233,4 +234,4 @@ export function pickGid(ev) {
 }
 
 /* 复位相机（切性别/换装备时用） */
-export function resetPan() { pan.set(0, 0, 0); updateCamera(); }
+function resetPan() { pan.set(0, 0, 0); updateCamera(); }

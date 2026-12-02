@@ -3,7 +3,7 @@
    本文件不碰 root —— 场景（root / clearScene / 取景 / 统计）唯一归属地是 viewer/scene.js。 */
 
 import { S, CAT_PFX, toU64, bitOf } from '../core/state.js';
-import { $, T } from '../core/util.js';
+import { $, T, isNullTexPath } from '../core/util.js';
 import { apiMesh, apiMdf, apiTex } from '../core/api.js';
 import { hooks } from '../core/hooks.js';
 import { show, fitDistance, updateCamera } from '../viewer/scene.js';
@@ -70,7 +70,7 @@ export function pickMaterial(meshName, cand) {
 }
 
 /* 造 Group：几何 + 材质。不碰 root，也不写 S.groups（show 里的 clearScene 会清表，登记放在 show 之后） */
-export function buildGeometry(data, append = false, host = null) {
+function buildGeometry(data, append = false, host = null) {
   const group = host || new THREE.Group();
   const bbox = new THREE.Box3();
   data.groups.forEach(g => {
@@ -185,7 +185,7 @@ export async function loadMesh() {
 }
 
 /* 2%~98% 分位数的包围盒（离群点不参与取景） */
-export function robustBox(groups) {
+function robustBox(groups) {
   const xs = [], ys = [], zs = [];
   for (const g of groups) {
     for (let i = 0; i < g.v.length; i += 3) {
@@ -279,7 +279,7 @@ const DXGI = {
   98: ['BPTC', 16], 99: ['BPTC', 16],
 };
 
-export function parseDDS(buffer) {
+function parseDDS(buffer) {
   const dv = new DataView(buffer);
   if (dv.getUint32(0, true) !== 0x20534444) throw new Error('not a DDS');
   const height = dv.getUint32(12, true);
@@ -359,9 +359,7 @@ export async function getMdf(mdfName) {
   return p;
 }
 
-export const isNullTexPath = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);
-
-export async function applyTextures(meshData, skinOverride = null, host = null) {
+async function applyTextures(meshData, skinOverride = null, host = null) {
   const v = S.cur?.p?.[S.part];
   if (!v || !meshData?.materials) return;
   // 子件模式要用“子材质”(索引 3)，否则拿主材质去套子网格的材质名 → 全不命中，渲染成素色
