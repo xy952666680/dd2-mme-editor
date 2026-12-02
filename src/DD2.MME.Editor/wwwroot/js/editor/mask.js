@@ -88,7 +88,9 @@ export function renderPart(box, k) {
       }
       const previewIdx = S.maskMode === 'main' ? 0 : 2;
       hooks.renderEditor();
-      if (idx === previewIdx) loadMesh();
+      // 假人模式下改网格/材质要重装假人，否则 3D 完全不动（loadMesh 在假人模式只管中栏）
+      if (hooks.mannequinActive()) hooks.renderMannequin();
+      else if (idx === previewIdx) loadMesh();
     };
     row.appendChild(sel);
     fd.appendChild(row);
