@@ -200,9 +200,12 @@ export function updateGate(st) {
   S.gateMode = 'ok';
   if (!st.gameDir) S.gateMode = 'pick';
   else if (!st.probeRef) S.gateMode = 'noRef';
+  // 顺序很重要：有数据表就直接放行。探针脚本拿到数据后会被自动删掉，
+  // 若先判 probeLua，就会永远停在「需要安装数据探针」。
+  else if (st.probeJson) S.gateMode = 'ok';
   else if (!st.probeLua) S.gateMode = 'needProbe';     // 有 REFramework 但没装探针 → 先问
-  else if (!st.probeJson) S.gateMode = 'probe';        // 装了探针，还没数据表
-  else if (st.error) S.gateMode = 'bad';
+  else S.gateMode = 'probe';                           // 装了探针，还没数据表
+  if (st.error && !st.probeJson) S.gateMode = 'bad';
   gate.classList.toggle('show', S.gateMode !== 'ok');
 
   const title = gate.querySelector('h2');
