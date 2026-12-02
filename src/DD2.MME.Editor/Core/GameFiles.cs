@@ -32,6 +32,7 @@ public sealed partial class GameFiles
     // 散文件（natives/ 目录，FMM 的 loose 模式）优先级最高
     private readonly Dictionary<(string name, string kind), string> _loose = new();
     private readonly List<PakFile> _paks = [];
+    private readonly HashSet<string> _versions = new() { "251211553", "260421070" };
     private readonly object _lock = new();
 
 
@@ -59,28 +60,76 @@ public sealed partial class GameFiles
             cands.Add(dir + f.ToLowerInvariant());
             cands.Add(dir + f.ToUpperInvariant());
         }
-        cands.Add(dir + bare.ToLowerInvariant() + ".tex.251211553");
-        cands.Add(dir + bare + ".tex.251211553");
+        // 版本号是路径 hash 的一部分：清单里出现过的版本都试一遍
+        foreach (var ver in _versions)
+        {
+            cands.Add(dir + stem + "." + ver);
+            cands.Add(dir + stem.ToLowerInvariant() + "." + ver);
+            if (!stem.Contains(".tex", StringComparison.OrdinalIgnoreCase))
+                cands.Add(dir + stem.ToLowerInvariant() + ".tex." + ver);
+        }
 
+        var cacheKey = clean + "|" + rel;
+        if (_probeCache.TryGetValue(cacheKey, out var cached)) return cached;
+
+        var all = AllEntries();
+        foreach (var c in cands.Distinct())
+        {
+            ulong h;
+            try { h = PakUtils.GetFilepathHash(c); } catch { continue; }
+            if (!all.TryGetValue(h, out var hit)) continue;
+            using var ms = new MemoryStream();
+            hit.pak.Read(hit.entry, ms);
+            var res = ((byte[] data, string path)?)(ms.ToArray(), hit.entry.path ?? c);
+            _probeCache[cacheKey] = res;
+            return res;
+        }
+        _probeCache[cacheKey] = null;
+        return null;
+    }
+
+
+    private Dictionary<ulong, (PakFile pak, PakEntry entry)>? _allEntries;
+    private readonly Dictionary<string, (byte[] data, string path)?> _probeCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// 全量条目索引：ReadContents(expected) 会把不在清单里的条目丢掉，
+    /// 所以探测"清单外文件"时必须重新读一遍完整索引（只读头部，很快）。
+    /// </summary>
+    private Dictionary<ulong, (PakFile pak, PakEntry entry)> AllEntries()
+    {
+        if (_allEntries != null) return _allEntries;
         lock (_lock)
         {
-            foreach (var c in cands.Distinct())
+            if (_allEntries != null) return _allEntries;
+            var map = new Dictionary<ulong, (PakFile, PakEntry)>();
+            foreach (var pakPath in PakPaths)
             {
-                ulong h;
-                try { h = PakUtils.GetFilepathHash(c); } catch { continue; }
-                foreach (var pak in _paks)
+                try
                 {
-                    foreach (var e in pak.Entries)
-                    {
-                        if (e.pathHash != h || e.path == null) continue;
-                        using var ms = new MemoryStream();
-                        pak.Read(e, ms);
-                        return (ms.ToArray(), e.path);
-                    }
+                    var p = new PakFile { filepath = pakPath, IncludeUnknowns = true };
+                    p.IncludeUnknowns = true;
+                    p.ReadContents(pakPath, new Dictionary<ulong, string>());
+                    foreach (var e in p.Entries)
+                        if (e.pathHash != 0) map[e.pathHash] = (p, e);
                 }
+                catch (Exception ex) { AppPaths.Log("全量索引失败 " + Path.GetFileName(pakPath) + ": " + ex.Message); }
             }
+            _allEntries = map;
+            AppPaths.Log($"全量条目索引: {map.Count} 条");
+            return map;
         }
-        return null;
+    }
+
+    /// <summary>调试用：每个 pak 的条目数 / 已知路径数</summary>
+    public IEnumerable<(string pak, int entries, int named)> PakStats()
+    {
+        lock (_lock)
+        {
+            foreach (var pak in _paks)
+                yield return (Path.GetFileName(pak.filepath), pak.Entries.Count,
+                              pak.Entries.Count(e => e.path != null));
+        }
     }
 
     /// <summary>从 pak 里读一个文件到内存（线程安全）。</summary>
@@ -182,6 +231,15 @@ public sealed partial class GameFiles
                 var m = NameOfPath().Match(p);
                 if (!m.Success) continue;
                 expected.TryAdd(PakUtils.GetFilepathHash(p), p);
+                // 包里真实路径有些是 "Character/..."（大写 C），清单是小写——hash 不同，补一份变体
+                if (p.StartsWith("natives/stm/character/", StringComparison.OrdinalIgnoreCase))
+                {
+                    var cap = "natives/stm/Character/" + p["natives/stm/character/".Length..];
+                    expected.TryAdd(PakUtils.GetFilepathHash(cap), cap);
+                }
+                var dot = p.LastIndexOf('.');
+                if (dot > 0 && dot < p.Length - 1 && p.LastIndexOf('.', dot - 1) > 0)
+                    _versions.Add(p[(dot + 1)..]);
             }
         }
         progress?.Invoke($"清单 {expected.Count} 条路径");

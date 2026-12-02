@@ -181,6 +181,9 @@ public sealed class ApiServer
             return Results.Bytes(dds, "application/octet-stream");
         });
 
+        app.MapGet("/api/pakinfo", () =>
+            Json(_host.Files.PakStats().Select(x => new { pak = x.pak, entries = x.entries, named = x.named }).ToArray()));
+
         // 调试：按路径探测 pak 条目是否存在
         app.MapGet("/api/probe", (string path) =>
         {
