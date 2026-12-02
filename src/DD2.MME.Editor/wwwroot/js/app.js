@@ -431,7 +431,11 @@ function renderPart(box, k) {
   table.appendChild(brow);
 
   const glist = el('div', 'glist');
-  if (!gids.length) glist.appendChild(el('div', 'empty', S.mesh ? T('viewer.none') : T('viewer.loading')));
+  if (!gids.length) {
+    glist.appendChild(el('div', 'empty', mannequinActive() ? T('mq.editingTip')
+      : (S.mesh ? T('viewer.none') : T('viewer.loading'))));
+    if (mannequinActive()) setTimeout(ensurePartMeshForEditor, 0);
+  }
   for (const gid of gids) {
     const row = el('div', 'gtrow gitem');
     row.dataset.gid = gid;
@@ -676,6 +680,15 @@ function bitNames(mask, flagTable) {
 }
 
 /* ---------------- 部位件行 ---------------- */
+async function ensurePartMeshForEditor() {
+  const v = S.cur?.p?.[S.part];
+  if (!v) return;
+  const name = S.id2name.get(Number(v[0]) >>> 0);
+  if (!name || S.mesh) return;
+  const d = await fetchMeshData(name);
+  if (d) { S.mesh = d; renderEditor(); }
+}
+
 function gidsOfMesh() {
   if (!S.mesh) return [];
   return [...new Set(S.mesh.groups.map(g => g.gid))].sort((a, b) => a - b);
