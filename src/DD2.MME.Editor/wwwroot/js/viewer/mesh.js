@@ -11,21 +11,37 @@ import { show, fitDistance, updateCamera } from '../viewer/scene.js';
 /* 分类 → 网格名前缀（ui/list.js 里的 filterOf 用的是同一张表，这里网格候选名要用到） */
 
 /* ---------------- 部位件行 ---------------- */
+/* 假人模式下中栏要显示分组，但预览不归这里管。
+   注意：renderPart() 在假人模式下会 setTimeout 调本函数，所以本函数
+   只有在「状态真的变了」时才允许 hooks.renderEditor()，否则会
+   renderEditor → renderPart → ensurePartMeshForEditor → renderEditor 无限循环，
+   主线程被占死，表现就是「开假人后点不动 tab」。 */
+let ensuringPart = false;
 export async function ensurePartMeshForEditor() {
-  const v = S.cur?.p?.[S.part];
-  if (!v) return;
-  const idx = S.maskMode === 'sub' ? 2 : 0;
-  let name = S.id2name.get(Number(v[idx]) >>> 0);
-  if (!name && S.maskMode !== 'sub') name = S.id2name.get(Number(v[0]) >>> 0);
-  if (!name) {                                  // 子件没设网格 → 中栏显示「无」
-    S.mesh = null; S.meshName = null;
-    S.meshMissing = S.maskMode === 'sub' ? 'sub' : 'none';
+  if (ensuringPart) return;
+  ensuringPart = true;
+  try {
+    const v = S.cur?.p?.[S.part];
+    if (!v) return;
+    const idx = S.maskMode === 'sub' ? 2 : 0;
+    let name = S.id2name.get(Number(v[idx]) >>> 0);
+    if (!name && S.maskMode !== 'sub') name = S.id2name.get(Number(v[0]) >>> 0);
+    if (!name) {                                  // 没设网格 → 中栏显示「无」
+      const miss = S.maskMode === 'sub' ? 'sub' : 'none';
+      if (S.mesh || S.meshName || S.meshMissing !== miss) {
+        S.mesh = null; S.meshName = null; S.meshMissing = miss;
+        hooks.renderEditor();
+      }
+      return;
+    }
+    if (S.mesh && S.meshName === name) return;    // 已经是这个网格就不重复拉
+    const myPart = S.part, myCur = S.cur;
+    const d = await fetchMeshData(name);
+    if (!d) return;
+    if (S.part !== myPart || S.cur !== myCur) return;   // 期间切走了，丢弃
+    S.mesh = d; S.meshName = name; S.meshMissing = null;
     hooks.renderEditor();
-    return;
-  }
-  if (S.mesh && S.meshName === name) return;    // 已经是这个网格就不重复拉
-  const d = await fetchMeshData(name);
-  if (d) { S.mesh = d; S.meshName = name; hooks.renderEditor(); }
+  } finally { ensuringPart = false; }
 }
 
 export async function ensureDeps(meshName) {
@@ -125,7 +141,9 @@ function frameEdit(group, data) {
 let editGroup = null;
 
 export async function loadMesh() {
-  if (hooks.mannequinActive()) { $('#vmsg').textContent = ''; hooks.renderMannequin(); return; }
+  // 假人模式下换部位/换样式，只更新中栏用的网格，绝不重建整个假人
+  // （renderMannequin 会重装 30+ 个网格 + 贴图，主线程卡几秒，用户点什么都像没反应）
+  if (hooks.mannequinActive()) { $('#vmsg').textContent = ''; await ensurePartMeshForEditor(); return; }
   const seq = (S.editSeq = (S.editSeq || 0) + 1);   // 过期请求作废（快速切部位/切样式时）
   const myPart = S.part, myCur = S.cur;
   const v = S.cur?.p?.[S.part];
