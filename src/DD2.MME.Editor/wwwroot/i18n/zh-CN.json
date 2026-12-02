@@ -229,7 +229,10 @@
     "prompt": "MOD 包名称（不含 .zip）",
     "askDir": "FMM 的 Mods 目录（例如 ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods）",
     "done": "已生成：{path}\n包含 {n} 个样式",
-    "failed": "打包失败：{err}"
+    "failed": "打包失败：{err}",
+    "pickDir": "选择 Fluffy Mod Manager 的 Mods 目录（里面有 Games\\DragonsDogma2\\Mods）",
+    "dirCurrent": "导出到：{dir}",
+    "packAskNameTitle": "MOD 包名称"
   },
   "group": {
     "part": "部位件",

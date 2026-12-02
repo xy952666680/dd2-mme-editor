@@ -229,7 +229,10 @@
     "prompt": "Mod package name (without .zip)",
     "askDir": "FMM Mods folder (e.g. ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods)",
     "done": "Created: {path}\n{n} styles",
-    "failed": "Pack failed: {err}"
+    "failed": "Pack failed: {err}",
+    "pickDir": "Choose the Fluffy Mod Manager \"Mods\" folder (…\\Games\\DragonsDogma2\\Mods)",
+    "dirCurrent": "Exporting to: {dir}",
+    "packAskNameTitle": "MOD package name"
   },
   "group": {
     "part": "Part",

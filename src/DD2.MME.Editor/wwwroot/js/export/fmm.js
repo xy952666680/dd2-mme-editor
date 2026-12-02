@@ -25,14 +25,31 @@ export async function packFmm() {
 
   let r = await postJSON('/api/pack', { name, files });
   if (r.error === 'mods_dir_unset') {
-    const dir = prompt(T('pack.askDir'), S.status?.modsDir || '');
-    if (!dir) return;
+    // 先选目录，再导出：目录用原生「选择文件夹」对话框，不让用户手打路径
+    const dir = await pickModsDir();
+    if (!dir) return;                       // 用户取消 → 什么也不做
     const set = await postJSON('/api/modsdir', { dir });
     if (!set.ok) { alert(T('err.dir_not_found')); return; }
+    if (S.status) S.status.modsDir = dir;
     r = await postJSON('/api/pack', { name, files });
   }
   if (r.path) alert(T('pack.done', { n: list.length, path: r.path }));
   else alert(T('pack.failed', { err: r.error || '?' }));
+}
+
+/* 选 FMM Mods 目录：走 WebView2 消息通道，由 C# 弹原生「选择文件夹」对话框
+   （和选 DD2.exe 那套一模一样，用户在窗口里点，不用手打路径）。
+   浏览器里调试（没有 chrome.webview）时才退回 prompt。 */
+export function pickModsDir() {
+  const wv = window.chrome?.webview;
+  if (!wv) return Promise.resolve(prompt(T('pack.pickDir'), S.status?.modsDir || '') || null);
+  return new Promise(resolve => {
+    window.__pickFolderCb = dir => {
+      window.__pickFolderCb = null;
+      resolve(dir || null);
+    };
+    wv.postMessage('pick-folder');
+  });
 }
 
 export function renderActionBar() {
@@ -68,7 +85,16 @@ export function renderActionBar() {
   resetAll.onclick = () => { if (confirm(T('action.clearAllAsk', { n }))) clearAll(); };
   r2.append(pack, resetAll);
   const openBtn = el('button', 'ghost', T('json.openModsShort'));
-  openBtn.onclick = () => fetch('/api/open?what=mods');
+  openBtn.onclick = async () => {
+    if (!S.status?.modsDir) {
+      const dir = await pickModsDir();
+      if (!dir) return;
+      const set = await postJSON('/api/modsdir', { dir });
+      if (!set.ok) { alert(T('err.dir_not_found')); return; }
+      if (S.status) S.status.modsDir = dir;
+    }
+    fetch('/api/open?what=mods');
+  };
   r2.appendChild(openBtn);
   wrap.appendChild(r2);
   return wrap;

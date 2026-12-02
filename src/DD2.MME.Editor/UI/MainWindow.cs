@@ -174,13 +174,16 @@ public sealed class MainWindow : Form
 
             _web.CoreWebView2.WebMessageReceived += (_, e) =>
             {
-                switch (e.TryGetWebMessageAsString())
+                var msg = e.TryGetWebMessageAsString();
+                AppPaths.Log("页面消息: " + msg);
+                switch (msg)
                 {
                     case "drag": DragWindow(); break;
                     case "min": WindowState = FormWindowState.Minimized; break;
                     case "max": ToggleMax(); break;
                     case "close": Close(); break;
                     case "pick-game-dir": PickGameDir(); break;
+                    case "pick-folder": PickModsFolder(); break;   // 导出前选 Mods 目录
                     case "install-probe":
                         AppHost.EnsureProbe(_host.Settings.GameDir!, AppPaths.Log);
                         try { _web.CoreWebView2?.Navigate(_host.Url + "?probe=" + DateTime.Now.Ticks); } catch { }
@@ -188,6 +191,8 @@ public sealed class MainWindow : Form
                 }
             };
             _web.Source = new Uri(_host.Url!);
+            // 调试钩子：设 DD2_MME_TEST_PICK=1 启动时自动弹一次「选 Mods 目录」对话框
+            if (Environment.GetEnvironmentVariable("DD2_MME_TEST_PICK") == "1") PickModsFolder();
         }
         catch (Exception e)
         {
@@ -199,6 +204,32 @@ public sealed class MainWindow : Form
 
     private static bool _picking;
     private static DateTime _lastPick = DateTime.MinValue;
+
+    /// <summary>给前端弹原生「选择文件夹」对话框（导出 MOD 包时选 FMM 的 Mods 目录）。
+    /// 结果通过 ExecuteScriptAsync 回调页面里的 window.__pickFolderCb(dir|null)。
+    /// 这里跑在 WebMessageReceived 里，本来就在 UI 线程，直接 ShowDialog 即可。</summary>
+    private void PickModsFolder()
+    {
+        string? dir = null;
+        try
+        {
+            using var dlg = new FolderBrowserDialog
+            {
+                Description = "选择 Fluffy Mod Manager 的 Mods 目录（…\\Games\\DragonsDogma2\\Mods）",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+            };
+            var cur = _host.Settings.ModsDir;
+            if (!string.IsNullOrWhiteSpace(cur) && Directory.Exists(cur)) dlg.SelectedPath = cur!;
+            if (dlg.ShowDialog(this) == DialogResult.OK) dir = dlg.SelectedPath;
+        }
+        catch (Exception e) { AppPaths.Log("选 Mods 目录失败: " + e.Message); }
+
+        AppPaths.Log("Mods 目录选择: " + (dir ?? "(取消)"));
+        var arg = dir == null ? "null" : System.Text.Json.JsonSerializer.Serialize(dir);
+        try { _web.CoreWebView2?.ExecuteScriptAsync($"window.__pickFolderCb && window.__pickFolderCb({arg})"); }
+        catch (Exception e) { AppPaths.Log("回调页面失败: " + e.Message); }
+    }
 
     private void PickGameDir()
     {

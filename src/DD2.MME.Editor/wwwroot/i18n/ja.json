@@ -229,7 +229,10 @@
     "prompt": "MOD パッケージ名（.zip 無し）",
     "askDir": "FMM の Mods フォルダ（例 ...\\Fluffy Mod Manager\\Games\\DragonsDogma2\\Mods）",
     "done": "生成しました: {path}\n{n} スタイル",
-    "failed": "書き出し失敗: {err}"
+    "failed": "書き出し失敗: {err}",
+    "pickDir": "Fluffy Mod Manager の Mods フォルダを選択（…\\Games\\DragonsDogma2\\Mods）",
+    "dirCurrent": "出力先: {dir}",
+    "packAskNameTitle": "MOD パッケージ名"
   },
   "group": {
     "part": "部位",
