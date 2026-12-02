@@ -121,13 +121,18 @@ export function initSplitters() {
     };
   }
 
+  // 重建数据库：清缓存 + 删旧样式数据 + 重新装探针 → 下次进游戏跑一次就能拿到新数据
   if (cc) cc.onclick = async () => {
-    if (!(await dialogConfirm(T('cache.confirm'), { danger: true }))) return;
-    const r = await fetch('/api/clear-cache', { method: 'POST' }).then(x => x.json()).catch(() => null);
+    if (!(await dialogConfirm(T('cache.rebuildAsk'), { danger: true }))) return;
+    const r = await fetch('/api/rebuild-db', { method: 'POST' }).then(x => x.json()).catch(() => null);
     S.texCache.clear(); S.mdfCache.clear(); S.matCand.clear(); S.geoCache.clear(); S.deps.clear(); S.meshComp.clear();
-    localStorage.removeItem('mmMeshFilter'); localStorage.removeItem('mmColW');
-    await dialogAlert(r && r.ok ? T('cache.done') : T('cache.fail'));
-    location.reload();
+    localStorage.removeItem('mmMeshFilter');
+    if (r && r.ok) {
+      await dialogAlert(T('cache.rebuildDone'));
+      location.reload();     // 回闸门态：提示进游戏跑一次
+    } else {
+      await dialogAlert(T('cache.rebuildFail'));
+    }
   };
 }
 

@@ -145,6 +145,22 @@ public sealed class ApiServer
 
         // 设置 FMM Mods 目录
         // 打开文件夹（Mods / 游戏目录）
+        // 重建数据库：清缓存 + 删旧数据 + 重装探针（下次进游戏跑一次就有了）
+        app.MapPost("/api/rebuild-db", async () =>
+        {
+            try
+            {
+                _host.Materials.Reset();
+                var ok = _host.RebuildProbeData(AppPaths.Log);
+                return Json(new { ok, needRun = ok });
+            }
+            catch (Exception e)
+            {
+                AppPaths.Log("重建数据库失败: " + e);
+                return Err("rebuild_failed", null, e.Message);
+            }
+        });
+
         app.MapGet("/api/open", (string what) =>
         {
             var dir = what switch

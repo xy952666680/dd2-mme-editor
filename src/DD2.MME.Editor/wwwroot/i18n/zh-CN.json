@@ -271,7 +271,12 @@
     "clear": "清空缓存",
     "confirm": "清除材质索引缓存和界面缓存？下次启动会重建。",
     "done": "缓存已清空",
-    "fail": "清空失败"
+    "fail": "清空失败",
+    "rebuild": "重建数据库",
+    "rebuildTip": "清掉缓存与现有样式数据，并重新安装探针；下次进游戏跑一次即可拿到新数据",
+    "rebuildAsk": "重建数据库会把现有样式数据删掉，并重新装探针。\n之后需要启动一次游戏（进到游戏里）让探针重新导出数据。继续？",
+    "rebuildDone": "已重建：缓存已清、旧数据已删、探针已装。\n现在请启动游戏，进入游戏后探针会导出数据；回来点「重新检测」。",
+    "rebuildFail": "重建失败（游戏目录无效或没有 reframework）"
   },
   "gate": {
     "title": "需要指定游戏目录",
@@ -280,7 +285,7 @@
     "errPak": "这个目录里没有 {f}，不是游戏根目录，请重新选择。",
     "badDir": "目录无效：{dir}",
     "probeTitle": "还没有样式数据表",
-    "probeTip": "探针脚本已经装进 reframework/autorun。启动一次游戏（进到能操作角色即可），它会生成数据表；回来点「重新检测」。",
+    "probeTip": "探针脚本已在 reframework/autorun。\n请启动一次游戏（进到游戏里），探针会导出样式数据；\n导出后程序会自动移除探针，数据就冻结不再变。\n回来点「重新检测」。",
     "noRefTitle": "没有找到 REFramework",
     "noRefTip": "这个目录里没有 reframework 文件夹。MeshModEnabler 依赖 REFramework，请先安装它再启动游戏。",
     "recheck": "重新检测",

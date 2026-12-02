@@ -80,8 +80,52 @@ public sealed class AppHost
         return changed;
     }
 
+
+    /// <summary>
+    /// 「扫到数据就把探针删掉」：探针与数据同时存在时，说明这次扫描已经完成，
+    /// 移除探针脚本，避免下次进游戏把用户可能已经改过的数据再覆盖一遍。
+    /// 需要重新扫描时走顶栏「重建数据库」。
+    /// </summary>
+    public static bool FreezeProbe(string? gameDir, Action<string>? log = null)
+    {
+        var st = ProbeState(gameDir);
+        if (!st.lua || !st.json) return false;
+        var auto = Path.Combine(gameDir!, "reframework", "autorun");
+        var changed = false;
+        foreach (var f in new[] { "mme_edit_probe.lua", "zz_001_probe.lua", "zz_001_probe12.lua" })
+        {
+            var path = Path.Combine(auto, f);
+            if (!File.Exists(path)) continue;
+            try { File.Delete(path); changed = true; log?.Invoke($"探针已有数据，移除 autorun/{f}（数据保持冻结）"); }
+            catch (Exception e) { log?.Invoke($"移除 autorun/{f} 失败: {e.Message}"); }
+        }
+        return changed;
+    }
+
+    /// <summary>
+    /// 重建数据库：清缓存 + 删旧数据 + 重新装探针。下次进游戏跑一次就能拿到新的完整 dump。
+    /// </summary>
+    public bool RebuildProbeData(Action<string>? log = null)
+    {
+        var dir = Settings.GameDir;
+        if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return false;
+        var data = Path.Combine(dir, "reframework", "data");
+        foreach (var f in new[] { "mme_edit_probe.json", "001_probe.json", "001_probe12.json", "001_probe13.json" })
+        {
+            var path = Path.Combine(data, f);
+            if (!File.Exists(path)) continue;
+            try { File.Delete(path); log?.Invoke($"已删除旧数据 {f}"); }
+            catch (Exception e) { log?.Invoke($"删除 {f} 失败: {e.Message}"); }
+        }
+        EnsureProbe(dir, log);
+        return true;
+    }
+
     public void LoadGame(string dir)
     {
+        // 探针和数据都在 → 这次扫描已经完成过，删掉探针避免下次进游戏覆盖数据
+        FreezeProbe(dir, AppPaths.Log);
+
         LoadState = "正在载入 " + dir;
         try
         {

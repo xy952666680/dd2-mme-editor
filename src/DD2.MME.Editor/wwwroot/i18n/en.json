@@ -271,7 +271,12 @@
     "clear": "Clear cache",
     "confirm": "Clear material index cache and UI cache? It will rebuild on next start.",
     "done": "Cache cleared",
-    "fail": "Failed"
+    "fail": "Failed",
+    "rebuild": "Rebuild DB",
+    "rebuildTip": "Clear caches and style data, then reinstall the probe; run the game once to re-dump.",
+    "rebuildAsk": "Rebuild deletes the current style data and reinstalls the probe. You will need to launch the game once. Continue?",
+    "rebuildDone": "Rebuilt: caches cleared, old data deleted, probe installed.\\nLaunch the game once, then press Recheck.",
+    "rebuildFail": "Rebuild failed (bad game dir or no reframework)"
   },
   "gate": {
     "title": "Game folder required",
@@ -280,7 +285,7 @@
     "errPak": "No {f} in that folder — not the game root.",
     "badDir": "Invalid folder: {dir}",
     "probeTitle": "No style table yet",
-    "probeTip": "The probe script is installed in reframework/autorun. Launch the game once (until you can control the character) to generate it, then click Recheck.",
+    "probeTip": "Probe script is in reframework/autorun.\nLaunch the game once so it exports the style data;\nthe probe is then removed automatically and the data stays frozen.\nCome back and press Recheck.",
     "noRefTitle": "REFramework not found",
     "noRefTip": "No reframework folder in this directory. MeshModEnabler requires REFramework — install it and run the game once.",
     "recheck": "Recheck",
