@@ -495,3 +495,10 @@ body:not(.batch) .vbatch { display: none; }
 
 .bmatrow .bsame { font-size: 10px; color: var(--muted); flex: none; }
 .bmatrow .bsame:empty { display: none; }
+
+/* 游戏里已有 MME JSON 的警示 */
+.warnchip { height: 22px; padding: 0 8px; margin-right: 6px; font-size: 11px; cursor: pointer;
+  background: #3a2c12; border: 1px solid #6b5323; color: #f0c674; border-radius: 4px; }
+.warnchip:hover { background: #4a3816; }
+.srow .mbadge { font-size: 9px; padding: 0 4px; border-radius: 3px; flex: none;
+  background: #3a2c12; border: 1px solid #6b5323; color: #f0c674; }

@@ -122,7 +122,10 @@
     "noGame": "未设置游戏目录",
     "indexing": "{n} 个文件 · {p} 个 pak",
     "styles": "{n} 个样式",
-    "reloading": "重新载入中…"
+    "reloading": "重新载入中…",
+    "mmeBadge": "⚠ MOD 覆盖 {n} 件",
+    "mmeTip": "游戏目录的 MeshModEnabler 数据库里有 JSON：探针导出的“原值”已经是这些 MOD 改过后的值。点开目录查看。",
+    "mmeRowTip": "这一件在游戏里已被 MME JSON 覆盖，编辑器里的“原值”是改后的"
   },
   "err": {
     "dir_not_found": "目录不存在或没有 re_chunk_000.pak",

@@ -23,6 +23,15 @@ export function renderStatus() {
     else if (st.error) { chip.className = 'chip err'; chip.textContent = st.error; }
     else { chip.className = 'chip ok'; chip.textContent = st.state || T('status.loading'); }
   }
+  // 游戏目录里已经装了 MME JSON → 探针读到的是改后的值，必须提示
+  const mw = $('#mmeWarn');
+  if (mw) {
+    const n = (st.mmeMods || []).length;
+    mw.hidden = n === 0;
+    mw.textContent = n ? T('status.mmeBadge', { n }) : '';
+    mw.onclick = () => { if (n) fetch('/api/open?what=mmemods'); };
+  }
+
   const mt = $('#loadMods'), mtl = $('#modToggle');
   if (mt) { mt.checked = !!st.mods; mtl.classList.toggle('on', !!st.mods); }
   updateGate(st);

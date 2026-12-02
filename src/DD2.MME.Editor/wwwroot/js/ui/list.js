@@ -31,6 +31,15 @@ export function fillGenders() {
 }
 
 /* ---------------- 左栏列表 ---------------- */
+const mmeKey = s => s.s + '|' + s.g;
+function mmeModdedSet() {
+  const out = new Set();
+  for (const m of (S.status?.mmeMods || [])) {
+    out.add(m.style + '|' + (m.gender === 'Female' ? 'F' : (m.gender === 'Male' ? 'M' : '?')));
+  }
+  return out;
+}
+
 export function renderList() {
   const list = $('#list');
   list.innerHTML = '';
@@ -41,6 +50,7 @@ export function renderList() {
     else { gsel.disabled = false; gsel.title = ''; if (gsel.value !== S.gen) gsel.value = S.gen; }
   }
   const kw = S.q;
+  const modded = mmeModdedSet();
   let n = 0;
   for (const s of S.styles) {
     if (S.cat !== 'all' && s.c !== S.cat) continue;
@@ -57,6 +67,11 @@ export function renderList() {
     row.appendChild(el('span', 'no', '[' + String(s.n).padStart(3, '0') + ']'));
     row.appendChild(el('span', 'nm' + (s.i ? '' : ' none'), s.i || s.s || T('editor.noName')));
     row.appendChild(el('span', 'badge', T('list.editedBadge')));
+    if (modded.has(mmeKey(s))) {
+      const mb = el('span', 'mbadge', 'MOD');
+      mb.title = T('status.mmeRowTip');
+      row.appendChild(mb);
+    }
     row.appendChild(el('span', 'g', T('gender.' + s.g)));
     row.onclick = () => selectStyle(s);
     list.appendChild(row);

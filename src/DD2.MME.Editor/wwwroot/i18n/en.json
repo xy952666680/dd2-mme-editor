@@ -122,7 +122,10 @@
     "noGame": "No game folder",
     "indexing": "{n} files · {p} paks",
     "styles": "{n} styles",
-    "reloading": "Reloading…"
+    "reloading": "Reloading…",
+    "mmeBadge": "⚠ MOD overrides {n}",
+    "mmeTip": "MeshModEnabler JSON found in game folder: probe values already include these mods. Click to open folder.",
+    "mmeRowTip": "This style is overridden by an MME JSON; the \"original\" shown here is the modded value"
   },
   "err": {
     "dir_not_found": "Folder does not exist or has no re_chunk_000.pak",

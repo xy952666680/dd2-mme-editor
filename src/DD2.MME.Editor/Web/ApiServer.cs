@@ -66,6 +66,8 @@ public sealed class ApiServer
             probeRef = AppHost.ProbeState(_host.Settings.GameDir).refDir,
             probeLua = AppHost.ProbeState(_host.Settings.GameDir).lua,
             probeJson = AppHost.ProbeState(_host.Settings.GameDir).json,
+            /* 游戏里已装的 MME JSON —— 有的话探针数据就已经是改后的值 */
+            mmeMods = MmeDb.Scan(_host.Settings.GameDir).Select(m => new { m.style, m.gender, m.category, m.relPath }).ToArray(),
             version = typeof(ApiServer).Assembly.GetName().Version?.ToString(),
         }));
 
@@ -145,7 +147,12 @@ public sealed class ApiServer
         // 打开文件夹（Mods / 游戏目录）
         app.MapGet("/api/open", (string what) =>
         {
-            var dir = what == "mods" ? _host.Settings.ModsDir : _host.Settings.GameDir;
+            var dir = what switch
+            {
+                "mods" => _host.Settings.ModsDir,
+                "mmemods" => MmeDb.DirOf(_host.Settings.GameDir),
+                _ => _host.Settings.GameDir,
+            };
             if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return Err("dir_not_found");
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{dir}\"") { UseShellExecute = true }); }
             catch (Exception e) { return Err("open_failed", dir, e.Message); }
