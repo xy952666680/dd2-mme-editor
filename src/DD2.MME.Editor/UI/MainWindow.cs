@@ -100,12 +100,14 @@ public sealed class MainWindow : Form
         _host = host;
         Text = "DD2 MME 编辑器";
         FormBorderStyle = FormBorderStyle.None;   // 无系统标题栏，标题栏由页面自绘
+        AutoScaleMode = AutoScaleMode.None;       // 别让 WinForms 缩放 WebView2，否则画面只有窗口的 60%
         ClientSize = new Size(1920, 1080);
         MinimumSize = new Size(1100, 700);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(20, 22, 26);
 
         Controls.Add(_web);
+        Resize += (_, _) => { _web.Bounds = ClientRectangle; };
         Load += async (_, _) => await InitAsync();
         Load += (_, _) =>
         {
