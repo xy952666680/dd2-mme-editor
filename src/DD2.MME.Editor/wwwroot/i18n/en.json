@@ -64,7 +64,8 @@
     "unknown": "unknown (editable)",
     "bad": "bad",
     "mainShort": "Main",
-    "subShort": "Sub"
+    "subShort": "Sub",
+    "showSub": "Show sub mesh"
   },
   "btn": {
     "allOn": "All on",
@@ -103,7 +104,8 @@
     "meshMat": "Mesh materials",
     "mdfMat": "Style materials",
     "hoverTip": "hover a row to highlight the mesh, hover the mesh to highlight the row",
-    "fallback": "Sub mesh not set — previewing main mesh"
+    "fallback": "Sub mesh not set — previewing main mesh",
+    "noSub": "No sub mesh set"
   },
   "status": {
     "loading": "Loading…",

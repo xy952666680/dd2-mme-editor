@@ -18,7 +18,7 @@ const S = {
   id2name: new Map(), name2id: new Map(),
   flags: {}, present: {},
   cat: 'Tops', gen: 'all', q: '',
-  cur: null, part: null, maskMode: 'main',
+  cur: null, part: null, maskMode: 'main', showSubMesh: false,
   mesh: null,
   groups: new Map(),        // gid -> [THREE.Mesh]
   hoverGid: null,
@@ -307,10 +307,15 @@ function renderEditor() {
   const jw = el('div', 'jsonwrap');
   box.appendChild(jw);
   renderCurrentJson(jw);
-  // 操作条固定列底部：其余内容包进滚动区
+  // 顶部固定：标题 + 部位切换；底部固定：操作条；中间滚动
   const bar = renderActionBar();
+  const fixed = el('div', 'efixed');
   const sc = el('div', 'ecscroll');
-  [...box.children].forEach(c => sc.appendChild(c));
+  const kids = [...box.children];
+  const cut = kids.indexOf(tabs);            // 到 tabs 为止都固定在顶部
+  kids.slice(0, cut + 1).forEach(c => fixed.appendChild(c));
+  kids.slice(cut + 1).forEach(c => sc.appendChild(c));
+  box.appendChild(fixed);
   box.appendChild(sc);
   box.appendChild(bar);
 }
@@ -411,6 +416,16 @@ function renderPart(box, k) {
     seg.appendChild(b);
   }
   segRow.appendChild(seg);
+
+  // 主件模式下把子件网格一起显示出来
+  const subLbl = el('label', 'mini');
+  const subCb = el('input'); subCb.type = 'checkbox';
+  subCb.checked = !!S.showSubMesh;
+  subCb.onchange = () => { S.showSubMesh = subCb.checked; loadMesh(); };
+  subLbl.appendChild(subCb);
+  subLbl.appendChild(document.createTextNode(' ' + T('mask.showSub')));
+  subLbl.style.marginLeft = '10px';
+  segRow.appendChild(subLbl);
   table.appendChild(segRow);
 
   const mrow = el('div', 'gtrow');
@@ -851,12 +866,29 @@ function initViewer() {
   raycaster = new THREE.Raycaster();
   ndc = new THREE.Vector2();
 
-  cv.addEventListener('mousedown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
-  addEventListener('mouseup', () => { dragging = false; });
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+  // 左键旋转，右键/中键平移
+  cv.addEventListener('mousedown', e => {
+    if (e.button === 0) dragging = 'rot';
+    else if (e.button === 2 || e.button === 1) dragging = 'pan';
+    else return;
+    e.preventDefault();
+    lx = e.clientX; ly = e.clientY;
+  });
+  addEventListener('mouseup', () => { dragging = null; });
   cv.addEventListener('mousemove', e => {
-    if (dragging) {
+    if (dragging === 'rot') {
       az -= (e.clientX - lx) * .01;
       elv = Math.max(-1.3, Math.min(1.3, elv + (e.clientY - ly) * .01));
+      lx = e.clientX; ly = e.clientY; updateCamera();
+      return;
+    }
+    if (dragging === 'pan') {
+      // 按当前视角的右/上方向平移目标点
+      const k = dist * .0016;
+      const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+      const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+      pan.copy(pan).addScaledVector(right, -(e.clientX - lx) * k).addScaledVector(up, (e.clientY - ly) * k);
       lx = e.clientX; ly = e.clientY; updateCamera();
       return;
     }
@@ -902,9 +934,10 @@ function fitDistance() {
   dist = S.fitRadius / Math.sin(Math.min(vFov, hFov) / 2) * 1.12;
 }
 
+const pan = new THREE.Vector3();
 function updateCamera() {
-  camera.position.set(Math.cos(elv) * Math.sin(az) * dist, Math.sin(elv) * dist, Math.cos(elv) * Math.cos(az) * dist);
-  camera.lookAt(0, 0, 0);
+  camera.position.set(Math.cos(elv) * Math.sin(az) * dist, Math.sin(elv) * dist, Math.cos(elv) * Math.cos(az) * dist).add(pan);
+  camera.lookAt(pan);
 }
 
 function clearScene() {
@@ -923,14 +956,16 @@ async function loadMesh() {
     return;
   }
   const meshIdx = S.maskMode === 'main' ? 0 : 2;
-  let name = S.id2name.get(Number(v[meshIdx]) >>> 0);
-  // 子件没设网格时兜底用主件网格，否则分组列表和预览一起消失，没法编辑子掩码
+  const name = S.id2name.get(Number(v[meshIdx]) >>> 0);
   S.meshFallback = false;
-  if (!name && S.maskMode === 'sub') {
-    name = S.id2name.get(Number(v[0]) >>> 0);
-    S.meshFallback = !!name;
+  if (!name) {                      // 子件没设网格 → 预览清空
+    clearScene();
+    S.mesh = null;
+    $('#vmsg').textContent = T(S.maskMode === 'sub' ? 'viewer.noSub' : 'viewer.none');
+    $('#vstats').textContent = '';
+    if ($('#plist')) renderRows($('#plist')); else renderEditor();
+    return;
   }
-  if (!name) { clearScene(); $('#vmsg').textContent = T('viewer.none'); $('#vstats').textContent = ''; renderEditor(); return; }
   $('#vmsg').textContent = T('viewer.loading');
   const data = await fetch('/api/mesh?name=' + encodeURIComponent(name)).then(r => r.json()).catch(e => ({ error: 'generic', detail: e.message }));
   if (data.error) {
@@ -940,6 +975,19 @@ async function loadMesh() {
   }
   S.mesh = data;
   buildGeometry(data);
+  // 主件模式：可选把子件网格一起画出来
+  if (S.maskMode === 'main' && S.showSubMesh) {
+    const subName = S.id2name.get(Number(v[2]) >>> 0);
+    if (subName) {
+      const sd = await fetch('/api/mesh?name=' + encodeURIComponent(subName)).then(r => r.json()).catch(() => null);
+      if (sd && !sd.error) {
+        buildGeometry(sd, true);
+        // 追加进来的子件网格单独套子材质的贴图
+        const subSkin = S.id2name.get(Number(v[3]) >>> 0);
+        if (subSkin) applyTextures(sd, subSkin);
+      }
+    }
+  }
   ensureMatCandidates(name);
   $('#vmsg').textContent = S.meshFallback ? T('viewer.fallback') : '';
   const verts = data.groups.reduce((a, g) => a + g.v.length / 3, 0);
@@ -990,8 +1038,8 @@ function pickMaterial(meshName, cand) {
   return pool.slice().sort((a, b) => score(b) - score(a) || a.mdf2.localeCompare(b.mdf2))[0];
 }
 
-function buildGeometry(data) {
-  clearScene();
+function buildGeometry(data, append = false) {
+  if (!append) clearScene();
   const bbox = new THREE.Box3();
   data.groups.forEach(g => {
     const geo = new THREE.BufferGeometry();
@@ -1013,6 +1061,8 @@ function buildGeometry(data) {
     if (!S.groups.has(g.gid)) S.groups.set(g.gid, []);
     S.groups.get(g.gid).push(mesh);
   });
+
+  if (append) return;    // 追加子件网格：沿用主件的居中/取景，别重算
 
   // 居中 + 相机适配：用分位数 bbox，避免个别离群顶点把整个模型缩成一点
   const box = robustBox(data.groups);
@@ -1228,12 +1278,12 @@ async function getMdf(mdfName) {
 
 const isNullTexPath = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);
 
-async function applyTextures(meshData) {
+async function applyTextures(meshData, skinOverride = null) {
   const v = S.cur?.p?.[S.part];
   if (!v || !meshData?.materials) return;
   // 子件模式要用“子材质”(索引 3)，否则拿主材质去套子网格的材质名 → 全不命中，渲染成素色
   const skinIdx = S.maskMode === 'sub' ? 3 : 1;
-  const skinName = S.id2name.get(Number(v[skinIdx]) >>> 0);
+  const skinName = skinOverride || S.id2name.get(Number(v[skinIdx]) >>> 0);
   if (!skinName) return;
 
   const byName = await getMdf(skinName);

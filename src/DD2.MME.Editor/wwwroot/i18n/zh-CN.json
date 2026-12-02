@@ -64,7 +64,8 @@
     "unknown": "未知（可手填）",
     "bad": "格式错",
     "mainShort": "主件",
-    "subShort": "子件"
+    "subShort": "子件",
+    "showSub": "主件显示子件网格"
   },
   "btn": {
     "allOn": "全开",
@@ -103,7 +104,8 @@
     "meshMat": "网格材质",
     "mdfMat": "样式材质",
     "hoverTip": "指向一行看模型高亮，指向模型看行高亮",
-    "fallback": "子件未设网格，预览用主件网格"
+    "fallback": "子件未设网格，预览用主件网格",
+    "noSub": "该子件没有网格"
   },
   "status": {
     "loading": "正在载入…",
