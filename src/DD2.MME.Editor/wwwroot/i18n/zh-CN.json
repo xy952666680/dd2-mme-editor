@@ -163,7 +163,15 @@
     "desc": "控制装备的遮挡关系：勾选即隐藏对应组件，取消勾选则显示。数值改动只在导出 JSON 时写入，不影响游戏原文件。",
     "inverted": "原始字段为“保留”，此处已取反",
     "hideAll": "全部隐藏",
-    "showAll": "全部显示"
+    "showAll": "全部显示",
+    "value": "数值",
+    "hairDisp": "头发显示",
+    "hairDisp0": "显示头发",
+    "hairDisp1": "藏起头发",
+    "hairDisp2": "藏起头发（帽子型）",
+    "earDisp": "耳朵显示",
+    "earDisp0": "显示",
+    "earDisp1": "藏起"
   },
   "mat": {
     "summary": "材质名 {total} 个，{n} 个 mdf2 覆盖（全命中 {full} 个）",

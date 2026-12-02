@@ -163,7 +163,15 @@
     "desc": "Controls which parts are hidden: check to hide, uncheck to show. Changes are written to the exported JSON only, never to the game files.",
     "inverted": "Raw field is “keep”, shown inverted",
     "hideAll": "Hide all",
-    "showAll": "Show all"
+    "showAll": "Show all",
+    "value": "Value",
+    "hairDisp": "Hair display",
+    "hairDisp0": "Show hair",
+    "hairDisp1": "Hide hair",
+    "hairDisp2": "Hide hair (hat)",
+    "earDisp": "Ear display",
+    "earDisp0": "Show",
+    "earDisp1": "Hide"
   },
   "mat": {
     "summary": "{total} material names, {n} mdf2 cover them ({full} full match)",

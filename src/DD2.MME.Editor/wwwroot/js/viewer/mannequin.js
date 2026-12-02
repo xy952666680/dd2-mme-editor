@@ -272,18 +272,58 @@ export async function renderMannequin() {
   $('#vmsg').textContent = mannequinActive() ? '' : T('mq.tip');
 }
 
+/* 遮挡字段 → 作用目标（类别, 部位）。字段名里的前缀指被遮的那件。 */
+const HIDE_TARGET = {
+  _HelmHideParts:     ['Helm', null],
+  _TopsAmHideParts:   ['Tops', 'am'],
+  _TopsBdHideParts:   ['Tops', 'bd'],
+  _PantsLgHideParts:  ['Pants', 'lg'],
+  _PantsWlHideParts:  ['Pants', 'wl'],
+  _FacewearHideParts: ['Facewear', null],
+  _HeadHideParts:     ['head', null],
+  _BeardHideParts:    ['beard', null],
+};
+
 export function refreshMannequinVisibility() {
   // S.groups 不含子件网格（那是给高亮/拾取用的），所以这里用 renderMannequin 记的全量表
   const list = (S.mqMeshes && S.mqMeshes.length) ? S.mqMeshes : [...S.groups.values()].flat();
+
+  // 1) 各件自己的 PartsEnable / SubPartsEnable
   for (const mesh of list) {
     const ud = mesh.userData || {};
     if (!ud.style || !ud.part) continue;        // 身体/头部常显
     const arr = ud.style.p && ud.style.p[ud.part];
     if (!arr) continue;
-    // 按网格自己的身份取掩码：子件网格看 SubPartsEnable(5)，主件看 PartsEnable(4)。
-    // 之前统一按 S.maskMode 取，主件/子件同屏时必有一半是错的。
     const idx = ud.sub ? 5 : 4;
     const m = toU64(arr[idx]);
     mesh.visible = m == null ? true : (m & bitOf(ud.gid)) !== 0n;
+  }
+
+  // 2) 遮挡：把每件装备 x 里的 *_HideParts 作用到目标件上
+  //    （头盔的 _HairDisp ≥1 就是把头发藏起来；上衣的 _HelmHideParts 就是遮头盔的组）
+  const worn = Object.values(S.mq.slots || {}).filter(Boolean);
+  const hides = [];
+  let hideHair = false;
+  for (const st of worn) {
+    const x = st.x || {};
+    if (Number(x._HairDisp) >= 1) hideHair = true;
+    for (const [field, raw] of Object.entries(x)) {
+      const t = HIDE_TARGET[field];
+      if (!t) continue;
+      const m = toU64(raw);
+      if (m == null || m === 0n) continue;
+      hides.push({ cat: t[0], part: t[1], mask: m });
+    }
+  }
+  if (hideHair) for (const mesh of list) if (mesh.userData?.tag === 'hair') mesh.visible = false;
+  if (!hides.length) return;
+  for (const mesh of list) {
+    if (!mesh.visible) continue;
+    const ud = mesh.userData || {};
+    for (const h of hides) {
+      if (h.cat !== ud.tag) continue;
+      if (h.part && h.part !== ud.part) continue;
+      if ((h.mask & bitOf(ud.gid)) !== 0n) { mesh.visible = false; break; }
+    }
   }
 }

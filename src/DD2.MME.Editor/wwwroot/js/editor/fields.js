@@ -118,7 +118,18 @@ const OTHER_FIELDS = {
   _BodyEditJointOffsetScale: ['other.jointScale', null],
 };
 
-const isMaskField = k => /(HideParts|PartsKeep|PartsEnable|Disp|Control)$/.test(k);
+// 这些字段不是位掩码而是枚举/标量（实测取值只有 0/1/2），当掩码展示会误导
+const ENUM_FIELDS = {
+  _HairDisp:               { label: 'other.hairDisp', opts: [0, 1, 2] },
+  _EarDisp:                { label: 'other.earDisp', opts: [0, 1] },
+  _VisorControl:           { label: 'other.visorControl', opts: [0, 1, 2, 3] },
+  _SubVisorControl:        { label: 'other.subVisorControl', opts: [0, 1, 2, 3] },
+  _BodyEditJointOffsetScale: { label: 'other.jointScale', opts: [0, 1, 2] },
+  _JointOffset:            { label: 'other.jointOffset', opts: [0, 1, 2] },
+};
+
+const isEnumField = k => Object.prototype.hasOwnProperty.call(ENUM_FIELDS, k);
+const isMaskField = k => !isEnumField(k) && /(HideParts|PartsKeep|PartsEnable|Disp|Control|FaceJointMask)$/.test(k);
 
 export function otherField(key, xs) {
   const [labelKey, flagTable] = OTHER_FIELDS[key] || [null, null];
@@ -133,6 +144,28 @@ export function otherField(key, xs) {
   head.appendChild(el('span', null, title));
   if (isKeep) head.appendChild(el('span', 'oinv', T('other.inverted')));
   wrap.appendChild(head);
+
+  // 枚举字段（显示模式 / 面罩控制）：给 0/1/2 这种下拉，别拿 64 位掩码糊弄
+  if (isEnumField(key)) {
+    const cfg = ENUM_FIELDS[key];
+    const line = el('div', 'oline');
+    line.appendChild(el('span', 'olab', T('other.value')));
+    const sel = el('select');
+    const have = new Set(cfg.opts.map(String));
+    const curRaw = String(xs[key] ?? '0');
+    if (!have.has(curRaw)) sel.appendChild(new Option(curRaw + ' (current)', curRaw));
+    for (const v of cfg.opts) {
+      // 键名是扁平的 other.hairDisp0 / other.earDisp1，别写成 a.b.0（会被当字符串下标取到单个汉字）
+      const key = cfg.label + v;
+      const txt = T(key);
+      sel.appendChild(new Option(txt && txt !== key ? `${v} · ${txt}` : String(v), String(v)));
+    }
+    sel.value = curRaw;
+    sel.onchange = () => { xs[key] = String(sel.value); updateEditedMarks(); };
+    line.appendChild(sel);
+    wrap.appendChild(line);
+    return wrap;
+  }
 
   const cur = toU64(xs[key]) ?? 0n;
   const line = el('div', 'oline');

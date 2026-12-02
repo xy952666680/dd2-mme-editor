@@ -163,7 +163,15 @@
     "desc": "装備の遮蔽を制御します。チェックで非表示、解除で表示。変更は出力する JSON にのみ書き込まれ、ゲームファイルは変更しません。",
     "inverted": "元は「保持」のため反転表示",
     "hideAll": "全て隠す",
-    "showAll": "全て表示"
+    "showAll": "全て表示",
+    "value": "値",
+    "hairDisp": "髪表示",
+    "hairDisp0": "髪を表示",
+    "hairDisp1": "髪を隠す",
+    "hairDisp2": "髪を隠す（帽子）",
+    "earDisp": "耳表示",
+    "earDisp0": "表示",
+    "earDisp1": "隠す"
   },
   "mat": {
     "summary": "マテリアル名 {total} 件、{n} 個の mdf2 が対応（完全一致 {full}）",
