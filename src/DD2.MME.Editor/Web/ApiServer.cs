@@ -146,13 +146,26 @@ public sealed class ApiServer
         // 设置 FMM Mods 目录
         // 打开文件夹（Mods / 游戏目录）
         // 重建数据库：清缓存 + 删旧数据 + 重装探针（下次进游戏跑一次就有了）
-        app.MapPost("/api/rebuild-db", async () =>
+        app.MapPost("/api/rebuild-db", async (HttpRequest req) =>
         {
             try
             {
+                var body = await JsonSerializer.DeserializeAsync<RebuildRequest>(req.Body);
+                var mods = MmeDb.Scan(_host.Settings.GameDir);
+                // 游戏里还挂着 MME JSON → 不重建：先让用户停用，否则 dump 出来的是改后的值
+                if (mods.Length > 0 && body?.disableMods != true)
+                {
+                    return Json(new
+                    {
+                        ok = false,
+                        reason = "mme_present",
+                        count = mods.Length,
+                        items = mods.Select(m => new { m.style, m.gender, m.relPath }).ToArray(),
+                    });
+                }
                 _host.Materials.Reset();
-                var ok = _host.RebuildProbeData(AppPaths.Log);
-                return Json(new { ok, needRun = ok });
+                var ok = _host.RebuildProbeData(body?.disableMods == true, AppPaths.Log);
+                return Json(new { ok, needRun = ok, disabled = body?.disableMods == true ? mods.Length : 0 });
             }
             catch (Exception e)
             {
@@ -398,6 +411,7 @@ public sealed class ApiServer
     private sealed record LangRequest(string? lang);
     private sealed record ModsRequest(bool? on);
     private sealed record ModsDirRequest(string? dir);
+    private sealed record RebuildRequest(bool? disableMods);
     private sealed record PackRequest(string? name, List<PackFileDto>? files, string? path);
     private sealed record SaveFileRequest(string? path, string? content);
     private sealed record PackFileDto(string folder, string path, string content);

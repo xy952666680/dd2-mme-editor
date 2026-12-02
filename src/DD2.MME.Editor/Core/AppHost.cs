@@ -105,10 +105,15 @@ public sealed class AppHost
     /// <summary>
     /// 重建数据库：清缓存 + 删旧数据 + 重新装探针。下次进游戏跑一次就能拿到新的完整 dump。
     /// </summary>
-    public bool RebuildProbeData(Action<string>? log = null)
+    public bool RebuildProbeData(bool disableMods = false, Action<string>? log = null)
     {
         var dir = Settings.GameDir;
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return false;
+        if (disableMods)
+        {
+            var n = MmeDb.DisableAll(dir, log);
+            if (n > 0) log?.Invoke($"已停用 {n} 个 MME JSON，重建出来的才是原版数据");
+        }
         var data = Path.Combine(dir, "reframework", "data");
         foreach (var f in new[] { "mme_edit_probe.json", "001_probe.json", "001_probe12.json", "001_probe13.json" })
         {

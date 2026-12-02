@@ -276,7 +276,10 @@
     "rebuildTip": "清掉缓存与现有样式数据，并重新安装探针；下次进游戏跑一次即可拿到新数据",
     "rebuildAsk": "重建数据库会把现有样式数据删掉，并重新装探针。\n之后需要启动一次游戏（进到游戏里）让探针重新导出数据。继续？",
     "rebuildDone": "已重建：缓存已清、旧数据已删、探针已装。\n现在请启动游戏，进入游戏后探针会导出数据；回来点「重新检测」。",
-    "rebuildFail": "重建失败（游戏目录无效或没有 reframework）"
+    "rebuildFail": "重建失败（游戏目录无效或没有 reframework）",
+    "mmeAsk": "检测到游戏里已加载 {n} 个 MME JSON。\n带着它们重建，导出的“原值”就是被 MOD 改过的值。\n要先把它们停用（改名 .disabled，MME 不再加载）再重建吗？",
+    "mmeDisable": "停用并重建",
+    "rebuildDoneWithMods": "已停用 {n} 个 MME JSON，并重建：缓存已清、旧数据已删、探针已装。\n请启动游戏跑一次，回来点「重新检测」。玩完想恢复 MOD 时把 .disabled 改回 .json 即可。"
   },
   "gate": {
     "title": "需要指定游戏目录",

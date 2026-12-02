@@ -13,6 +13,27 @@ public static class MmeDb
         string.IsNullOrWhiteSpace(gameDir) ? "" :
         Path.Combine(gameDir, "reframework", "data", "MeshModEnabler", "database");
 
+    /* 停用（改名 .disabled，MME 只认 .json，于是不再加载）；返回停用条数 */
+    public static int DisableAll(string? gameDir, Action<string>? log = null)
+    {
+        var dir = DirOf(gameDir);
+        if (!Directory.Exists(dir)) return 0;
+        var n = 0;
+        foreach (var f in Directory.EnumerateFiles(dir, "*.json", SearchOption.AllDirectories))
+        {
+            try
+            {
+                var dst = f + ".disabled";
+                if (File.Exists(dst)) File.Delete(dst);
+                File.Move(f, dst);
+                n++;
+                log?.Invoke($"已停用 MME JSON: {Path.GetRelativePath(dir, f)} → .disabled");
+            }
+            catch (Exception e) { log?.Invoke($"停用 {f} 失败: {e.Message}"); }
+        }
+        return n;
+    }
+
     public static MmeEntry[] Scan(string? gameDir)
     {
         var dir = DirOf(gameDir);

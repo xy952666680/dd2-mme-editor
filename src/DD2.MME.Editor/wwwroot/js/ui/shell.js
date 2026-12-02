@@ -121,18 +121,29 @@ export function initSplitters() {
     };
   }
 
-  // 重建数据库：清缓存 + 删旧样式数据 + 重新装探针 → 下次进游戏跑一次就能拿到新数据
+  // 重建数据库：先确认没装 MME JSON（装了就让用户停用），再清缓存 + 删旧数据 + 重装探针
   if (cc) cc.onclick = async () => {
     if (!(await dialogConfirm(T('cache.rebuildAsk'), { danger: true }))) return;
-    const r = await fetch('/api/rebuild-db', { method: 'POST' }).then(x => x.json()).catch(() => null);
+
+    const post = body => fetch('/api/rebuild-db', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+    }).then(x => x.json()).catch(() => null);
+
+    let r = await post({});
+    // 游戏里还挂着 MME JSON：dump 出来的会是改后的值，必须先停用
+    if (r && r.reason === 'mme_present') {
+      const ok = await dialogConfirm(T('cache.mmeAsk', { n: r.count }), { danger: true, okText: T('cache.mmeDisable') });
+      if (!ok) return;
+      r = await post({ disableMods: true });
+    }
+    if (!r || !r.ok) { await dialogAlert(T('cache.rebuildFail')); return; }
+
     S.texCache.clear(); S.mdfCache.clear(); S.matCand.clear(); S.geoCache.clear(); S.deps.clear(); S.meshComp.clear();
     localStorage.removeItem('mmMeshFilter');
-    if (r && r.ok) {
-      await dialogAlert(T('cache.rebuildDone'));
-      location.reload();     // 回闸门态：提示进游戏跑一次
-    } else {
-      await dialogAlert(T('cache.rebuildFail'));
-    }
+    await dialogAlert(r.disabled ? T('cache.rebuildDoneWithMods', { n: r.disabled }) : T('cache.rebuildDone'));
+    location.reload();
   };
 }
 

@@ -276,7 +276,10 @@
     "rebuildTip": "Clear caches and style data, then reinstall the probe; run the game once to re-dump.",
     "rebuildAsk": "Rebuild deletes the current style data and reinstalls the probe. You will need to launch the game once. Continue?",
     "rebuildDone": "Rebuilt: caches cleared, old data deleted, probe installed.\\nLaunch the game once, then press Recheck.",
-    "rebuildFail": "Rebuild failed (bad game dir or no reframework)"
+    "rebuildFail": "Rebuild failed (bad game dir or no reframework)",
+    "mmeAsk": "{n} MME JSON(s) are loaded in the game.\\nRebuilding now would dump modded values as \"original\".\\nDisable them (rename to .disabled) and rebuild?",
+    "mmeDisable": "Disable & rebuild",
+    "rebuildDoneWithMods": "Disabled {n} MME JSON(s) and rebuilt: caches cleared, old data deleted, probe installed.\\nLaunch the game once, then press Recheck. Rename .disabled back to .json to restore the mod."
   },
   "gate": {
     "title": "Game folder required",
