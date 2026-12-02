@@ -484,41 +484,143 @@ function renderOther(box) {
   box.appendChild(el('div', 'note', T('other.note')));
   if (!keys.length) { box.appendChild(el('div', 'empty', T('other.empty'))); return; }
 
-  const HINT = {
-    _PantsLgHideParts: ['other.pantsLg', 'PantsLgPartFlags'],
-    _PantsWlHideParts: ['other.pantsWl', 'PantsWlPartFlags'],
-    _HelmHideParts: ['other.helm', null],
-    _BtPartsKeep: ['other.btKeep', 'TopsBtPartFlags'],
-  };
-
   const list = el('div', 'otherlist');
   for (const key of keys) {
-    const [hintKey, flagTable] = HINT[key] || ['', null];
-    const row = el('div', 'otherrow');
-    const head = el('div', 'ohead');
-    head.appendChild(el('span', 'key', key.replace(/^_/, '')));
-    if (hintKey) head.appendChild(el('span', 'hint', T(hintKey)));
-    row.appendChild(head);
-
-    const cur = toU64(xs[key]) ?? 0n;
-    const line = el('div', 'oline');
-    const mi = el('input'); mi.type = 'text'; mi.value = maskDecU(cur);
-    const hx = el('span', 'hex', maskHex(cur));
-    const bits = el('span', 'bits', bitNames(cur, flagTable));
-    mi.oninput = () => {
-      const m = toU64(mi.value) ?? 0n;
-      xs[key] = BigInt.asIntN(64, m).toString();
-      hx.textContent = maskHex(m);
-      bits.textContent = bitNames(m, flagTable);
-      updateEditedMarks();
-    };
-    line.appendChild(mi);
-    line.appendChild(hx);
-    row.appendChild(line);
-    row.appendChild(bits);
-    list.appendChild(row);
+    list.appendChild(otherField(key, xs));
   }
   box.appendChild(list);
+}
+
+// 字段 → 中文名 + 位表（位表决定折叠区里列哪些组；没有表就列 0..31）
+const OTHER_FIELDS = {
+  _PantsLgHideParts: ['other.pantsLg', 'PantsLgPartFlags'],
+  _PantsWlHideParts: ['other.pantsWl', 'PantsWlPartFlags'],
+  _HelmHideParts: ['other.helm', null],
+  _BtPartsKeep: ['other.btKeep', 'TopsBtPartFlags'],
+  _TopsAmHideParts: ['other.topsAm', 'TopsAmPartFlags'],
+  _TopsBdHideParts: ['other.topsBd', 'TopsBdPartFlags'],
+  _HeadHideParts: ['other.head', null],
+  _BeardHideParts: ['other.beard', null],
+  _FacewearHideParts: ['other.facewear', null],
+  _HeadPartsEnable: ['other.headOn', null],
+  _BeardPartsEnable: ['other.beardOn', null],
+  _FootPartsEnable: ['other.footOn', null],
+  _HairDisp: ['other.hair', null],
+  _EarDisp: ['other.ear', null],
+  _VisorControl: ['other.visor', null],
+  _SubVisorControl: ['other.subVisor', null],
+  _FaceJointMask: ['other.faceJoint', null],
+  _JointOffset: ['other.jointOffset', null],
+  _BodyEditJointOffsetScale: ['other.jointScale', null],
+};
+
+const isMaskField = k => /(HideParts|PartsKeep|PartsEnable|Disp|Control)$/.test(k);
+
+function otherField(key, xs) {
+  const [labelKey, flagTable] = OTHER_FIELDS[key] || [null, null];
+  const title = labelKey ? T(labelKey) : key.replace(/^_/, '');
+  const orig = S.orig && S.orig.x ? S.orig.x[key] : undefined;
+
+  const wrap = el('div', 'ofield');
+  wrap.appendChild(el('div', 'ohead', title));
+
+  const cur = toU64(xs[key]) ?? 0n;
+  const line = el('div', 'oline');
+  line.appendChild(el('span', 'olab', T('other.mask')));
+  const mi = el('input'); mi.type = 'text'; mi.value = maskDecU(cur);
+  const hx = el('span', 'hex', maskHex(cur));
+  line.appendChild(mi); line.appendChild(hx);
+  wrap.appendChild(line);
+
+  if (!isMaskField(key)) {
+    mi.oninput = () => { xs[key] = mi.value; hx.textContent = ''; updateEditedMarks(); };
+    return wrap;
+  }
+
+  // 分组按钮
+  const btnRow = el('div', 'oline');
+  btnRow.appendChild(el('span', 'olab', T('group.group')));
+  const mkBtn = (txt, fn) => { const b = el('button', null, txt); b.onclick = fn; return b; };
+  const groups = groupsOf(flagTable);
+  const setMask = m => {
+    xs[key] = BigInt.asIntN(64, m).toString();
+    mi.value = maskDecU(m); hx.textContent = maskHex(m);
+    for (const cb of box_.querySelectorAll('input[data-bit]')) {
+      cb.checked = (m & (1n << BigInt(cb.dataset.bit))) !== 0n;
+    }
+    updateEditedMarks();
+  };
+  const allOn = () => { let m = toU64(xs[key]) ?? 0n; for (const g of groups) m |= bitOf(g.gid ?? g.bit); setMask(m & MASK64); };
+  const allOff = () => { let m = toU64(xs[key]) ?? 0n; for (const g of groups) m &= ~bitOf(g.gid ?? g.bit); setMask(m & MASK64); };
+  const dflt = () => setMask(toU64(orig) ?? 0n);
+
+  btnRow.appendChild(mkBtn(T('btn.allOn'), allOn));
+  btnRow.appendChild(mkBtn(T('btn.allOff'), allOff));
+  btnRow.appendChild(mkBtn(T('btn.default'), dflt));
+  wrap.appendChild(btnRow);
+
+  // 折叠：点开看所有组
+  const det = el('div', 'ogroups');
+  const toggle = el('div', 'otoggle', T('other.showGroups', { n: groups.length }) + '  ▾');
+  const body = el('div', 'obody');
+  body.style.display = 'none';
+  toggle.onclick = () => {
+    const open = body.style.display === 'none';
+    body.style.display = open ? '' : 'none';
+    toggle.textContent = T('other.showGroups', { n: groups.length }) + (open ? '  ▴' : '  ▾');
+  };
+
+  const box_ = body;
+  for (const g of groups) {
+    const bit = g.gid ?? g.bit;
+    const row = el('label', 'orow');
+    const cb = el('input'); cb.type = 'checkbox'; cb.dataset.bit = bit;
+    cb.checked = ((toU64(xs[key]) ?? 0n) & (1n << BigInt(bit))) !== 0n;
+    cb.onchange = () => {
+      let m = toU64(xs[key]) ?? 0n;
+      m = cb.checked ? (m | (1n << BigInt(bit))) : (m & ~(1n << BigInt(bit)));
+      xs[key] = BigInt.asIntN(64, m).toString();
+      mi.value = maskDecU(m & MASK64); hx.textContent = maskHex(m & MASK64);
+      updateEditedMarks();
+    };
+    row.appendChild(cb);
+    row.appendChild(el('span', 'gno', String(bit)));
+    row.appendChild(el('span', 'nm', g.name || ''));
+    body.appendChild(row);
+  }
+
+  mi.oninput = () => {
+    const m = toU64(mi.value);
+    if (m == null && mi.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
+    xs[key] = BigInt.asIntN(64, m ?? 0n).toString();
+    hx.textContent = maskHex(m ?? 0n);
+    for (const cb of body.querySelectorAll('input[data-bit]')) {
+      cb.checked = ((m ?? 0n) & (1n << BigInt(cb.dataset.bit))) !== 0n;
+    }
+    updateEditedMarks();
+  };
+
+  det.appendChild(toggle);
+  det.appendChild(body);
+  wrap.appendChild(det);
+  return wrap;
+}
+
+// 位表有就用表里的组（带名字），没有就退化成 0..31
+function groupsOf(flagTable) {
+  const arr = flagTable ? S.flags[flagTable] : null;
+  if (arr && arr.length) {
+    const out = [];
+    for (const [name, v] of arr) {
+      if (name === 'ALL') continue;
+      const m = toU64(v);
+      if (m == null || m === 0n) continue;
+      const bit = Number(BigInt.asUintN(64, m).toString(2).length) - 1;
+      out.push({ bit, name });
+    }
+    if (out.length) return out.sort((a, b) => a.bit - b.bit);
+  }
+  return Array.from({ length: 32 }, (_, i) => ({ bit: i, name: '' }));
 }
 
 // 把掩码拆成“组 2, 3, 4”，有名字表就带名字

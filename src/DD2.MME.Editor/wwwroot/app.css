@@ -283,6 +283,18 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 
 /* 其他页：遮盖 / 保留字段 */
 .otherlist { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.ofield { padding: 12px 0; border-top: 1px solid var(--line); }
+.ofield:first-child { border-top: 0; padding-top: 0; }
+.ohead { font-size: 12px; color: var(--fg); margin-bottom: 6px; }
+.oline { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.oline .olab { width: 52px; flex: none; color: var(--dim); font-size: 11.5px; }
+.ofield input[type=text] { width: 140px; text-align: left; }
+.ofield .hex { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.otoggle { display: inline-block; cursor: pointer; font-size: 11.5px; color: var(--accent); user-select: none; }
+.obody { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+         display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; background: var(--panel); }
+.orow { display: flex; align-items: center; gap: 6px; font-size: 11.5px; padding: 1px 0; }
+.orow .gno { color: var(--muted); font-family: var(--mono); min-width: 20px; }
 .otherrow { padding: 7px 0; font-size: 12px; }
 .otherrow .ohead { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; }
 .otherrow .key { font-family: var(--mono); font-size: 11.5px; }
