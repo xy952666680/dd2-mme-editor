@@ -181,6 +181,15 @@ public sealed class ApiServer
             return Results.Bytes(dds, "application/octet-stream");
         });
 
+        // 调试：按路径探测 pak 条目是否存在
+        app.MapGet("/api/probe", (string path) =>
+        {
+            var hit = _host.Files.ProbePath(path);
+            return Json(hit == null
+                ? new { found = false, path }
+                : new { found = true, path = hit.Value.path, bytes = hit.Value.data.Length });
+        });
+
         app.MapGet("/api/meshes", () => Json(_host.Files.MeshNames.ToArray()));
         app.MapGet("/api/mdfs", () => Json(_host.Files.MdfNames.ToArray()));
 
