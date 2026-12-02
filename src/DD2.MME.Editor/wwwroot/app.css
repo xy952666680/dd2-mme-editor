@@ -380,3 +380,7 @@ body.frameless { border: 0; }
 /* 隐藏整件 */
 .gtrow button.danger { color: var(--danger); border-color: #5d2f2f; }
 .gtrow button.danger:hover { background: #3a1f1f; }
+
+/* 分组行整行可点 */
+.gitem.clk { cursor: pointer; }
+.gitem.clk .nm, .gitem.clk .gno, .gitem.clk .v { user-select: none; }

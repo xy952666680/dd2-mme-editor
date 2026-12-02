@@ -506,6 +506,13 @@ function renderPart(box, k) {
     paintRow(row, gid);
     row.onmouseenter = () => highlightGid(gid, true);
     row.onmouseleave = () => highlightGid(gid, false);
+    // 整行可点：点名称/色块/位值都能切换勾选
+    row.classList.add('clk');
+    row.onclick = e => {
+      if (e.target === cb || e.target.closest('input')) return;   // 复选框自己会触发 change
+      cb.checked = !cb.checked;
+      cb.dispatchEvent(new Event('change', { bubbles: true }));
+    };
     glist.appendChild(row);
   }
   // 主件 + 显示子件：子件的分组也要能看到（只读，避免和主件掩码混淆）
