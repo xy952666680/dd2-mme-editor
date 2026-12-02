@@ -192,10 +192,15 @@ export function highlightGid(gid, on) {
   // 注意 userData.style 存的是样式对象，不是名字，比较必须取 .s
   if (meshes.length > 1 && S.cur) {
     const curS = S.cur.s;
+    // 先按「主件/子件」对口径：子件模式点亮子件网格，主件模式点亮主件网格
+    const wantSub = S.maskMode === 'sub';
+    const sameKind = meshes.filter(m => !!m.userData.sub === wantSub);
+    if (sameKind.length) meshes = sameKind;
     const byPart = meshes.filter(m => m.userData.style && m.userData.style.s === curS
       && (!S.part || m.userData.part === S.part));
     const byStyle = byPart.length ? byPart : meshes.filter(m => m.userData.style && m.userData.style.s === curS);
     if (byStyle.length) meshes = byStyle;
+    else meshes = meshes.filter(m => !m.userData.style);   // 当前样式没这个位 → 只允许身体/头部这类无主网格亮，绝不点亮别的装备
   }
   if (!meshes.length) return;
   for (const mesh of meshes) {
@@ -233,7 +238,14 @@ function pickGid(ev) {
   ndc.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(root.children, true);
-  for (const h of hits) { if (h.object.userData?.sub) continue; if (h.object.userData?.gid != null) return h.object.userData.gid; }
+  // 主件模式：子件网格不可拾取（用户要求「划到子件不该高亮」）；
+  // 子件模式：只认子件网格，否则点上去永远点亮主件那半边
+  const wantSub = S.maskMode === 'sub';
+  for (const h of hits) {
+    const isSub = !!h.object.userData?.sub;
+    if (isSub !== wantSub) continue;
+    if (h.object.userData?.gid != null) return h.object.userData.gid;
+  }
   return null;
 }
 

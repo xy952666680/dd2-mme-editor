@@ -116,7 +116,8 @@ export function registerGroups(groups) {
   for (const group of [].concat(groups || [])) {
     if (!group) continue;
     for (const mesh of group.children) {
-      if (mesh.userData.sub) continue;         // 子件网格不进高亮表，鼠标划子件不该点亮
+      // 子件网格也登记（带 sub 标记）：主件模式下鼠标划子件不该点亮，
+      // 这一步由 pickGid/highlightGid 按 S.maskMode 判断；不登记的话「子件」模式根本没法高亮
       const gid = mesh.userData.gid;
       if (gid == null) continue;
       if (!S.groups.has(gid)) S.groups.set(gid, []);
@@ -234,7 +235,11 @@ export function applyMask() {
   const on = m == null ? null : m;
   for (const [gid, meshes] of S.groups) {
     const vis = on == null ? true : (on & bitOf(gid)) !== 0n;
-    for (const mesh of meshes) mesh.visible = vis;
+    for (const mesh of meshes) {
+      // 主件模式下「随主件一起显示的子件网格」不受主件掩码管，免得整块消失
+      if (mesh.userData?.sub && S.maskMode !== 'sub') continue;
+      mesh.visible = vis;
+    }
   }
 }
 
