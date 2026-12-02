@@ -9,9 +9,9 @@
 import { S } from '../core/state.js';
 import { el, T } from '../core/util.js';
 import { hooks } from '../core/hooks.js';
-import { fetchMeshData, buildGeometry, registerGroups } from '../viewer/mesh.js';
-import { show, frameAll, highlightGid } from '../viewer/scene.js';
-import { groupRow, gidsOf, setRowHighlight } from '../ui/groups.js';
+import { previewMesh, clearPreview, groupIdsOf } from '../viewer/preview.js';
+import { highlightGid } from '../viewer/scene.js';
+import { groupRow, setRowHighlight } from '../ui/groups.js';
 import { updateEditedMarks } from '../export/diff.js';
 import { dialogAlert, dialogConfirm } from '../ui/dialog.js';
 
@@ -87,6 +87,8 @@ function setOpen(on) {
     refreshCompSelect('dst');
     previewComp('src');
   } else {
+    clearPreview();
+    $b('vbatch')?.remove();
     hooks.renderList();
     hooks.renderEditor();
   }
@@ -112,9 +114,8 @@ function buildPane(host, side) {
     const label = T('cat.' + c);
     cat.appendChild(new Option(label && label !== 'cat.' + c ? label : c, c));
   }
-  const parts = [...new Set(S.styles.flatMap(x => Object.keys(x.p || {})))];
-  part.appendChild(new Option(T('batch.all'), ''));
-  for (const p of parts) part.appendChild(new Option(p, p));
+  // 部位选项跟着分类走（上衣不该出现 wl/lg 这种裤子的部位）
+  fillParts(part, '');
   gen.appendChild(new Option(T('gender.all'), ''));
   gen.appendChild(new Option(T('gender.F'), 'F'));
   gen.appendChild(new Option(T('gender.M'), 'M'));
@@ -160,8 +161,9 @@ function buildPane(host, side) {
     bar.append(cancel, apply);
     host.appendChild(bar);
   }
-  const re = () => refreshCompSelect(side);
-  cat.onchange = re; part.onchange = re; gen.onchange = re;
+  cat.onchange = () => { fillParts(part, cat.value); refreshCompSelect(side); };
+  part.onchange = () => refreshCompSelect(side);
+  gen.onchange = () => refreshCompSelect(side);
   sel.addEventListener('mousedown', () => previewComp(side));   // 点一下就预览这个组件
   sel.addEventListener('focus', () => previewComp(side));
   sel.onchange = () => {
@@ -169,6 +171,16 @@ function buildPane(host, side) {
     if (side === 'dst') { syncMaterialsToTarget(); renderItems(); }
     previewComp(side);
   };
+}
+
+/* 一级分类变了，二级部位只留这个分类里真的有的 */
+function fillParts(sel, cat) {
+  const cur = sel.value;
+  const parts = [...new Set(S.styles.filter(x => !cat || x.c === cat).flatMap(x => Object.keys(x.p || {})))].sort();
+  sel.innerHTML = '';
+  sel.appendChild(new Option(T('batch.all'), ''));
+  for (const p of parts) sel.appendChild(new Option(p, p));
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
 }
 
 function refreshCompSelect(side) {
@@ -243,44 +255,52 @@ function buildItemsFromSrc() {
   renderItems();
 }
 
-/* 默认材质 = 这件装备原本的材质（不跟随目标组件）。
-   用户在下拉里换过（matTouched）才写进 JSON。 */
+/* 默认材质 = 目标组件最常用的材质。
+   原材质是跟原网格配套的，换网格后材质表名对不上 → 渲染全灰，所以不能默认沿用。 */
 function syncMaterialsToTarget() {
+  if (!B.dst) return;
+  const def = matCandidates(B.dst)[0] || null;
   for (const it of B.items) {
     if (it.matTouched) continue;
     if (it.matOrig == null) {
       const raw = it.st.p[it.part][1];
       it.matOrig = { id: Number(raw) >>> 0, name: S.id2name.get(Number(raw) >>> 0) || null };
     }
-    it.mat = it.matOrig.name;
-    it.matId = it.matOrig.id;
+    it.mat = def?.name || it.matOrig.name;
+    it.matId = def?.id ?? it.matOrig.id;
   }
 }
-/* 材质候选：直接用「引用这个网格的样式」在材质槽里实际填过的那些 id ——
-   名字前缀猜不可靠（男版经常没有 _00 这种独立资源名）。 */
+/* 材质候选：优先用 <网格名>_NN 这种配套材质（游戏里就是这套命名），
+   找不到再退回「用这个网格的样式实际填过的材质」。 */
 function matCandidates(dstEnt) {
   if (!dstEnt) return [];
-  const meshId = String(dstEnt.id);
-  const seen = new Map();
-  for (const e of buildIndex().values()) {
-    if (e.kind !== 'mesh' && e.kind !== 'submesh') continue;
-    if (String(e.id) !== meshId) continue;
-    for (const r of e.refs) {
-      const mid = Number(r.st.p[r.part][1]) >>> 0;
-      if (!mid) continue;
-      if (!seen.has(mid)) seen.set(mid, { id: mid, name: S.id2name.get(mid) || ('#' + mid) });
-    }
-  }
   const base = dstEnt.name || '';
-  const rank = e => (String(e.name).startsWith(base + '_') ? 0 : 1);
-  const out = [...seen.values()].sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)));
-  if (!out.length) {
-    // 退一步：按名字前缀找
-    const base = dstEnt.name;
-    if (base) for (const e of buildIndex().values()) {
-      if ((e.kind === 'mat' || e.kind === 'submat') && e.name && e.name.startsWith(base + '_')) out.push({ id: e.id, name: e.name });
+  const out = [];
+  if (base) {
+    for (const e of buildIndex().values()) {
+      if (e.kind !== 'mat' && e.kind !== 'submat') continue;
+      if (!e.name || e.name === base) continue;
+      if (!String(e.name).startsWith(base + '_')) continue;
+      out.push({ id: e.id, name: e.name, n: e.refs.length });
     }
   }
+  if (!out.length) {
+    const meshId = String(dstEnt.id);
+    const seen = new Map();
+    for (const e of buildIndex().values()) {
+      if (e.kind !== 'mesh' && e.kind !== 'submesh') continue;
+      if (String(e.id) !== meshId) continue;
+      for (const r of e.refs) {
+        const mid = Number(r.st.p[r.part][1]) >>> 0;
+        if (!mid) continue;
+        const cur = seen.get(mid);
+        if (cur) cur.n++;
+        else seen.set(mid, { id: mid, name: S.id2name.get(mid) || ('#' + mid), n: 1 });
+      }
+    }
+    out.push(...seen.values());
+  }
+  out.sort((a, b) => (b.n || 0) - (a.n || 0) || String(a.name).localeCompare(String(b.name)));
   return out;
 }
 
@@ -289,11 +309,8 @@ const gCache = {};
 async function groupsOfTarget() {
   if (!B.dst?.name) return [];
   const nm = B.dst.name;
-  if (gCache[nm]) return gCache[nm];
-  const d = await fetchMeshData(nm);
-  const gids = d ? gidsOf(d) : [];
-  gCache[nm] = gids;
-  return gids;
+  if (!gCache[nm]) gCache[nm] = await groupIdsOf(nm);
+  return gCache[nm];
 }
 
 /* ---------------- 渲染 ---------------- */
@@ -361,9 +378,9 @@ function buildDetail(it, i) {
     const raw = it.st.p[it.part][1];
     it.matOrig = { id: Number(raw) >>> 0, name: S.id2name.get(Number(raw) >>> 0) || null };
   }
-  if (it.matOrig.name) msel.appendChild(new Option(it.matOrig.name + ' ←' + T('batch.keep'), String(it.matOrig.id)));
   for (const m of mats) msel.appendChild(new Option(m.name, String(m.id)));
-  msel.value = String(it.matTouched ? it.matId : (it.matOrig.id ?? ''));
+  if (it.matOrig.name) msel.appendChild(new Option(it.matOrig.name + ' ←' + T('batch.keep'), String(it.matOrig.id)));
+  msel.value = String(it.matId ?? '');
   msel.onchange = () => {
     it.matId = Number(msel.value) >>> 0;
     it.mat = S.id2name.get(it.matId) || null;
@@ -417,34 +434,24 @@ function writeMask(it) {
   it.st.p[it.part][4] = String(m);
 }
 
-/* ---------------- 3D ---------------- */
-let previewSeq = 0;
-async function previewMesh(name, opt = {}) {
-  if (!name) return;
-  const seq = ++previewSeq;
-  const d = await fetchMeshData(name);
-  if (seq !== previewSeq || !d) return;
-  const g = buildGeometry(d);
-  show('edit', [g]);
-  registerGroups(g);
-  frameAll();
-  if (opt.hidden && opt.hidden.size) {
-    for (const m of g.children) if (opt.hidden.has(m.userData.gid)) m.visible = false;
-  }
-  if (opt.focus != null) highlightGid(opt.focus, true);
-  const stat = $b('vstats');
-  if (stat) stat.textContent = name + '  ·  ' + (d.groups?.length || 0) + ' 网格';
-}
-
+/* ---------------- 3D（只通过网关传数据） ---------------- */
 function setBadge(text) {
   const msg = $b('vmsg');
-  if (msg) msg.textContent = text;
+  if (msg) msg.textContent = '';          // 3D 正中间不写字
+  let tag = $b('vbatch');
+  if (!tag) {
+    tag = el('div', 'vbatch mono');
+    tag.id = 'vbatch';
+    document.getElementById('cvWrap')?.appendChild(tag);
+  }
+  tag.textContent = text;
 }
 
 function previewComp(side) {
   const e = side === 'src' ? B.src : B.dst;
   if (!e) return;
-  previewMesh(e.name, {});
+  const mats = matCandidates(e);
+  previewMesh({ name: e.name, material: mats[0]?.name || null });
   setBadge((side === 'src' ? T('batch.srcBadge') : T('batch.dstBadge')) + ' · ' + (e.name || '#' + e.id));
 }
 
@@ -453,9 +460,9 @@ function previewItem(i) {
   if (!it) return;
   const hidden = new Set();
   if (it.groups) for (const g of it.groups) if (it.groupState[g] && !it.groupState[g].on) hidden.add(g);
-  previewMesh(B.dst?.name || it.st.p[it.part][0] && S.id2name.get(Number(it.st.p[it.part][0]) >>> 0),
-              { hidden, focus: B.groupFocus });
-  const matName = it.mat || it.matOrig?.name || '';
+  const matName = (it.matId != null ? S.id2name.get(it.matId) : null)
+    || it.mat || it.matOrig?.name || null;
+  previewMesh({ name: B.dst?.name, hidden, focus: B.groupFocus, material: matName });
   setBadge(T('batch.itemBadge') + ' · [' + it.st.s + '] ' + (it.st.i || T('editor.noName')) + ' · ' + matName);
 }
 
@@ -474,7 +481,7 @@ async function applyAll() {
     for (const sl of SLOTS) {
       if (String(Number(arr[sl.i]) >>> 0) === srcId) { arr[sl.i] = dstId; n++; }
     }
-    if (it.matTouched && it.matId != null && String(it.matId) !== String(Number(arr[1]) >>> 0)) { arr[1] = String(it.matId); matN++; }
+    if (it.matId != null && String(it.matId) !== String(Number(arr[1]) >>> 0)) { arr[1] = String(it.matId); matN++; }
     if (it.groups && it.groups.length) {
       const before = String(arr[4] ?? '0');
       writeMask(it);

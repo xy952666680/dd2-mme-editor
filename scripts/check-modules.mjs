@@ -78,5 +78,26 @@ for (const f of files) {
   }
 }
 
+
+// 额外规则：viewer 以外的模块不许直接碰 THREE / viewer 内部实现，只能走网关 viewer/preview.js
+for (const f of files) {
+  const rel = relative(root, f).replace(/\\/g, '/');
+  if (rel.startsWith('viewer/')) continue;
+  if (!rel.startsWith('batch/')) continue;   // 目前只约束批量这类「消费者」模块
+  const src = readFileSync(f, 'utf8');
+  if (/from\s+['"]three['"]/.test(src)) {
+    problems++;
+    console.log(`✗ ${rel} 直接 import three —— 3D 只能通过 viewer/preview.js 网关`);
+  }
+  for (const m of src.matchAll(/from\s+['"]([^'"]*viewer\/[^'"]+)['"]/g)) {
+    const spec = m[1];
+    const ok = spec.endsWith('preview.js') || spec.endsWith('scene.js');
+    if (!ok) {
+      problems++;
+      console.log(`✗ ${rel} 依赖了 viewer 内部实现 ${spec} —— 只能 import viewer/preview.js（或 scene.js 的 highlightGid）`);
+    }
+  }
+}
+
 console.log(problems ? `\n共 ${problems} 处问题` : `\n全部通过（${files.length} 个文件）`);
 process.exit(problems ? 1 : 0);

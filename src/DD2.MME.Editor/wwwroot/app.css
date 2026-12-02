@@ -486,3 +486,9 @@ body.batch .batchpane { display: flex; }
 .bbar button { height: 26px; padding: 0 14px; border-radius: 4px; border: 1px solid var(--line);
   background: var(--panel2); color: var(--fg); font-size: 12px; cursor: pointer; }
 .bbar button.primary { background: #2b6bd8; border-color: #3f7de0; color: #fff; }
+
+/* 批量替换：3D 左上角的焦点徽标（不再占用画面正中的 #vmsg） */
+.vbatch { position: absolute; left: 10px; top: 10px; z-index: 6; font-size: 11px;
+  padding: 3px 8px; border-radius: 10px; color: #bcd2ff;
+  background: #18254199; border: 1px solid #2f4a78; pointer-events: none; }
+body:not(.batch) .vbatch { display: none; }

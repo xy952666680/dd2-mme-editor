@@ -404,12 +404,13 @@ export async function getMdf(mdfName) {
   return p;
 }
 
-async function applyTextures(meshData, skinOverride = null, host = null, meshes = null) {
+export async function applyTextures(meshData, skinOverride = null, host = null, meshes = null, opts = {}) {
+  // 注意：批量替换那种场景没有 S.cur，必须允许只给 skinOverride
+  if (!meshData?.materials) return;
   const v = S.cur?.p?.[S.part];
-  if (!v || !meshData?.materials) return;
   // 子件模式要用“子材质”(索引 3)，否则拿主材质去套子网格的材质名 → 全不命中，渲染成素色
   const skinIdx = S.maskMode === 'sub' ? 3 : 1;
-  const skinName = skinOverride || S.id2name.get(Number(v[skinIdx]) >>> 0);
+  const skinName = skinOverride || (v ? S.id2name.get(Number(v[skinIdx]) >>> 0) : null);
   if (!skinName) return;
 
   const byName = await getMdf(skinName);
@@ -457,7 +458,7 @@ async function applyTextures(meshData, skinOverride = null, host = null, meshes 
         mesh.material.needsUpdate = true;
       }
     }
-    if (mskm && !isNullTexPath(mskm.path)) pending.push((async () => {
+    if (opts.mask !== false && mskm && !isNullTexPath(mskm.path)) pending.push((async () => {
       const mt = await loadTex(mskm.path, false);
       const rt = nrmr ? await loadTex(nrmr.path, false) : null;
       if (!mt || !mesh.material) return;
