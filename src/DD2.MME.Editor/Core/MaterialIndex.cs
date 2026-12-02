@@ -20,6 +20,20 @@ public sealed class MaterialIndex
 
     private string CacheFile => Path.Combine(AppPaths.DataDir, "material-index.json");
 
+
+    /// <summary>清空索引文件与内存表，下次 Build 重建。</summary>
+    public void Reset()
+    {
+        lock (_lock)
+        {
+            _byMaterial.Clear();
+            _byMdf.Clear();
+            Ready = false;
+            Error = null;
+        }
+        try { if (File.Exists(CacheFile)) File.Delete(CacheFile); } catch { }
+    }
+
     /// <summary>某个网格的材质名被哪些 mdf2 覆盖（按命中数排序）。</summary>
     public List<(string mdf2, int hit, int total)> Rank(IEnumerable<string> meshMaterials)
     {

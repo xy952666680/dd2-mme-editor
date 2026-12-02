@@ -67,6 +67,7 @@ const T = (k, v) => I18N.t(k, v);
   wireTop();
   await loadData();
   initViewer();
+  initSplitters();
 })();
 
 function renderStatus() {
@@ -302,11 +303,11 @@ function renderEditor() {
   if (S.part === 'other') renderOther(box);
   else renderPart(box, S.part);
 
-  // 底部：常驻操作条 + 差异 JSON
-  box.appendChild(renderActionBar());
+  // 顺序：差异 JSON 紧跟开关，操作条固定在底部
   const jw = el('div', 'jsonwrap');
   box.appendChild(jw);
   renderCurrentJson(jw);
+  box.appendChild(renderActionBar());
 }
 
 function renderPart(box, k) {
@@ -1225,7 +1226,9 @@ const isNullTexPath = p => !p || /NullWhite|NullBlack|NullNormal/i.test(p);
 async function applyTextures(meshData) {
   const v = S.cur?.p?.[S.part];
   if (!v || !meshData?.materials) return;
-  const skinName = S.id2name.get(Number(v[1]) >>> 0);
+  // 子件模式要用“子材质”(索引 3)，否则拿主材质去套子网格的材质名 → 全不命中，渲染成素色
+  const skinIdx = S.maskMode === 'sub' ? 3 : 1;
+  const skinName = S.id2name.get(Number(v[skinIdx]) >>> 0);
   if (!skinName) return;
 
   const byName = await getMdf(skinName);
@@ -1785,4 +1788,48 @@ function frameAll() {
   S.fitRadius = sz.length() / 2;   // 用包围球半径，整件装备才装得下
   if (!S.userZoom) fitDistance();
   updateCamera();
+}
+
+/* ---------- 三栏拖拽 ---------- */
+function initSplitters() {
+  const main = document.querySelector('main');
+  const saved = JSON.parse(localStorage.getItem('mmColW') || 'null');
+  if (saved) main.style.gridTemplateColumns = `${saved[0]}px ${saved[1]}px 1fr`;
+
+  const widths = () => getComputedStyle(main).gridTemplateColumns.split(' ').map(parseFloat);
+  document.querySelectorAll('.sp').forEach(h => {
+    h.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const i = Number(h.dataset.i);
+      const w = widths();
+      const x0 = e.clientX;
+      const [a0, b0] = [w[0], w[1]];
+      main.classList.add('resizing');
+      const move = ev => {
+        const dx = ev.clientX - x0;
+        if (i === 0) main.style.gridTemplateColumns = `${Math.max(240, a0 + dx)}px ${b0}px 1fr`;
+        else main.style.gridTemplateColumns = `${a0}px ${Math.max(340, b0 + dx)}px 1fr`;
+      };
+      const up = () => {
+        main.classList.remove('resizing');
+        removeEventListener('pointermove', move);
+        removeEventListener('pointerup', up);
+        const w2 = widths();
+        localStorage.setItem('mmColW', JSON.stringify([Math.round(w2[0]), Math.round(w2[1])]));
+      };
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', up);
+    });
+  });
+
+  // 清空缓存
+  const cc = document.getElementById('clearCache');
+  if (cc) cc.onclick = async () => {
+    if (!confirm(T('cache.confirm'))) return;
+    const r = await fetch('/api/clear-cache', { method: 'POST' }).then(x => x.json()).catch(() => null);
+    S.texCache.clear(); S.mdfCache.clear(); S.matCand.clear(); S.geoCache.clear(); S.deps.clear(); S.meshComp.clear();
+    localStorage.removeItem('mmMeshFilter'); localStorage.removeItem('mmColW');
+    alert(r && r.ok ? T('cache.done') : T('cache.fail'));
+    location.reload();
+  };
 }

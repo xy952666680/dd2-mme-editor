@@ -241,5 +241,11 @@
     "genderLocked": "Filtered by mannequin gender",
     "editingTip": "Mannequin mode: editing the selected style, preview shows it worn",
     "hair": "Hair"
+  },
+  "cache": {
+    "clear": "Clear cache",
+    "confirm": "Clear material index cache and UI cache? It will rebuild on next start.",
+    "done": "Cache cleared",
+    "fail": "Failed"
   }
 }

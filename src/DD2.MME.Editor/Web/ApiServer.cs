@@ -138,6 +138,19 @@ public sealed class ApiServer
             return Json(new { ok = true, lang = _host.Settings.Lang });
         });
 
+        app.MapPost("/api/clear-cache", async () =>
+        {
+            try
+            {
+                _host.Materials.Reset();
+                // 重建索引（后台），前端清完自己的缓存会刷新再来
+                _ = Task.Run(() => _host.Materials.Build(_host.Files, log: AppPaths.Log));
+                await Task.CompletedTask;
+                return Results.Json(new { ok = true });
+            }
+            catch (Exception e) { return Results.Json(new { ok = false, error = e.Message }); }
+        });
+
         app.MapGet("/api/data", () => _host.Styles == null
             ? Err("data_not_ready")
             : Json(_host.Styles));
