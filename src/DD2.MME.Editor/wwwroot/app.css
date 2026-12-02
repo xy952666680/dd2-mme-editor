@@ -376,3 +376,7 @@ body.frameless { border: 0; }
 
 .gatebox .gaterow { display: flex; gap: 10px; justify-content: center; }
 .gatebox .gaterow button { min-width: 120px; }
+
+/* 隐藏整件 */
+.gtrow button.danger { color: var(--danger); border-color: #5d2f2f; }
+.gtrow button.danger:hover { background: #3a1f1f; }

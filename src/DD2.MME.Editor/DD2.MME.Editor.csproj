@@ -35,6 +35,8 @@
   <ItemGroup>
     <Content Include="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\res\**\*" Link="res\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 探针脚本：glob 有时漏掉运行时新增的 .lua，单独列一条 -->
+    <Content Include="..\..\res\probe\autorun\*.lua" Link="res\probe\autorun\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

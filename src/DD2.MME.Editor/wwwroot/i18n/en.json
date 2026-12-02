@@ -73,10 +73,11 @@
     "allOff": "All off",
     "invert": "Invert",
     "solo": "Solo",
-    "hidePart": "Hide part",
+    "hidePart": "Hide piece",
     "default": "Default",
     "other": "Other",
-    "parts": "Part bits"
+    "parts": "Part bits",
+    "hidePartTip": "Clear mesh and material of this part so the piece disappears in game"
   },
   "switch": {
     "cloth": "Cloth",

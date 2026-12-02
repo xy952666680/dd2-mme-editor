@@ -73,10 +73,11 @@
     "allOff": "全关",
     "invert": "反选",
     "solo": "独显",
-    "hidePart": "隐藏部件",
+    "hidePart": "隐藏整件",
     "default": "默认",
     "other": "其他",
-    "parts": "部件位"
+    "parts": "部件位",
+    "hidePartTip": "把这个部位的网格和材质全部清空（导出后游戏里不显示这件）"
   },
   "switch": {
     "cloth": "布料",

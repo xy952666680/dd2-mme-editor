@@ -324,6 +324,18 @@ function renderEditor() {
   box.appendChild(bar);
 }
 
+
+/* 隐藏整件：MeshID / SkinID（含子件）全部写 0 */
+function hideWholePart() {
+  const v = S.cur?.p?.[S.part];
+  if (!v) return;
+  v[0] = '0'; v[1] = '0'; v[2] = '0'; v[3] = '0';
+  updateEditedMarks && updateEditedMarks();
+  renderEditor();
+  if (mannequinActive()) { renderMannequin(); }
+  else { loadMesh(); }
+}
+
 function renderPart(box, k) {
   const s = S.cur;
   const v = s.p[k];
@@ -457,7 +469,11 @@ function renderPart(box, k) {
   const on = el('button', null, T('btn.allOn')); on.onclick = () => setAllBits(S.maskMode, true);
   const off = el('button', null, T('btn.allOff')); off.onclick = () => setAllBits(S.maskMode, false);
   const def = el('button', null, T('btn.default')); def.onclick = () => resetMask(S.maskMode);
-  bcell.append(on, off, def);
+  // 隐藏整件：把这个部位的网格/材质（含子件）全部清 0，模型上就不显示这件了
+  const whole = el('button', 'danger', T('btn.hidePart'));
+  whole.title = T('btn.hidePartTip');
+  whole.onclick = () => hideWholePart();
+  bcell.append(on, off, def, whole);
   brow.appendChild(bcell);
   table.appendChild(brow);
 

@@ -73,10 +73,11 @@
     "allOff": "すべて非表示",
     "invert": "反転",
     "solo": "単独表示",
-    "hidePart": "パーツを隠す",
+    "hidePart": "装備を隠す",
     "default": "既定値",
     "other": "その他",
-    "parts": "パーツビット"
+    "parts": "パーツビット",
+    "hidePartTip": "この部位のメッシュとマテリアルを空にして、ゲーム内で非表示にします"
   },
   "switch": {
     "cloth": "クロス",
