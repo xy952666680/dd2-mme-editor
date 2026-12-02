@@ -239,6 +239,7 @@
     "tip": "Pick a gender, then choose gear",
     "stats": "{n} parts · {v} verts",
     "genderLocked": "Filtered by mannequin gender",
-    "editingTip": "Mannequin mode: editing the selected style, preview shows it worn"
+    "editingTip": "Mannequin mode: editing the selected style, preview shows it worn",
+    "hair": "Hair"
   }
 }

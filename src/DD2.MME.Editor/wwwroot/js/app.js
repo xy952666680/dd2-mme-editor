@@ -1538,6 +1538,22 @@ function initMannequin() {
     row.appendChild(sel);
     host.appendChild(row);
   }
+
+  // 头发（hair_XXX，男女通用）
+  const hs = document.getElementById('mqHair');
+  if (hs) {
+    hs.innerHTML = '';
+    hs.appendChild(new Option(T('mq.none'), ''));
+    const hairs = [...S.name2id.keys()].filter(n => /^hair_\d+$/.test(n)).sort();
+    for (const h of hairs) hs.appendChild(new Option(h, h));
+    hs.onchange = () => { S.mq.hair = hs.value || null; renderMannequin(); };
+    // 默认挂 hair_900（有选项就用它）
+    if (!S.mq.hair) {
+      const def = hairs.includes('hair_900') ? 'hair_900' : (hairs[0] || null);
+      S.mq.hair = def;
+    }
+    hs.value = S.mq.hair || '';
+  }
 }
 
 function fillSlotSelect(sel, cat) {
@@ -1621,6 +1637,10 @@ async function applyTexToMeshes(meshes, data, mdfName, alts) {
         mesh.material.map = t; mesh.material.color.set(0xffffff);
         mesh.material.needsUpdate = true;
       }));
+    } else if (mesh.userData.tag === 'hair') {
+      mesh.material.color.set(0x4a3a30);       // 发色由捏脸决定，这里给自然深棕
+      mesh.material.roughness = .78; mesh.material.metalness = 0;
+      mesh.material.needsUpdate = true;
     } else if (mesh.userData.tag && (mesh.userData.tag === 'body' || mesh.userData.tag === 'head')) {
       // 皮肤没有 albedo（由捏脸系统给），用中性肤色
       mesh.material.color.set(0xc9a893);
@@ -1690,6 +1710,14 @@ async function renderMannequin() {
         addMeshGroups(d, { mdfName, tag: cat, style: st, part, alts: [meshName] });
       })());
     }
+  }
+
+  // 头发
+  if (S.mq.hair) {
+    jobs.push((async () => {
+      const d = await fetchMeshData(S.mq.hair);
+      if (d) addMeshGroups(d, { mdfName: S.mq.hair, tag: 'hair', alts: [S.mq.hair] });
+    })());
   }
 
   await Promise.all(jobs);
