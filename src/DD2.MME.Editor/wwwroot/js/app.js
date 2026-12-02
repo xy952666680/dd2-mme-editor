@@ -478,6 +478,7 @@ function renderPart(box, k) {
     cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
     cell.appendChild(el('span', 'v', maskHex(bitOf(gid)).replace(/^0x0+/, '0x')));
     row.appendChild(cell);
+    paintRow(row, gid);
     row.onmouseenter = () => highlightGid(gid, true);
     row.onmouseleave = () => highlightGid(gid, false);
     glist.appendChild(row);
@@ -504,6 +505,7 @@ function renderPart(box, k) {
         cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
         cell.appendChild(el('span', 'v', maskHex(bitOf(gid)).replace(/^0x0+/, '0x')));
         row.appendChild(cell);
+        paintRow(row, gid, .06);
         glist.appendChild(row);
       }
     }
@@ -740,6 +742,16 @@ async function ensurePartMeshForEditor() {
   if (!name || S.mesh) return;
   const d = await fetchMeshData(name);
   if (d) { S.mesh = d; renderEditor(); }
+}
+
+
+/* 分组行底色：按调色板给一层淡色，悬停高亮时同一色系加深 */
+function paintRow(row, gid, baseAlpha = .10) {
+  const c = S.palette[gid % S.palette.length];
+  const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+  row.style.setProperty('--gb', `rgba(${r},${g},${b},${baseAlpha})`);
+  row.style.setProperty('--gh', `rgba(${r},${g},${b},0.45)`);
+  row.style.setProperty('--ge', `rgb(${r},${g},${b})`);
 }
 
 function gidsOfMesh() {
