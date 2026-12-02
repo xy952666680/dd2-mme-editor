@@ -138,7 +138,8 @@ export function addMeshGroups(data, opt, host) {
       metalness: .12, roughness: .62, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.userData = { gid: g.gid, matIdx: g.mat, style: opt.style || null, part: opt.part || null, tag: opt.tag };
+    mesh.userData = { gid: g.gid, matIdx: g.mat, style: opt.style || null, part: opt.part || null,
+                      tag: opt.tag, sub: !!opt.sub };
     if (host) host.add(mesh);
     meshes.push(mesh);
     // 登记进 S.groups 统一放在 show 之后做（clearScene 会清表），见 renderMannequin
@@ -215,6 +216,7 @@ export async function renderMannequin() {
   $('#vmsg').textContent = mannequinActive() ? T('mq.loading') : '';
   const jobs = [];
   const groups = [];        // 每件装备一个 Group，最后一起交给 scene.show
+  const allMeshes = [];     // 含子件网格：S.groups 不收子件，可见性刷新要单独用这张表
   const g = S.mq.g;
 
   // 每个网格加载完都先确认这次装配还是最新的，避免过期结果混进新场景
@@ -222,7 +224,8 @@ export async function renderMannequin() {
     const d = await fetchMeshData(name);
     if (!d || seq !== S.mqSeq) return;
     const group = new THREE.Group();
-    addMeshGroups(d, opt, group);
+    const ms = addMeshGroups(d, opt, group);
+    allMeshes.push(...ms);
     groups.push(group);
   };
 
@@ -244,10 +247,14 @@ export async function renderMannequin() {
     for (const part of MQ_PARTS[cat]) {
       const arr = st.p && st.p[part];
       if (!arr) continue;
-      const meshName = S.id2name.get(Number(arr[0]) >>> 0);
-      if (!meshName) continue;
-      const mdfName = S.id2name.get(Number(arr[1]) >>> 0) || meshName;
-      jobs.push(load(meshName, { mdfName, tag: cat, style: st, part, alts: [meshName] }));
+      // 主件 + 子件都要装：915 个部件两者都有（少了子件就是「显示不全」），
+      // 另有 99 个部件只有子件（arr[0]=0），漏掉就整件看不见
+      const mainName = S.id2name.get(Number(arr[0]) >>> 0);
+      const mainSkin = S.id2name.get(Number(arr[1]) >>> 0);
+      const subName = S.id2name.get(Number(arr[2]) >>> 0);
+      const subSkin = S.id2name.get(Number(arr[3]) >>> 0);
+      if (mainName) jobs.push(load(mainName, { mdfName: mainSkin || mainName, tag: cat, style: st, part, alts: [mainName] }));
+      if (subName) jobs.push(load(subName, { mdfName: subSkin || subName, tag: cat, style: st, part, sub: true, alts: [subName] }));
     }
   }
 
@@ -259,22 +266,24 @@ export async function renderMannequin() {
   await Promise.all(jobs);
   if (seq !== S.mqSeq) return;      // 期间又切了一次性别/装备，这次结果作废
   show('mannequin', groups);        // 清场景 + 挂上去 + 取景 + 统计都归 scene.js
+  S.mqMeshes = allMeshes;           // 含子件，可见性刷新用
   registerGroups(groups);
   refreshMannequinVisibility();
   $('#vmsg').textContent = mannequinActive() ? '' : T('mq.tip');
 }
 
 export function refreshMannequinVisibility() {
-  // 原来遍历 root.children；现在场景里的网格登记在 S.groups（scene.clearScene 会清空）
-  for (const meshes of S.groups.values()) {
-    for (const mesh of meshes) {
-      const ud = mesh.userData || {};
-      if (!ud.style || !ud.part) continue;      // 身体/头部常显
-      const arr = ud.style.p && ud.style.p[ud.part];
-      if (!arr) continue;
-      const idx = (S.maskMode === 'sub' ? 5 : 4);
-      const m = toU64(arr[idx]);
-      mesh.visible = m == null ? true : (m & bitOf(ud.gid)) !== 0n;
-    }
+  // S.groups 不含子件网格（那是给高亮/拾取用的），所以这里用 renderMannequin 记的全量表
+  const list = (S.mqMeshes && S.mqMeshes.length) ? S.mqMeshes : [...S.groups.values()].flat();
+  for (const mesh of list) {
+    const ud = mesh.userData || {};
+    if (!ud.style || !ud.part) continue;        // 身体/头部常显
+    const arr = ud.style.p && ud.style.p[ud.part];
+    if (!arr) continue;
+    // 按网格自己的身份取掩码：子件网格看 SubPartsEnable(5)，主件看 PartsEnable(4)。
+    // 之前统一按 S.maskMode 取，主件/子件同屏时必有一半是错的。
+    const idx = ud.sub ? 5 : 4;
+    const m = toU64(arr[idx]);
+    mesh.visible = m == null ? true : (m & bitOf(ud.gid)) !== 0n;
   }
 }
