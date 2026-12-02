@@ -68,18 +68,22 @@ const T = (k, v) => I18N.t(k, v);
   await loadData();
   initViewer();
   initSplitters();
+  initTitleBar();
 })();
 
 function renderStatus() {
   const st = S.status || {};
   const chip = $('#chip');
-  $('#gameDir').textContent = st.gameDir || '';
-  if (!st.gameDir) { chip.className = 'chip warn'; chip.textContent = T('status.noGame'); }
-  else if (st.error) { chip.className = 'chip err'; chip.textContent = st.error; }
-  else { chip.className = 'chip ok'; chip.textContent = st.state || T('status.loading'); }
+  const gd = $('#gameDir');
+  if (gd) gd.textContent = st.gameDir || '';
+  if (chip) {
+    if (!st.gameDir) { chip.className = 'chip warn'; chip.textContent = T('status.noGame'); }
+    else if (st.error) { chip.className = 'chip err'; chip.textContent = st.error; }
+    else { chip.className = 'chip ok'; chip.textContent = st.state || T('status.loading'); }
+  }
   const mt = $('#loadMods'), mtl = $('#modToggle');
   if (mt) { mt.checked = !!st.mods; mtl.classList.toggle('on', !!st.mods); }
-  $('#pickDir').style.display = st.gameDir ? '' : '';
+  updateGate(st);
 }
 
 function wireTop() {
@@ -96,23 +100,16 @@ function wireTop() {
   if (mt) mt.onchange = async () => {
     const on = mt.checked;
     $('#modToggle').classList.toggle('on', on);
-    $('#chip').className = 'chip';
-    $('#chip').textContent = T('status.reloading');
+    const ch = $('#chip');
+    if (ch) { ch.className = 'chip'; ch.textContent = T('status.reloading'); }
     await fetch('/api/mods', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ on }),
     });
     setTimeout(() => location.reload(), 1500);
   };
-  $('#pickDir').onclick = () => {
-    // WebView2 里走原生目录选择；浏览器里退化成手填
-    if (window.chrome?.webview) window.chrome.webview.postMessage('pick-game-dir');
-    else {
-      const d = prompt('game folder', S.status?.gameDir || '');
-      if (d) fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dir: d }) })
-        .then(() => setTimeout(() => location.reload(), 1200));
-    }
-  };
+  const gp = $('#gatePick');
+  if (gp) gp.onclick = () => askGameDir();
   $('#q').oninput = e => { S.q = e.target.value.trim().toLowerCase(); renderList(); };
 }
 
@@ -147,8 +144,8 @@ async function loadData(tries = 0) {
     return loadData(tries + 1);
   }
   if (r.error) {
-    $('#chip').className = 'chip err';
-    $('#chip').textContent = T('err.' + r.error) || r.error;
+    const che = $('#chip');
+    if (che) { che.className = 'chip err'; che.textContent = T('err.' + r.error) || r.error; }
     $('#vmsg').textContent = T('err.' + r.error);
     return;
   }
@@ -165,10 +162,8 @@ async function loadData(tries = 0) {
   renderList();
   renderStatus();
   initMannequin();
-  const chipOk = $('#chip');
-  chipOk.className = 'chip ok';
-  chipOk.textContent = T('status.styles', { n: S.styles.length })
-    + (S.caps ? ` | BC7:${S.caps.bptc ? 'Y' : 'N'} BC5:${S.caps.rgtc ? 'Y' : 'N'} BC1:${S.caps.s3tc ? 'Y' : 'N'} GL2:${S.caps.webgl2 ? 'Y' : 'N'}` : '');
+  const sc = $('#stylesCount');
+  if (sc) sc.textContent = T('status.styles', { n: S.styles.length });
 }
 
 /* ---------------- 左栏列表 ---------------- */
@@ -1947,4 +1942,55 @@ function initSplitters() {
     alert(r && r.ok ? T('cache.done') : T('cache.fail'));
     location.reload();
   };
+}
+
+/* ---------- 游戏目录闸门 ---------- */
+function updateGate(st) {
+  const gate = $('#gate');
+  if (!gate) return;
+  const bad = !st || !st.gameDir || !!st.error;
+  gate.classList.toggle('show', bad);
+  const msg = $('#gateMsg');
+  if (msg && st && st.error && st.gameDir) msg.textContent = T('gate.badDir', { dir: st.gameDir });
+}
+
+function askGameDir() {
+  if (window.chrome?.webview) { window.chrome.webview.postMessage('pick-game-dir'); return; }
+  // 浏览器里退化成手填目录
+  const d = prompt('DD2 folder', S.status?.gameDir || '');
+  if (d) fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dir: d }) })
+    .then(() => setTimeout(() => location.reload(), 1200));
+}
+
+/* ---------- 自绘标题栏 ---------- */
+function initTitleBar() {
+  const inWv = !!window.chrome?.webview;
+  document.body.classList.toggle('frameless', inWv);
+
+  document.querySelectorAll('.drag').forEach(z => {
+    z.addEventListener('mousedown', e => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button,select,input,label')) return;
+      window.chrome?.webview?.postMessage('drag');
+    });
+    z.addEventListener('dblclick', e => {
+      if (e.target.closest('button,select,input,label')) return;
+      window.chrome?.webview?.postMessage('max');
+    });
+  });
+
+  document.querySelectorAll('#wctl button').forEach(b => {
+    b.onclick = () => window.chrome?.webview?.postMessage(b.dataset.w);
+  });
+
+  // 主进程回话（选目录结果）
+  window.chrome?.webview?.addEventListener('message', ev => {
+    const d = ev.data;
+    if (d?.type === 'gameErr') {
+      alert(T('gate.errPak', { f: d.detail }));
+    } else if (d?.type === 'gameOk') {
+      S.status = { ...(S.status || {}), gameDir: d.dir };
+      location.reload();
+    }
+  });
 }

@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using DD2.MME.Editor.Core;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -6,8 +7,71 @@ namespace DD2.MME.Editor.UI;
 
 public sealed class MainWindow : Form
 {
-    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size);
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+    private const int WM_NCLBUTTONDOWN = 0xA1;
+    private const int WM_NCHITTEST = 0x84;
+    private const int WM_GETMINMAXINFO = 0x24;
+    private const int HTCAPTION = 2;
+    private const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13,
+                      HTTOPRIGHT = 14, HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
+    private const int ResizeBorder = 6;
+
+    // 无边框窗口：四边/四角可拖拽改大小，最大化不盖任务栏
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_NCHITTEST && WindowState == FormWindowState.Normal)
+        {
+            base.WndProc(ref m);
+            if ((int)m.Result == 1)      // HTCLIENT
+            {
+                var p = PointToClient(new Point((short)(m.LParam.ToInt64() & 0xFFFF),
+                                                (short)((m.LParam.ToInt64() >> 16) & 0xFFFF)));
+                int b = ResizeBorder;
+                bool left = p.X <= b, right = p.X >= ClientSize.Width - b;
+                bool top = p.Y <= b, bottom = p.Y >= ClientSize.Height - b;
+                m.Result = (IntPtr)(left && top ? HTTOPLEFT : right && top ? HTTOPRIGHT :
+                                    left && bottom ? HTBOTTOMLEFT : right && bottom ? HTBOTTOMRIGHT :
+                                    left ? HTLEFT : right ? HTRIGHT : top ? HTTOP : bottom ? HTBOTTOM : 1);
+            }
+            return;
+        }
+        if (m.Msg == WM_GETMINMAXINFO)
+        {
+            var wa = Screen.FromControl(this).WorkingArea;
+            var mmi = Marshal.PtrToStructure<MINMAXINFO>(m.LParam);
+            mmi.ptMaxPosition = new POINT { X = wa.X - Location.X, Y = wa.Y - Location.Y };
+            mmi.ptMaxSize = new POINT { X = wa.Width, Y = wa.Height };
+            Marshal.StructureToPtr(mmi, m.LParam, false);
+        }
+        base.WndProc(ref m);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X, Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MINMAXINFO
+    {
+        public POINT ptReserved, ptMaxSize, ptMaxPosition, ptMinTrackSize, ptMaxTrackSize;
+    }
+
+    private void DragWindow()
+    {
+        ReleaseCapture();
+        SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero);
+    }
+
+    private void ToggleMax()
+        => WindowState = WindowState == FormWindowState.Maximized
+            ? FormWindowState.Normal : FormWindowState.Maximized;
 
     /// <summary>把原生标题栏刷成暗色，去掉顶上那条白杠。</summary>
     private void ApplyDarkTitleBar()
@@ -35,7 +99,7 @@ public sealed class MainWindow : Form
     {
         _host = host;
         Text = "DD2 MME 编辑器";
-        // 默认 1920×1080（客户区），屏幕装不下时退回工作区大小
+        FormBorderStyle = FormBorderStyle.None;   // 无系统标题栏，标题栏由页面自绘
         ClientSize = new Size(1920, 1080);
         MinimumSize = new Size(1100, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -73,8 +137,14 @@ public sealed class MainWindow : Form
 
             _web.CoreWebView2.WebMessageReceived += (_, e) =>
             {
-                var msg = e.TryGetWebMessageAsString();
-                if (msg == "pick-game-dir") PickGameDir();
+                switch (e.TryGetWebMessageAsString())
+                {
+                    case "drag": DragWindow(); break;
+                    case "min": WindowState = FormWindowState.Minimized; break;
+                    case "max": ToggleMax(); break;
+                    case "close": Close(); break;
+                    case "pick-game-dir": PickGameDir(); break;
+                }
             };
             _web.Source = new Uri(_host.Url!);
         }
@@ -93,8 +163,18 @@ public sealed class MainWindow : Form
         // 选的是 DD2.exe，取它所在目录作为游戏根目录
         var dir = Path.GetDirectoryName(dlg.FileName);
         if (string.IsNullOrWhiteSpace(dir)) return;
+
+        // 校验目录里真有游戏 pak，避免选到别的 exe
+        if (!File.Exists(Path.Combine(dir, "re_chunk_000.pak")))
+        {
+            _web.CoreWebView2?.PostWebMessageAsJson("{\"type\":\"gameErr\",\"detail\":\"re_chunk_000.pak\"}");
+            return;
+        }
+
         _host.Settings.GameDir = dir;
         _host.Settings.Save();
+        _web.CoreWebView2?.PostWebMessageAsJson(
+            "{\"type\":\"gameOk\",\"dir\":" + System.Text.Json.JsonSerializer.Serialize(dir) + "}");
         Task.Run(() => _host.LoadGame(dir));
     }
 }

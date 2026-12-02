@@ -250,5 +250,12 @@
     "confirm": "Clear material index cache and UI cache? It will rebuild on next start.",
     "done": "Cache cleared",
     "fail": "Failed"
+  },
+  "gate": {
+    "title": "Game folder required",
+    "tip": "Pick DD2.exe — the app validates the game paks next to it.",
+    "pick": "Choose DD2.exe",
+    "errPak": "No {f} in that folder — not the game root.",
+    "badDir": "Invalid folder: {dir}"
   }
 }

@@ -12,7 +12,7 @@
     get lang() { return lang; },
     async load(code) {
       try {
-        const r = await fetch('i18n/' + code + '.json', { cache: 'no-cache' });
+        const r = await fetch('i18n/' + code + '.json?v=' + Date.now(), { cache: 'no-store' });
         if (!r.ok) throw new Error('http ' + r.status);
         DICT[code] = await r.json();
       } catch (e) {
