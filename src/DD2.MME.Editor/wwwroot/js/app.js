@@ -1154,9 +1154,16 @@ function applyMask() {
 }
 
 function highlightGid(gid, on) {
-  const meshes = S.groups.get(gid);
-  if (!meshes) return;
+  let meshes = S.groups.get(gid) || [];
+  // 假人场景：同 gid 可能挂着多件装备，优先点亮当前样式/部件的那几块
+  if (meshes.length > 1 && S.cur) {
+    const cur = S.cur.s;
+    const own = meshes.filter(m => m.userData.style === cur || (!m.userData.style && m.userData.tag));
+    if (own.length) meshes = own;
+  }
+  if (!meshes.length) return;
   for (const mesh of meshes) {
+    if (!mesh.material?.emissive) continue;
     mesh.material.emissive.setHex(on ? 0x2a4a6a : 0x000000);
   }
   for (const sel of ['.prow[data-gid="' + gid + '"]', '.gitem[data-gid="' + gid + '"]']) {
@@ -1750,6 +1757,8 @@ function addMeshGroups(data, opt) {
     mesh.userData = { gid: g.gid, matIdx: g.mat, style: opt.style || null, part: opt.part || null, tag: opt.tag };
     root.add(mesh);
     meshes.push(mesh);
+    if (!S.groups.has(g.gid)) S.groups.set(g.gid, []);
+    S.groups.get(g.gid).push(mesh);
   }
   applyTexToMeshes(meshes, data, opt.mdfName, opt.alts);
   return meshes;
