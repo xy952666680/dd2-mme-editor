@@ -307,7 +307,12 @@ function renderEditor() {
   const jw = el('div', 'jsonwrap');
   box.appendChild(jw);
   renderCurrentJson(jw);
-  box.appendChild(renderActionBar());
+  // 操作条固定列底部：其余内容包进滚动区
+  const bar = renderActionBar();
+  const sc = el('div', 'ecscroll');
+  [...box.children].forEach(c => sc.appendChild(c));
+  box.appendChild(sc);
+  box.appendChild(bar);
 }
 
 function renderPart(box, k) {

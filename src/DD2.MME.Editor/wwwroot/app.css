@@ -54,7 +54,8 @@ input[type=search], input[type=text] { width: 100%; }
 main { display: grid; grid-template-columns: 2fr 2fr 3fr; height: calc(100% - 44px); }
 section { min-width: 0; height: 100%; overflow: hidden; }
 #colList { position: relative; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--panel); }
-#colEdit { position: relative; border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; }
+#colEdit { position: relative; border-right: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column; }
+.ecscroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding-bottom: 4px; }
 #colView { position: relative; display: flex; flex-direction: column; }
 #cvWrap { position: relative; flex: 1 1 auto; min-height: 0; }
 #cvWrap { position: relative; flex: 1; min-height: 220px; }
@@ -211,7 +212,7 @@ section { min-width: 0; height: 100%; overflow: hidden; }
                border: 1px solid #5d4a2f; border-radius: 999px; padding: 0 5px; line-height: 14px; }
 .srow.edited .badge { display: inline-block; }
 /* 操作条常驻在可视区底部 */
-.actionbar { position: sticky; bottom: 0; background: var(--bg); z-index: 5; }
+.actionbar { position: relative; flex: 0 0 auto; background: var(--bg); z-index: 5; border-top: 1px solid var(--line); }
 
 /* 部位件表：部位件 | 主件 | 子件 */
 .gtable { margin: 12px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0; }
