@@ -257,5 +257,11 @@
     "pick": "Choose DD2.exe",
     "errPak": "No {f} in that folder — not the game root.",
     "badDir": "Invalid folder: {dir}"
+  },
+  "win": {
+    "min": "Minimize",
+    "max": "Maximize",
+    "close": "Close",
+    "lang": "Language"
   }
 }

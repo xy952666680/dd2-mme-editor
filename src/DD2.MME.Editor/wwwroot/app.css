@@ -370,3 +370,6 @@ body.frameless { border: 0; }
 .gatebox h2 { margin: 0 0 10px; font-size: 16px; color: var(--fg); }
 .gatebox p { margin: 0 0 18px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
 .gatebox button { height: 32px; padding: 0 18px; font-size: 13px; }
+
+/* 模拟角色：两个性别复选框靠右 */
+#mqPanel .mqrow .mqchk:first-of-type { margin-left: auto; }
