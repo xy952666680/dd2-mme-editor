@@ -481,8 +481,12 @@ function renderPart(box, k) {
   // 假人模式下预览不进 loadMesh，这里保证编辑用的网格跟着“部位/主件子件”切
   if (mannequinActive()) setTimeout(ensurePartMeshForEditor, 0);
   if (!gids.length) {
-    glist.appendChild(el('div', 'empty', mannequinActive() ? T('mq.editingTip')
-      : (S.mesh ? T('viewer.none') : T('viewer.loading'))));
+    let tip = T('viewer.loading');
+    if (S.meshMissing === 'sub') tip = T('viewer.noSub');      // 子件没设网格
+    else if (S.meshMissing === 'none') tip = T('viewer.none');  // 主件没设网格
+    else if (S.mesh) tip = T('viewer.none');
+    else if (mannequinActive()) tip = T('mq.editingTip');
+    glist.appendChild(el('div', 'empty', tip));
   }
   for (const gid of gids) {
     const row = el('div', 'gtrow gitem');
@@ -760,8 +764,14 @@ async function ensurePartMeshForEditor() {
   const v = S.cur?.p?.[S.part];
   if (!v) return;
   const idx = S.maskMode === 'sub' ? 2 : 0;
-  const name = S.id2name.get(Number(v[idx]) >>> 0) || S.id2name.get(Number(v[0]) >>> 0);
-  if (!name) return;
+  let name = S.id2name.get(Number(v[idx]) >>> 0);
+  if (!name && S.maskMode !== 'sub') name = S.id2name.get(Number(v[0]) >>> 0);
+  if (!name) {                                  // 子件没设网格 → 中栏显示「无」
+    S.mesh = null; S.meshName = null;
+    S.meshMissing = S.maskMode === 'sub' ? 'sub' : 'none';
+    renderEditor();
+    return;
+  }
   if (S.mesh && S.meshName === name) return;    // 已经是这个网格就不重复拉
   const d = await fetchMeshData(name);
   if (d) { S.mesh = d; S.meshName = name; renderEditor(); }
@@ -1021,9 +1031,11 @@ async function loadMesh() {
   const meshIdx = S.maskMode === 'main' ? 0 : 2;
   const name = S.id2name.get(Number(v[meshIdx]) >>> 0);
   S.meshFallback = false;
+  S.meshMissing = null;
   if (!name) {                      // 子件没设网格 → 预览清空
     clearScene();
     S.mesh = null;
+    S.meshMissing = S.maskMode === 'sub' ? 'sub' : 'none';   // 让中栏显示「无」而不是「正在读取」
     $('#vmsg').textContent = T(S.maskMode === 'sub' ? 'viewer.noSub' : 'viewer.none');
     $('#vstats').textContent = '';
     if ($('#plist')) renderRows($('#plist')); else renderEditor();
@@ -1038,6 +1050,7 @@ async function loadMesh() {
   }
   S.mesh = data;
   S.meshName = name;
+  S.meshMissing = null;
   S.subMesh = null;
   buildGeometry(data);
   // 主件模式：可选把子件网格一起画出来
