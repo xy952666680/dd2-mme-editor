@@ -287,5 +287,11 @@
     "max": "最大化",
     "close": "关闭",
     "lang": "界面语言"
+  },
+  "common": {
+    "ok": "确定",
+    "cancel": "取消",
+    "confirmTitle": "确认",
+    "noticeTitle": "提示"
   }
 }

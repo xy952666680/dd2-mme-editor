@@ -287,5 +287,11 @@
     "max": "最大化",
     "close": "閉じる",
     "lang": "表示言語"
+  },
+  "common": {
+    "ok": "OK",
+    "cancel": "キャンセル",
+    "confirmTitle": "確認",
+    "noticeTitle": "お知らせ"
   }
 }

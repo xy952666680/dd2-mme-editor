@@ -287,5 +287,11 @@
     "max": "Maximize",
     "close": "Close",
     "lang": "Language"
+  },
+  "common": {
+    "ok": "OK",
+    "cancel": "Cancel",
+    "confirmTitle": "Confirm",
+    "noticeTitle": "Notice"
   }
 }

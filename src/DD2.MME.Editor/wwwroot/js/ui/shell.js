@@ -3,6 +3,7 @@
 
 import { $, T } from '../core/util.js';
 import { S } from '../core/state.js';
+import { dialogConfirm, dialogAlert } from './dialog.js';
 import { loadData } from '../core/api.js';
 import { fillCats, fillGenders, renderList } from '../ui/list.js';
 import { renderEditor } from '../editor/fields.js';
@@ -98,11 +99,11 @@ export function initSplitters() {
   // 清空缓存
   const cc = document.getElementById('clearCache');
   if (cc) cc.onclick = async () => {
-    if (!confirm(T('cache.confirm'))) return;
+    if (!(await dialogConfirm(T('cache.confirm'), { danger: true }))) return;
     const r = await fetch('/api/clear-cache', { method: 'POST' }).then(x => x.json()).catch(() => null);
     S.texCache.clear(); S.mdfCache.clear(); S.matCand.clear(); S.geoCache.clear(); S.deps.clear(); S.meshComp.clear();
     localStorage.removeItem('mmMeshFilter'); localStorage.removeItem('mmColW');
-    alert(r && r.ok ? T('cache.done') : T('cache.fail'));
+    await dialogAlert(r && r.ok ? T('cache.done') : T('cache.fail'));
     location.reload();
   };
 }
@@ -133,7 +134,7 @@ export function initTitleBar() {
     const d = ev.data;
     if (d?.type === 'gameErr') {
       picking = false;
-      alert(T('gate.errPak', { f: d.detail }));
+      dialogAlert(T('gate.errPak', { f: d.detail }));
     } else if (d?.type === 'gameOk') {
       picking = false;
       S.status = { ...(S.status || {}), gameDir: d.dir };
@@ -214,6 +215,6 @@ export function installProbe() {
     $('#gateMsg').textContent = T('gate.installing');
     window.chrome.webview.postMessage('install-probe');
   } else {
-    alert(T('gate.onlyInApp'));
+    dialogAlert(T('gate.onlyInApp'));
   }
 }

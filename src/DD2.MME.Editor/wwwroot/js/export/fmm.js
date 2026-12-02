@@ -3,12 +3,13 @@
 import { S } from '../core/state.js';
 import { el, T } from '../core/util.js';
 import { postJSON } from '../core/api.js';
+import { dialogConfirm, dialogAlert } from '../ui/dialog.js';
 import { hooks } from '../core/hooks.js';
 import { diffStyle, editedStyles, jsonPathOf, downloadText, updateEditedMarks } from './diff.js';
 
 export async function packFmm() {
   const list = editedStyles();
-  if (!list.length) { alert(T('pack.nothing')); return; }
+  if (!list.length) { await dialogAlert(T('pack.nothing')); return; }
 
   // 先选保存位置（另存为），默认文件名 MME_JSON_v1.0.zip
   const target = await saveFileNative('MME_JSON_v1.0.zip', 'zip');
@@ -32,12 +33,12 @@ export async function packFmm() {
     const dir = await pickModsDir();
     if (!dir) return;
     const set = await postJSON('/api/modsdir', { dir });
-    if (!set.ok) { alert(T('err.dir_not_found')); return; }
+    if (!set.ok) { await dialogAlert(T('err.dir_not_found')); return; }
     if (S.status) S.status.modsDir = dir;
     r = await postJSON('/api/pack', { name, files });
   }
-  if (r.path) alert(T('pack.done', { n: list.length, path: r.path }));
-  else alert(T('pack.failed', { err: r.error || '?' }));
+  if (r.path) await dialogAlert(T('pack.done', { n: list.length, path: r.path }));
+  else await dialogAlert(T('pack.failed', { err: r.error || '?' }));
 }
 
 /* 原生「另存为」对话框：返回用户选的完整路径，取消返回 null。
@@ -89,14 +90,14 @@ export function renderActionBar() {
     if (window.chrome?.webview) {
       if (!target) return;                       // 取消
       const r = await postJSON('/api/save-file', { path: target, content: text });
-      if (!r.ok) alert(T('pack.failed', { err: r.error || '?' }));
+      if (!r.ok) await dialogAlert(T('pack.failed', { err: r.error || '?' }));
       return;
     }
     downloadText(defaultName, text);             // 浏览器里调试：直接下载
   };
   const resetOne = el('button', null, T('action.reset'));
   resetOne.disabled = !d;
-  resetOne.onclick = () => { if (confirm(T('action.clearOneAsk', { name: S.cur.s }))) clearStyle(S.cur); };
+  resetOne.onclick = async () => { if (await dialogConfirm(T('action.clearOneAsk', { name: S.cur.s }), { danger: true, okText: T('common.ok') })) clearStyle(S.cur); };
   r1.append(expJson, resetOne);
   wrap.appendChild(r1);
 
@@ -109,7 +110,7 @@ export function renderActionBar() {
   pack.onclick = packFmm;
   const resetAll = el('button', 'danger', T('action.reset') + (n ? ' (' + n + ')' : ''));
   resetAll.disabled = n === 0;
-  resetAll.onclick = () => { if (confirm(T('action.clearAllAsk', { n }))) clearAll(); };
+  resetAll.onclick = async () => { if (await dialogConfirm(T('action.clearAllAsk', { n }), { danger: true })) clearAll(); };
   r2.append(pack, resetAll);
   const openBtn = el('button', 'ghost', T('json.openModsShort'));
   openBtn.onclick = async () => {
@@ -117,7 +118,7 @@ export function renderActionBar() {
       const dir = await pickModsDir();
       if (!dir) return;
       const set = await postJSON('/api/modsdir', { dir });
-      if (!set.ok) { alert(T('err.dir_not_found')); return; }
+      if (!set.ok) { await dialogAlert(T('err.dir_not_found')); return; }
       if (S.status) S.status.modsDir = dir;
     }
     fetch('/api/open?what=mods');

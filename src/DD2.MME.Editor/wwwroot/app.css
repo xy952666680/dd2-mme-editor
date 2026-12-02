@@ -384,3 +384,14 @@ body.frameless { border: 0; }
 /* 分组行整行可点 */
 .gitem.clk { cursor: pointer; }
 .gitem.clk .nm, .gitem.clk .gno, .gitem.clk .v { user-select: none; }
+
+/* 应用内确认框（复用 .gate 遮罩） */
+.gate.dialog { z-index: 80; }
+.dlgbox { width: 420px; text-align: left; }
+.dlgbox h2 { text-align: left; font-size: 15px; margin-bottom: 8px; }
+.dlgmsg { margin: 0 0 18px !important; color: var(--fg) !important; font-size: 13px !important;
+          line-height: 1.6; white-space: pre-wrap; text-align: left; }
+.dlgbox .gaterow { justify-content: flex-end; }
+.dlgbox .gaterow button { min-width: 96px; }
+.dlgbox button.danger { color: var(--danger); border-color: #5d2f2f; }
+.dlgbox button.danger:hover { background: #3a1f1f; }
