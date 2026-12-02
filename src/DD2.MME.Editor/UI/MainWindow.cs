@@ -82,6 +82,8 @@ public sealed class MainWindow : Form
             // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE（Win10 2004+）；19 = 早期预览版编号
             if (DwmSetWindowAttribute(Handle, 20, ref on, sizeof(int)) != 0)
                 DwmSetWindowAttribute(Handle, 19, ref on, sizeof(int));
+            int round = 2;   // DWMWA_WINDOW_CORNER_PREFERENCE = ROUND（Win11）
+            DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int));
         }
         catch { /* 老系统不支持就算了，不影响功能 */ }
     }
@@ -93,7 +95,40 @@ public sealed class MainWindow : Form
     }
 
     private readonly AppHost _host;
-    private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
+    private readonly WebView2Ex _web = new() { Dock = DockStyle.Fill };
+
+    /// <summary>WebView2 的窗口会吃掉边缘的 WM_NCHITTEST，必须由它自己回报缩放热区。</summary>
+    private sealed class WebView2Ex : WebView2
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct RECT { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr h, out RECT r);
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_NCHITTEST && FindForm()?.WindowState == FormWindowState.Normal)
+            {
+                // 全部按物理像素算：ClientSize/PointToClient 在 PerMonitorV2 下是 DIP，跟 lParam 对不上
+                GetWindowRect(Handle, out var wr);
+                GetClientRect(Handle, out var cr);
+                int x = (short)(m.LParam.ToInt64() & 0xFFFF) - wr.Left;
+                int y = (short)((m.LParam.ToInt64() >> 16) & 0xFFFF) - wr.Top;
+                int b = ResizeBorder;
+                bool left = x <= b, right = x >= cr.Right - b;
+                bool top = y <= b, bottom = y >= cr.Bottom - b;
+                if (left || right || top || bottom)
+                {
+                    m.Result = (IntPtr)(left && top ? HTTOPLEFT : right && top ? HTTOPRIGHT :
+                                        left && bottom ? HTBOTTOMLEFT : right && bottom ? HTBOTTOMRIGHT :
+                                        left ? HTLEFT : right ? HTRIGHT : top ? HTTOP : HTBOTTOM);
+                    return;
+                }
+            }
+            base.WndProc(ref m);
+        }
+    }
 
     public MainWindow(AppHost host)
     {
