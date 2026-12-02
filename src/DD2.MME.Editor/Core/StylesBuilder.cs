@@ -69,8 +69,10 @@ public sealed class StylesBuilder
         var p12 = Path.Combine(dbDir, "001_probe12.json");
         var p13 = Path.Combine(dbDir, "001_probe13.json");
         // 合并版探针（新）：单文件包含全部分类，两个分支按前缀各自过滤，所以两边都指向它
-        var merged = Path.Combine(dbDir, "001_probe.json");
-        if (File.Exists(merged))
+        var merged = new[] { "mme_edit_probe.json", "001_probe.json" }
+            .Select(f => Path.Combine(dbDir, f))
+            .FirstOrDefault(File.Exists);
+        if (merged != null)
         {
             p12 = merged;
             p13 = merged;

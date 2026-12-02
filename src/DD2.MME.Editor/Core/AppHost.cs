@@ -39,9 +39,11 @@ public sealed class AppHost
         var refDir = Path.Combine(gameDir, "reframework");
         var auto = Path.Combine(refDir, "autorun");
         var data = Path.Combine(refDir, "data");
-        var lua = File.Exists(Path.Combine(auto, "zz_001_probe.lua")) ||
+        var lua = File.Exists(Path.Combine(auto, "mme_edit_probe.lua")) ||
+                  File.Exists(Path.Combine(auto, "zz_001_probe.lua")) ||
                   File.Exists(Path.Combine(auto, "zz_001_probe12.lua"));
-        var json = File.Exists(Path.Combine(data, "001_probe.json")) ||
+        var json = File.Exists(Path.Combine(data, "mme_edit_probe.json")) ||
+                   File.Exists(Path.Combine(data, "001_probe.json")) ||
                    File.Exists(Path.Combine(data, "001_probe12.json")) ||
                    File.Exists(Path.Combine(data, "001_probe13.json"));
         return (Directory.Exists(refDir), lua, json, false);
@@ -65,7 +67,7 @@ public sealed class AppHost
         Directory.CreateDirectory(auto);
 
         var changed = false;
-        foreach (var f in new[] { "zz_001_probe.lua" })
+        foreach (var f in new[] { "mme_edit_probe.lua" })
         {
             var s = Path.Combine(srcDir, f);
             if (!File.Exists(s)) continue;

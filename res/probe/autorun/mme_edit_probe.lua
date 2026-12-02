@@ -1,5 +1,5 @@
--- 001 probe: 一次导出全部装备样式（上衣/裤子/头盔/披风/背包/面饰/内衣）
--- 输出：reframework/data/001_probe.json
+-- MME 编辑探针: 一次导出全部装备样式（上衣/裤子/头盔/披风/背包/面饰/内衣）
+-- 输出：reframework/data/mme_edit_probe.json
 -- 说明：原来的 probe12 + probe13 合并成这一份；分类靠 key 前缀（Tops|Tops_205|Female），
 --       编辑器按前缀分流，所以单文件即可。
 local function enum_table(tn)
@@ -154,13 +154,13 @@ re.on_application_entry("UpdateBehavior", function()
 
 	if ok and res.db_ok then
 		done = true
-		json.dump_file("001_probe.json", res)
-		print("[001probe] ok styles=" .. tostring(res.count))
+		json.dump_file("mme_edit_probe.json", res)
+		print("[mme_edit_probe] ok styles=" .. tostring(res.count))
 	elseif ticks > 14400 then
 		done = true
-		json.dump_file("001_probe.json", res)
-		print("[001probe] timeout, partial=" .. tostring(res.count))
+		json.dump_file("mme_edit_probe.json", res)
+		print("[mme_edit_probe] timeout, partial=" .. tostring(res.count))
 	else
-		print("[001probe] retry: " .. tostring(err))
+		print("[mme_edit_probe] retry: " .. tostring(err))
 	end
 end)
