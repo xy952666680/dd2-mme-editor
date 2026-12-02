@@ -126,6 +126,8 @@ let editGroup = null;
 
 export async function loadMesh() {
   if (hooks.mannequinActive()) { $('#vmsg').textContent = ''; hooks.renderMannequin(); return; }
+  const seq = (S.editSeq = (S.editSeq || 0) + 1);   // 过期请求作废（快速切部位/切样式时）
+  const myPart = S.part, myCur = S.cur;
   const v = S.cur?.p?.[S.part];
   if (!v || S.part === 'other') {
     show('edit', []);
@@ -147,6 +149,7 @@ export async function loadMesh() {
   }
   $('#vmsg').textContent = T('viewer.loading');
   const data = await apiMesh(name);
+  if (seq !== S.editSeq || S.part !== myPart || S.cur !== myCur) return;   // 期间切走了，丢弃这次结果
   if (data.error) {
     show('edit', []);
     $('#vmsg').textContent = T('err.' + data.error, { name });

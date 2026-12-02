@@ -25,12 +25,25 @@ export function renderEditor() {
   const tabs = el('div', 'tabs');
   for (const k of Object.keys(s.p)) {
     const b = el('button', k === S.part ? 'on' : '', partLabel(k) + ' ' + k.toUpperCase());
-    b.onclick = () => { S.part = k; renderEditor(); hooks.loadMesh(); };
+    b.dataset.part = k;
     tabs.appendChild(b);
   }
   const bOther = el('button', S.part === 'other' ? 'on' : '', T('btn.other'));
-  bOther.onclick = () => { S.part = 'other'; renderEditor(); };
+  bOther.dataset.part = 'other';
   tabs.appendChild(bOther);
+  // 事件委托：整个 tabs 容器只挂一个 handler。
+  // 每次切换都会 renderEditor() 重建按钮，若把 onclick 挂在按钮上，
+  // 快速连点或点在“即将被替换的按钮”上时点击可能落空（表现成“点不回 LG”）。
+  tabs.onclick = e => {
+    const b = e.target.closest('button[data-part]');
+    if (!b || !tabs.contains(b)) return;
+    const k = b.dataset.part;
+    if (k === S.part) return;                 // 点当前页不做无谓重建
+    S.part = k;
+    for (const btn of tabs.children) btn.classList.toggle('on', btn === b);
+    renderEditor();
+    if (k !== 'other') hooks.loadMesh();       // 其他页没有网格
+  };
   box.appendChild(tabs);
 
   if (S.part === 'other') renderOther(box);
