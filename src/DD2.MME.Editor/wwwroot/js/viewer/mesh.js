@@ -101,7 +101,7 @@ export function pickMaterial(meshName, cand) {
 }
 
 /* 造 Group：几何 + 材质。不碰 root，也不写 S.groups（show 里的 clearScene 会清表，登记放在 show 之后） */
-function buildGeometry(data, append = false, host = null) {
+export function buildGeometry(data, append = false, host = null) {
   const group = host || new THREE.Group();
   const bbox = new THREE.Box3();
   data.groups.forEach(g => {

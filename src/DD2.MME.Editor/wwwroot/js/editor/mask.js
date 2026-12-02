@@ -7,6 +7,7 @@ import { filterOf, saveFilters } from '../ui/list.js';
 import { loadMesh, ensurePartMeshForEditor, ensureMatCandidates, pickMaterial, meshCandidates, mdfCandidates, ensureDeps, applyMask } from '../viewer/mesh.js';
 import { mannequinActive } from '../viewer/mannequin.js';
 import { highlightGid } from '../viewer/scene.js';
+import { groupRow, gidsOf, setRowHighlight, groupName } from '../ui/groups.js';
 
 const SCOPES = [
   ['ALL', 'filter.all'],
@@ -99,7 +100,7 @@ export function renderPart(box, k) {
   box.appendChild(f);
 
   // ---------- 部位件：主件/子件 切换 + 单掩码 + 分组 ----------
-  const gids = gidsOfMesh();
+  const gids = gidsOf(S.mesh);
   const table = el('div', 'gtable');
 
   const segRow = el('div', 'gtrow');
@@ -171,30 +172,15 @@ export function renderPart(box, k) {
     glist.appendChild(el('div', 'empty', tip));
   }
   for (const gid of gids) {
-    const row = el('div', 'gtrow gitem');
-    row.dataset.gid = gid;
-    const cell = el('div', 'cell left');
-    const cb = el('input'); cb.type = 'checkbox'; cb.dataset.mode = S.maskMode;
-    cb.checked = bitSet(S.maskMode, gid);
-    cb.onchange = () => { toggleBit(S.maskMode, gid, cb.checked); syncInputs(); applyMask(); hooks.renderList(); };
-    cell.appendChild(cb);
-    const sw = el('span', 'sw');
-    sw.style.background = '#' + S.palette[gid % S.palette.length].toString(16).padStart(6, '0');
-    cell.appendChild(sw);
-    cell.appendChild(el('span', 'gno', 'G' + gid));
-    cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
-    cell.appendChild(el('span', 'v', maskHex(bitOf(gid)).replace(/^0x0+/, '0x')));
-    row.appendChild(cell);
-    paintRow(row, gid);
-    row.onmouseenter = () => highlightGid(gid, true);
-    row.onmouseleave = () => highlightGid(gid, false);
-    // 整行可点：点名称/色块/位值都能切换勾选
-    row.classList.add('clk');
-    row.onclick = e => {
-      if (e.target === cb || e.target.closest('input')) return;   // 复选框自己会触发 change
-      cb.checked = !cb.checked;
-      cb.dispatchEvent(new Event('change', { bubbles: true }));
-    };
+    const row = groupRow({
+      gid,
+      checked: bitSet(S.maskMode, gid),
+      mode: S.maskMode,
+      onChange: (g, on) => { toggleBit(S.maskMode, g, on); syncInputs(); applyMask(); hooks.renderList(); },
+      onHover: (g, on) => highlightGid(g, on),
+    });
+    row.onmouseenter = () => { highlightGid(gid, true); setRowHighlight(gid, true); };
+    row.onmouseleave = () => { highlightGid(gid, false); setRowHighlight(gid, false); };
     glist.appendChild(row);
   }
   // 主件 + 显示子件：子件的分组也要能看到（只读，避免和主件掩码混淆）
@@ -205,22 +191,11 @@ export function renderPart(box, k) {
       sh.appendChild(el('span', 'nm dim', T('mask.subGroups')));
       glist.appendChild(sh);
       for (const gid of subGids) {
-        const row = el('div', 'gtrow gitem sub');
-        row.dataset.gid = gid;
-        row.dataset.sub = '1';
-        const cell = el('div', 'cell left');
-        const cb = el('input'); cb.type = 'checkbox'; cb.disabled = true;
-        cb.checked = bitSet('sub', gid);
-        cell.appendChild(cb);
-        const sw = el('span', 'sw');
-        sw.style.background = '#' + S.palette[gid % S.palette.length].toString(16).padStart(6, '0');
-        cell.appendChild(sw);
-        cell.appendChild(el('span', 'gno', 'G' + gid));
-        cell.appendChild(el('span', 'nm', flagNameOf(gid) || ''));
-        cell.appendChild(el('span', 'v', maskHex(bitOf(gid)).replace(/^0x0+/, '0x')));
-        row.appendChild(cell);
-        paintRow(row, gid, .06);
-        glist.appendChild(row);
+        glist.appendChild(groupRow({
+          gid, sub: true, disabled: true, alpha: .06,
+          checked: bitSet('sub', gid),
+          onHover: (g, on) => highlightGid(g, on),
+        }));
       }
     }
   }
@@ -307,30 +282,6 @@ function bitNames(mask, flagTable) {
   return out.length ? T('other.groups') + ' ' + out.join(', ') : T('other.noneSet');
 }
 
-/* 分组行底色：按调色板给一层淡色，悬停高亮时同一色系加深 */
-function paintRow(row, gid, baseAlpha = .10) {
-  const c = S.palette[gid % S.palette.length];
-  const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-  row.style.setProperty('--gb', `rgba(${r},${g},${b},${baseAlpha})`);
-  row.style.setProperty('--gh', `rgba(${r},${g},${b},0.45)`);
-  row.style.setProperty('--ge', `rgb(${r},${g},${b})`);
-}
-
-function gidsOfMesh() {
-  if (!S.mesh) return [];
-  return [...new Set(S.mesh.groups.map(g => g.gid))].sort((a, b) => a - b);
-}
-
-function flagNameOf(gid) {
-  // 位表里有名字就用名字，否则 G{n}
-  const tableName = { am: 'TopsAmPartFlags', bd: 'TopsBdPartFlags', bt: 'TopsBtPartFlags', wb: 'TopsWbPartFlags',
-                      lg: 'PantsLgPartFlags', wl: 'PantsWlPartFlags' }[S.part];
-  const arr = S.flags[tableName];
-  if (!arr) return '';
-  const hit = arr.find(([n, v]) => toU64(v) === bitOf(gid) && n !== 'ALL');
-  return hit ? hit[0] : '';
-}
-
 function syncRows() {
   const m = maskOf(S.maskMode);
   for (const row of document.querySelectorAll('.gitem')) {
@@ -384,7 +335,7 @@ function toggleBit(mode, gid, on) {
 }
 function setAllBits(mode, on) {
   let m = maskOf(mode) ?? 0n;
-  for (const gid of gidsOfMesh()) m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
+  for (const gid of gidsOf(S.mesh)) m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
   setMaskOf(mode, m & MASK64);
   syncInputs(); syncRows(); hooks.renderList();
 }

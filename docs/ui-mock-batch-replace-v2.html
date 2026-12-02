@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>批量组件替换 · UI 草图 v2</title>
+<style>
+  :root{
+    --bg:#14161a; --panel:#191c21; --panel2:#1e2228; --line:#272c34;
+    --fg:#d7dbe2; --muted:#7b8496; --accent:#4f8cff; --warn:#e0b050;
+    --src:#4f8cff; --dst:#e08a3c;
+    --mono:"JetBrains Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#0e1013;color:var(--fg);
+    font:12px/1.5 "Microsoft YaHei",-apple-system,Segoe UI,sans-serif}
+  .win{width:100%;max-width:960px;margin:0 auto;border:1px solid var(--line);
+       border-radius:8px;overflow:hidden;background:var(--bg);box-shadow:0 18px 50px #0008}
+
+  .title{height:36px;display:flex;align-items:center;gap:10px;padding:0 8px 0 12px;
+         background:var(--panel);border-bottom:1px solid var(--line)}
+  .title .name{font-size:12px;color:var(--muted);letter-spacing:.3px}
+  .title .sp{flex:1}
+  .tbtn{height:24px;padding:0 9px;border:1px solid var(--line);border-radius:5px;background:var(--panel2);
+        color:var(--fg);font:inherit;font-size:11px;cursor:pointer}
+  .tbtn.hot{border-color:#3f5f9e;background:#20304d;color:#bcd2ff}
+  .tbtn.hot::before{content:"⇄ ";opacity:.8}
+  .wctl{display:flex;gap:2px;margin-left:4px}
+  .wctl i{width:26px;height:24px;display:grid;place-items:center;color:var(--muted);
+          font-style:normal;font-size:11px;border-radius:4px}
+  .wctl i:hover{background:#262b33;color:var(--fg)}
+  .wctl i.x:hover{background:#8b2c2c;color:#fff}
+
+  .cols{display:grid;grid-template-columns:300px 288px 1fr;height:486px}
+  .col{min-width:0;min-height:0;display:flex;flex-direction:column;
+       border-right:1px solid var(--line);background:var(--bg)}
+  .col:last-child{border-right:0}
+  .chead{height:28px;display:flex;align-items:center;gap:6px;padding:0 10px;
+         border-bottom:1px solid var(--line);background:var(--panel);flex:none}
+  .chead b{font-size:11.5px;font-weight:600;letter-spacing:.4px}
+  .chead .n{font-size:10.5px;color:var(--muted)}
+  .chead .r{margin-left:auto;display:flex;gap:4px;align-items:center}
+  .mini{font-size:10.5px;color:var(--muted);border:1px solid var(--line);background:var(--panel2);
+        border-radius:4px;padding:1px 6px;cursor:pointer}
+  .mini:hover{color:var(--fg);border-color:#3a4048}
+
+  .filters{display:flex;gap:5px;padding:8px 10px 6px;border-bottom:1px dashed #232830;flex:none}
+  .filters select{flex:1;min-width:0;background:#101317;color:var(--fg);border:1px solid #333a44;
+      border-radius:5px;padding:4px 5px;font:inherit;font-size:11px}
+  .filters select:focus{outline:none;border-color:var(--accent)}
+
+  .pick{padding:0 10px 8px;border-bottom:1px solid var(--line);flex:none}
+  .pinput{display:flex;align-items:center;gap:6px;background:#101317;border:1px solid #333a44;
+          border-radius:5px;padding:5px 8px}
+  .pinput.focus{border-color:#2f4a78;box-shadow:0 0 0 2px #4f8cff18}
+  .pinput.dst{border-color:#5a4126}
+  .pinput select{flex:1;background:transparent;border:0;outline:none;
+          font-family:var(--mono);font-size:11px}
+  .pinput.focus select{color:#cfe0ff}
+  .pinput.dst select{color:#ffd7a8}
+  .pinput em{font-style:normal;font-size:10px;color:var(--muted);font-family:var(--mono);flex:none}
+  .chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-family:var(--mono);
+        border-radius:4px;padding:2px 6px;border:1px solid var(--line);color:var(--muted)}
+  .chip i{width:7px;height:7px;border-radius:2px;display:inline-block}
+  .chip.src{color:#bcd2ff;border-color:#2f4a78}
+  .chip.src i{background:var(--src)}
+  .chip.dst{color:#ffd7a8;border-color:#5a4126}
+  .chip.dst i{background:var(--dst)}
+  .chip.sub{color:#c6b8ff;border-color:#3b3557}
+  .chip.sub i{background:#8a7ad0}
+
+  .list{flex:1;min-height:0;overflow:auto;padding:2px 0}
+  .row{display:flex;align-items:center;gap:7px;padding:3px 10px;cursor:pointer}
+  .row:hover{background:#1b1f25}
+  .row input{width:12px;height:12px;accent-color:var(--accent);flex:none;pointer-events:none}
+  .tag{font-family:var(--mono);font-size:10.5px;color:#9fb2cc;flex:none}
+  .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nm.none{color:#5c6474}
+  .g{font-size:9.5px;color:#5f6a7d;flex:none}
+  .sub{font-size:9px;color:#b6a6ff;border:1px solid #3b3557;border-radius:3px;padding:0 3px;flex:none}
+
+  .mrow{display:flex;align-items:center;gap:6px;padding:3px 10px;border-bottom:1px solid #1c2026;cursor:pointer}
+  .mrow:hover{background:#1b1f25}
+  .mrow.on{background:#20304d;box-shadow:inset 2px 0 0 var(--accent)}
+  .mrow.changed .mselect{border-color:var(--dst);color:#ffd7a8}
+  .mselect{font-family:var(--mono);font-size:10px;background:#101317;color:#cfe0ff;
+           border:1px solid #333a44;border-radius:4px;padding:2px 3px;width:126px;flex:none}
+  .empty{padding:14px 12px;color:#5b6577;font-size:11px;line-height:1.7}
+
+  .view{flex:1;position:relative;background:
+     radial-gradient(120% 90% at 50% 0%, #232a34 0%, #14171c 60%, #101216 100%)}
+  .view .grid{position:absolute;inset:0;opacity:.3;
+     background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+     background-size:26px 26px}
+  .view svg.mq{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);height:78%}
+  .view .plate{position:absolute;left:10px;right:10px;bottom:8px;background:#0f1216d9;
+     border:1px solid var(--line);border-radius:6px;padding:6px 9px}
+  .view .plate .k{font-size:9.5px;color:var(--muted);letter-spacing:.4px}
+  .view .plate .v{font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .view .plate .v b{font-family:var(--mono);font-weight:600}
+  .view .badge{position:absolute;top:8px;left:10px;font-size:10px;padding:2px 7px;border-radius:10px;
+     background:#1b2330;border:1px solid #2f3b4e;color:#9fb2cc}
+  .view .badge.src{border-color:#2f4a78;background:#182541;color:#bcd2ff}
+  .view .badge.dst{border-color:#5a4126;background:#2b2318;color:#ffd7a8}
+  .legend{position:absolute;top:8px;right:10px;display:flex;flex-direction:column;gap:3px;
+     background:#0f1216b0;border:1px solid var(--line);border-radius:5px;padding:5px 7px}
+  .legend div{display:flex;align-items:center;gap:5px;font-size:9.5px;color:var(--muted)}
+  .legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+
+  .foot{height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;
+        background:var(--panel);border-top:1px solid var(--line)}
+  .foot .cnt{font-size:11px;color:var(--warn)}
+  .foot .sp{flex:1}
+  .btn{height:26px;padding:0 14px;border-radius:5px;border:1px solid var(--line);
+       background:var(--panel2);color:var(--fg);font:inherit;font-size:11.5px;cursor:pointer}
+  .btn.pri{background:#2b6bd8;border-color:#3f7de0;color:#fff}
+  .btn.gh{background:transparent;color:var(--muted)}
+  .legend2{margin:10px auto 26px;max-width:960px;color:#5b6577;font-size:11px;line-height:1.9}
+  .list::-webkit-scrollbar{width:9px}
+  .list::-webkit-scrollbar-thumb{background:#333a44;border-radius:5px;border:2px solid var(--bg)}
+  .list::-webkit-scrollbar-thumb:hover{background:#3f4854}
+</style>
+</head>
+<body>
+
+<div class="win">
+  <div class="title">
+    <span class="name">DD2 MME 编辑器</span>
+    <span class="sp"></span>
+    <button class="tbtn">中文</button>
+    <button class="tbtn hot">批量组件替换</button>
+    <span class="wctl"><i>─</i><i>▢</i><i class="x">✕</i></span>
+  </div>
+
+  <div class="cols">
+    <!-- 左 -->
+    <div class="col">
+      <div class="chead"><b>① 原组件</b><span class="n" id="srcN">pants_001_wl_f</span></div>
+      <div class="filters">
+        <select id="fCat"><option>下衣</option><option>上装</option><option>头盔</option><option>手甲</option><option>披风</option></select>
+        <select id="fPart"><option>裤子</option><option>腰部</option><option>子件</option><option>全部</option></select>
+        <select id="fSex"><option>女</option><option>男</option><option>全部</option></select>
+      </div>
+      <div class="pick">
+        <div class="pinput focus">
+          <select id="compSel"></select>
+          <em id="compId">#2478071057</em>
+        </div>
+        <div class="chips" id="chipsSrc"></div>
+      </div>
+      <div class="chead" style="background:#171a1f">
+        <b style="font-size:11px">涉及的装备</b><span class="n" id="selN">已选 5 / 23</span>
+        <span class="r"><button class="mini" id="allBtn">全选</button><button class="mini" id="noneBtn">全不选</button></span>
+      </div>
+      <div class="list" id="srcList"></div>
+    </div>
+
+    <!-- 中 -->
+    <div class="col">
+      <div class="chead"><b>② 替换为</b><span class="n" id="dstN">pants_805_wl_f</span></div>
+      <div class="filters">
+        <select id="tCat"><option>下衣</option><option>上装</option><option>头盔</option><option>手甲</option><option>披风</option></select>
+        <select id="tPart"><option>裤子</option><option>腰部</option><option>子件</option><option>全部</option></select>
+        <select id="tSex"><option>女</option><option>男</option><option>全部</option></select>
+      </div>
+      <div class="pick">
+        <div class="pinput dst">
+          <select id="compSel2"></select>
+          <em id="compId2">#2838786956</em>
+        </div>
+        <div class="chips" id="chipsDst"></div>
+      </div>
+      <div class="chead" style="background:#171a1f">
+        <b style="font-size:11px">替换后</b><span class="n" id="mirrorN">跟随左侧 5 件</span>
+        <span class="r"><button class="mini">材质全设默认</button></span>
+      </div>
+      <div class="list" id="dstList"></div>
+    </div>
+
+    <!-- 右 -->
+    <div class="col">
+      <div class="chead"><b>③ 预览</b><span class="n">主网格 + 子网格</span></div>
+      <div class="view">
+        <div class="grid"></div>
+        <svg class="mq" viewBox="0 0 120 260">
+          <defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#4a5464"/><stop offset="1" stop-color="#2b323c"/></linearGradient></defs>
+          <g fill="url(#mg)" opacity=".7">
+            <circle cx="60" cy="24" r="14"/>
+            <rect x="46" y="42" width="28" height="10" rx="4"/>
+            <path d="M40 52h40l5 44h-12l-1 26h-8V96h-8v26h-8l-1-26H34z"/>
+            <rect x="46" y="150" width="13" height="58" rx="6"/>
+            <rect x="61" y="150" width="13" height="58" rx="6"/>
+            <rect x="44" y="206" width="16" height="22" rx="6"/>
+            <rect x="60" y="206" width="16" height="22" rx="6"/>
+          </g>
+          <g id="gPants">
+            <path id="subDst" d="M44 150h32l2 24H42z" fill="#8a7ad0" fill-opacity="0" stroke="#8a7ad0" stroke-width="1.2" stroke-dasharray="3 3"/>
+            <path id="subSrc" d="M44 150h32l2 24H42z" fill="#8a7ad0" fill-opacity=".30" stroke="#8a7ad0" stroke-width="1.2"/>
+            <path id="pDst" d="M40 122h40l3 34-9 44h-9l-2-40h-4l-2 40h-9l-9-44z"
+                  fill="#e08a3c" fill-opacity="0" stroke="#e08a3c" stroke-width="1.4" stroke-dasharray="4 3"/>
+            <path id="pSrc" d="M40 122h40l3 34-9 44h-9l-2-40h-4l-2 40h-9l-9-44z"
+                  fill="#4f8cff" fill-opacity=".34" stroke="#4f8cff" stroke-width="1.4"/>
+          </g>
+        </svg>
+        <div class="badge src" id="pbadge">原 · Pants_001 守卫下装</div>
+        <div class="legend">
+          <div><i style="background:#4f8cff"></i>原组件·主</div>
+          <div><i style="background:#8a7ad0"></i>原组件·子</div>
+          <div><i style="background:#e08a3c"></i>目标组件</div>
+          <div><i style="background:#fff;box-shadow:0 0 5px #fff"></i>当前操作项</div>
+        </div>
+        <div class="plate">
+          <div class="k" id="pfrom">显示：原组件 pants_001_wl_f（主 + 子）</div>
+          <div class="v" id="ptext"><b>[Pants_001]</b> 守卫下装 · 女 · 腰部 <span style="color:#7b8496">（未替换）</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="cnt" id="footCnt">已勾 5 件 · 将替换 5 处引用</span>
+    <span class="sp"></span>
+    <button class="btn gh">取消</button>
+    <button class="btn pri">执行替换</button>
+  </div>
+</div>
+
+<div class="legend2">
+  左边点<b>整行</b>就勾/取消（不靠复选框、也不高亮）；中栏只列左边勾上的，<b>当前操作项高亮</b>；
+  右栏 3D 常显<b>主网格 + 子网格</b>，颜色对应：原主=蓝 / 原子=紫 / 目标=橙。
+</div>
+
+<script>
+const COMPS = {
+  '下衣|裤子|女': [
+    ['pants_001_wl_f', 2478071057, 23],
+    ['pants_523_wl_f', 3119273789, 31],
+    ['pants_805_wl_f', 2838786956, 4],
+    ['pants_001_lg_f', 3123540899, 19],
+  ],
+  '下衣|腰部|女': [['pants_015_wl_f',1789869021,12],['pants_523_wl_f',3119273789,31]],
+  '下衣|子件|女': [['pants_001_wl_f_sub',4194652510,9],['pants_523_wl_f_sub',4178801580,6]],
+  '上装|腰部|女': [['tops_001_wb_f', 4194652510, 18]],
+  '头盔|全部|女': [['helm_506_f', 3883697478, 1]],
+};
+
+const DATA = [
+  ['Pants_001','守卫下装','女','wl',false,'pants_001_wl_f_00',true],
+  ['Pants_006','毛皮腿甲','女','wl',false,'pants_001_wl_f_01',true],
+  ['Pants_225','荒野裹腿','女','wl',false,'pants_001_wl_f_02',true],
+  ['Pants_255','鞣皮靴','女','wl',false,'pants_001_wl_f_03',false],
+  ['Pants_271','工人裤','女','wl',true ,'pants_001_wl_f_04',true],
+  ['Pants_273','刺客下装','女','wl',false,'pants_001_wl_f_00',false],
+  ['Pants_285','佣兵腿铠','女','wl',false,'pants_001_wl_f_05',false],
+  ['Pants_300','黑暗金属腿甲','女','wl',false,'pants_001_wl_f_06',false],
+  ['Pants_2302','(无名称)','女','wl',true ,'pants_001_wl_f_00',false],
+  ['Pants_2345','(无名称)','女','wl',false,'pants_001_wl_f_00',false],
+  ['Pants_4010','(无名称)','女','wl',false,'pants_001_wl_f_10',false],
+  ['Pants_4070','(无名称)','女','wl',false,'pants_001_wl_f_12',false],
+  ['Pants_4080','(无名称)','女','wl',false,'pants_001_wl_f_13',false],
+  ['Pants_4120','(无名称)','女','wl',false,'pants_001_wl_f_20',false],
+  ['Pants_4180','(无名称)','女','wl',false,'pants_001_wl_f_21',false],
+  ['Pants_274','(无名称)','女','wl',false,'pants_001_wl_f_00',false],
+  ['Pants_280','(无名称)','女','wl',false,'pants_001_wl_f_00',false],
+  ['Pants_2306','(无名称)','女','wl',true ,'pants_001_wl_f_00',false],
+  ['Pants_4100','(无名称)','女','wl',true ,'pants_001_wl_f_00',false],
+  ['Pants_4011','(无名称)','女','wl',false,'pants_001_wl_f_11',false],
+  ['Pants_4081','(无名称)','女','wl',false,'pants_001_wl_f_14',false],
+  ['Pants_4140','(无名称)','女','wl',false,'pants_001_wl_f_22',false],
+  ['Pants_4150','(无名称)','女','wl',false,'pants_001_wl_f_23',false],
+];
+const NM = s => s && s !== '(无名称)';
+const mk = (t,c,h) => { const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e; };
+
+let state = DATA.map(d => ({ d, on: d[6], mat: 'pants_805_wl_f_00', changed: false }));
+let curIdx = -1;  // 没点之前不动中栏高亮
+
+const srcList = document.getElementById('srcList');
+const dstList = document.getElementById('dstList');
+
+function renderSrc() {
+  srcList.innerHTML = '';
+  state.forEach((it, i) => {
+    const [style,item,g,part,isSub] = it.d;
+    const row = mk('div','row');
+    const cb = mk('input'); cb.type='checkbox'; cb.checked = it.on;
+    row.appendChild(cb);
+    row.appendChild(mk('span','tag','['+style+']'));
+    row.appendChild(mk('span','nm'+(NM(item)?'':' none'), NM(item)?item:'(无名称)'));
+    if (isSub) row.appendChild(mk('span','sub','子件'));
+    row.appendChild(mk('span','g',g+' · '+part));
+    row.onclick = () => {
+      it.on = !it.on; cb.checked = it.on;
+      if (!it.on && focus === 'item' && curIdx === i) { curIdx = -1; previewComponent('dst'); }
+      renderDst(); refreshCounts();
+    };
+    srcList.appendChild(row);
+  });
+}
+
+function renderDst() {
+  dstList.innerHTML = '';
+  const picked = state.map((it,i)=>({it,i})).filter(x=>x.it.on);
+  if (!picked.length) {
+    dstList.appendChild(mk('div','empty','左边一件都没勾。<br>勾上要替换的装备，这里就跟着列出来。'));
+    return;
+  }
+  picked.forEach(({it,i}) => {
+    const [style,item,g,part,isSub] = it.d;
+    const row = mk('div','mrow' + (i===curIdx?' on':'') + (it.changed?' changed':''));
+    row.appendChild(mk('span','tag','['+style+']'));
+    row.appendChild(mk('span','nm'+(NM(item)?'':' none'), NM(item)?item:'(无名称)'));
+    const sel = mk('select','mselect');
+    const base = compDst ? compDst.name : 'pants_805_wl_f';
+    [base+'_00', base+'_01', base+'_02', base+'_10']
+      .forEach(o => { const op=mk('option',null,o); op.value=o; sel.appendChild(op); });
+    const keep = mk('option',null,it.d[5]+' ←保持'); keep.value=it.d[5]; sel.appendChild(keep);
+    // 换了目标组件后，旧材质名可能已经不在候选里 → 落回默认，别显示成空框
+    if (![...sel.options].some(o => o.value === it.mat)) {
+      it.mat = base + '_00';
+      it.changed = false;
+    }
+    sel.value = it.mat;
+    sel.onchange = () => {
+      it.mat = sel.value;
+      it.changed = sel.value !== ((compDst ? compDst.name : 'pants_805_wl_f') + '_00');
+      curIdx = i; previewItem(i); renderDst();
+    };
+    row.appendChild(sel);
+    row.onclick = e => { if (e.target===sel) return; curIdx=i; previewItem(i); renderDst(); };
+    dstList.appendChild(row);
+  });
+}
+
+function refreshCounts(){
+  const n = state.filter(s=>s.on).length;
+  document.getElementById('selN').textContent='已选 '+n+' / '+state.length;
+  document.getElementById('mirrorN').textContent='跟随左侧 '+n+' 件';
+  document.getElementById('footCnt').textContent='已勾 '+n+' 件 · 将替换 '+n+' 处引用';
+}
+document.getElementById('allBtn').onclick=()=>{state.forEach(s=>s.on=true);renderSrc();renderDst();refreshCounts();};
+document.getElementById('noneBtn').onclick=()=>{state.forEach(s=>s.on=false);renderSrc();renderDst();refreshCounts();};
+
+/* ---------- 3D 三档焦点：原组件 / 目标组件 / 某件装备 ---------- */
+let focus = 'src';           // 'src' | 'dst' | 'item'
+let compSrc = null, compDst = null;   // 当前实际选中的组件 {name,id,refs}
+
+function setBadge(cls, text){ const b=document.getElementById('pbadge'); b.className='badge '+cls; b.textContent=text; }
+function setPlate(k, html){ document.getElementById('pfrom').textContent=k; document.getElementById('ptext').innerHTML=html; }
+
+function previewComponent(kind){
+  focus = kind;
+  const c = kind === 'src' ? compSrc : compDst;
+  if (!c) return;
+  const subName = c.name.endsWith('_sub') ? c.name : c.name + '_sub';
+  setBadge(kind, (kind==='src'?'原组件 · ':'目标组件 · ') + c.name);
+  setPlate('显示：' + (kind==='src'?'原组件 ':'目标组件 ') + c.name + '（主 + 子）',
+    '<b>' + c.name + '</b> · 女 · 腰部　' +
+    '<span style="color:#7b8496">子 ' + subName + ' · 被引用 ' + c.refs + ' 处</span>');
+  if (kind === 'src') {
+    setStrokes({pSrc:'#4f8cff',pDst:'#e08a3c',subSrc:'#8a7ad0',subDst:'#8a7ad0'},
+               {pSrc:.34,pDst:0,subSrc:.30,subDst:0},{pSrc:1.4,pDst:1.4});
+  } else {
+    setStrokes({pSrc:'#4f8cff',pDst:'#e08a3c',subSrc:'#8a7ad0',subDst:'#e08a3c'},
+               {pSrc:.06,pDst:.34,subSrc:0,subDst:.28},{pSrc:1.2,pDst:1.6});
+    document.getElementById('pDst').setAttribute('stroke-dasharray','4 3');
+    document.getElementById('subDst').setAttribute('stroke-dasharray','3 3');
+  }
+  document.getElementById('pDst').style.filter='';
+  document.getElementById('subDst').style.filter='';
+}
+
+function previewItem(i){
+  focus = 'item';
+  const it = state[i], [style,item,g,part,isSub,skin] = it.d;
+  const from = skin, to = it.mat;
+  setBadge('dst', '装备 · ' + style + ' ' + (NM(item)?item:'(无名称)'));
+  setPlate('这一件的最终效果（原 → 新）',
+    '<b>['+style+']</b> '+(NM(item)?item:'(无名称)')+' · '+g+' · '+part+
+    '　<span style="color:#8b95a8">'+from+'</span> → <span style="color:#ffd7a8">'+to+'</span>'+
+    (it.changed?' <span style="color:#e08a3c">· 已改材质</span>':''));
+  // 原组件留着淡蓝底，目标件实心橙 + 白描边 = 当前这件
+  setStrokes({pSrc:'#4f8cff',pDst:'#ffffff',subSrc:'#8a7ad0',subDst:'#ffffff'},
+             {pSrc:.10,pDst:.34,subSrc:.10,subDst:.30},{pSrc:1.2,pDst:2.2});
+  document.getElementById('pDst').setAttribute('stroke-dasharray','none');
+  document.getElementById('subDst').setAttribute('stroke-dasharray','none');
+  document.getElementById('pDst').style.filter='drop-shadow(0 0 4px #ffffffaa)';
+  document.getElementById('subDst').style.filter='drop-shadow(0 0 3px #ffffff88)';
+}
+
+function setStrokes(colors, opac, widths){
+  for (const id in colors) document.getElementById(id).setAttribute('stroke', colors[id]);
+  for (const id in opac)   document.getElementById(id).setAttribute('fill-opacity', opac[id]);
+  for (const id in widths) document.getElementById(id).setAttribute('stroke-width', widths[id]);
+}
+
+function bindFilters(prefix, selId, idId, chipsId, cls){
+  const refresh = () => {
+    const key=[document.getElementById(prefix+'Cat').value,
+               document.getElementById(prefix+'Part').value,
+               document.getElementById(prefix+'Sex').value].join('|');
+    const list = COMPS[key] || COMPS['下衣|裤子|女'];
+    const sel = document.getElementById(selId);
+    sel.innerHTML='';
+    list.forEach(c=>{const o=mk('option',null,c[0]); o.value=c[0]; sel.appendChild(o);});
+    // 目标那一栏默认落在一个「不一样」的组件上
+    if (cls === 'dst') {
+      const other = list.find(c => c[0] !== 'pants_001_wl_f') || list[0];
+      sel.value = other[0];
+    }
+    // 点一下组件选择框（下拉还没展开）就把预览切回这个组件
+    sel.addEventListener('mousedown', () => previewComponent(cls));
+    sel.addEventListener('focus', () => previewComponent(cls));
+    sel.onchange=()=>{
+      paint(list);
+      if (cls === 'dst') {
+        const base = compDst.name + '_00';
+        state.forEach(s=>{ if (!s.changed) s.mat = base; });
+        renderDst();
+      }
+      previewComponent(cls);
+    };   // 选好就预览这个组件
+    paint(list);
+    function paint(list){
+      const c=list.find(x=>x[0]===sel.value)||list[0];
+      (cls === 'src' ? (compSrc = {name:c[0],id:c[1],refs:c[2]})
+                     : (compDst = {name:c[0],id:c[1],refs:c[2]}));
+      document.getElementById(idId).textContent='#'+c[1];
+      const chips=document.getElementById(chipsId);
+      chips.innerHTML='';
+      chips.appendChild(mk('span','chip '+cls,'<i></i>主 '+c[0]));
+      const subName = c[0].endsWith('_sub') ? c[0] : c[0] + '_sub';
+      chips.appendChild(mk('span','chip sub','<i></i>子 '+subName));
+      chips.appendChild(mk('span','chip','引用 '+c[2]+' 处'));
+      document.getElementById(cls==='src'?'srcN':'dstN').textContent=c[0];
+    }
+  };
+  [prefix+'Cat',prefix+'Part',prefix+'Sex'].forEach(id=>document.getElementById(id).onchange=refresh);
+  return refresh;
+}
+bindFilters('f','compSel','compId','chipsSrc','src')();
+bindFilters('t','compSel2','compId2','chipsDst','dst')();
+
+renderSrc(); renderDst(); refreshCounts(); previewComponent('src');
+</script>
+</body>
+</html>

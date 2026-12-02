@@ -1,6 +1,7 @@
 /* 启动入口：只做装配与初始化，不含业务逻辑。
    顺序：状态 → 语言 → 左栏 → 状态栏 → 顶栏 → 数据 → 3D → 三栏 → 标题栏 */
 
+import { initBatch } from './batch/replace.js';
 import { S } from './core/state.js';
 import { $ } from './core/util.js';
 import { hooks } from './core/hooks.js';
@@ -34,4 +35,5 @@ import { renderActionBar } from './export/fmm.js';
   initMannequin();
   initSplitters();
   initTitleBar();
+  initBatch();
 })();

@@ -22,6 +22,7 @@
     <option value="ja">日本語</option>
   </select>
   <div class="grow drag"></div>
+  <button id="btnBatch" class="nodrag batchbtn" data-i18n="batch.btn2">批量组件替换</button>
   <div id="wctl">
     <button data-w="min" data-i18n-title="win.min" title="最小化">&#xE921;</button>
     <button data-w="max" data-i18n-title="win.max" title="最大化">&#xE922;</button>
@@ -51,6 +52,10 @@
     <div class="sp" data-i="1"></div>
     <div id="editor" class="editorBody"><div class="empty" data-i18n="editor.empty">← pick a style</div></div>
   </section>
+
+  <!-- 批量组件替换：盖住左/中两栏，右栏 3D 复用 -->
+  <div id="batchSrc" class="batchpane" hidden></div>
+  <div id="batchDst" class="batchpane" hidden></div>
 
   <!-- 右：纯预览 -->
   <section id="colView">

@@ -2,6 +2,7 @@
    规则：整个工程只有本文件可以 root.add() / root.remove()。
    其它模块「造」THREE.Group，然后调 show(kind, groups) 交给这里。 */
 
+import { setRowHighlight } from '../ui/groups.js';
 import { S, bitOf } from '../core/state.js';
 import { $, T } from '../core/util.js';
 
@@ -168,7 +169,7 @@ function setStats(kindOrItems, maybeItems) {
   }
 }
 
-function frameAll() {
+export function frameAll() {
   if (!root.children.length) return;
   pan.set(0, 0, 0);
   root.position.set(0, 0, 0);
@@ -222,12 +223,7 @@ export function highlightGid(gid, on) {
       m.needsUpdate = true;
     }
   }
-  for (const sel of ['.prow[data-gid="' + gid + '"]', '.gitem[data-gid="' + gid + '"]']) {
-    const row = document.querySelector(sel);
-    if (!row) continue;
-    row.classList.toggle('hl', on);
-    if (on) row.scrollIntoView({ block: 'nearest' });
-  }
+  setRowHighlight(gid, on);   // 统一入口（ui/groups.js）
 }
 
 function pickGid(ev) {
