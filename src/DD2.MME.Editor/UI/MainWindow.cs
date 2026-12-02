@@ -13,14 +13,27 @@ public sealed class MainWindow : Form
     {
         _host = host;
         Text = "DD2 MME 编辑器";
-        Width = 1680;
-        Height = 1020;
+        // 默认 1920×1080（客户区），屏幕装不下时退回工作区大小
+        ClientSize = new Size(1920, 1080);
         MinimumSize = new Size(1100, 700);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(20, 22, 26);
 
         Controls.Add(_web);
         Load += async (_, _) => await InitAsync();
+        Load += (_, _) =>
+        {
+            AppPaths.Log($"窗口: dpi={DeviceDpi} client={ClientSize.Width}x{ClientSize.Height} 屏幕={Screen.FromControl(this).WorkingArea.Size}");
+            // 小屏兜底：装不下 1920×1080 就按工作区留边
+            var wa = Screen.FromControl(this).WorkingArea;
+            if (Width > wa.Width || Height > wa.Height)
+            {
+                ClientSize = new Size(Math.Min(ClientSize.Width, wa.Width - 60),
+                                      Math.Min(ClientSize.Height, wa.Height - 60));
+                Location = new Point(wa.X + Math.Max(0, (wa.Width - Width) / 2),
+                                     wa.Y + Math.Max(0, (wa.Height - Height) / 2));
+            }
+        };
     }
 
     private async Task InitAsync()
