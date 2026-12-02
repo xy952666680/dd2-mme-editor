@@ -41,6 +41,11 @@ export function initMannequin() {
     mqF.checked = g === 'F';
     const changed = S.mq.g !== g;
     S.mq.g = g;
+    if (!g) {
+      // 取消假人 = 全部脱掉。否则 mannequinActive() 仍因槽位非空而为真，
+      // 关掉性别后装备继续留在场景里（用户看到的就是「取消假人 装备不消失」）
+      for (const cat of Object.keys(S.mq.slots)) S.mq.slots[cat] = null;
+    }
     if (changed) {
       // 换性别：清掉不同性别的槽位，重建下拉
       for (const [cat] of MQ_SLOTS) {
@@ -52,6 +57,9 @@ export function initMannequin() {
         sel.value = S.mq.slots[sel.dataset.cat] ? S.mq.slots[sel.dataset.cat].s : '';
       }
       hooks.renderList();
+    }
+    if (!g) {                                   // 下拉恢复「— 不穿 —」
+      for (const sel of document.querySelectorAll('#mqSlots select')) sel.value = '';
     }
     updateMqVisibility();
     renderMannequin();
