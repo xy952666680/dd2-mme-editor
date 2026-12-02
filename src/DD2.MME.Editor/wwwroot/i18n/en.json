@@ -237,7 +237,10 @@
     "saveOne": "Export this",
     "openMods": "Open Mods folder",
     "openModsShort": "Open folder",
-    "copyTip": "Copy the diff JSON"
+    "copyTip": "Copy the diff JSON",
+    "openMmeDir": "Open MME dir",
+    "openMmeDirTip": "Open reframework/data/MeshModEnabler/database in the game folder",
+    "openMmeDirMissing": "MeshModEnabler/database does not exist yet in the game folder."
   },
   "pack": {
     "summary": "Diff JSON ({n} fields)",

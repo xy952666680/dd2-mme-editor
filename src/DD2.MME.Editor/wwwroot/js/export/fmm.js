@@ -130,16 +130,17 @@ export function renderActionBar() {
   resetAll.disabled = n === 0;
   resetAll.onclick = async () => { if (await dialogConfirm(T('action.clearAllAsk', { n }), { danger: true })) clearAll(); };
   r2.append(pack, resetAll);
-  const openBtn = el('button', 'ghost', T('json.openModsShort'));
+  // 打开目录：固定到游戏里 MME JSON 的存放目录（reframework/data/MeshModEnabler/database）
+  const openBtn = el('button', 'ghost', T('json.openMmeDir'));
+  openBtn.title = T('json.openMmeDirTip');
   openBtn.onclick = async () => {
-    if (!S.status?.modsDir) {
-      const dir = await pickModsDir();
-      if (!dir) return;
-      const set = await postJSON('/api/modsdir', { dir });
-      if (!set.ok) { await dialogAlert(T('err.dir_not_found')); return; }
-      if (S.status) S.status.modsDir = dir;
+    const r = await fetch('/api/open?what=mmemods').then(x => x.json()).catch(() => null);
+    if (r && r.ok) return;
+    if (r?.error === 'dir_not_found') {
+      await dialogAlert(T('json.openMmeDirMissing'));
+    } else {
+      await dialogAlert(T('err.dir_not_found'));
     }
-    fetch('/api/open?what=mods');
   };
   r2.appendChild(openBtn);
   wrap.appendChild(r2);

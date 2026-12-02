@@ -237,7 +237,10 @@
     "saveOne": "この件を書き出す",
     "openMods": "Mods フォルダを開く",
     "openModsShort": "フォルダを開く",
-    "copyTip": "差分 JSON をコピー"
+    "copyTip": "差分 JSON をコピー",
+    "openMmeDir": "MME フォルダを開く",
+    "openMmeDirTip": "ゲーム内 reframework/data/MeshModEnabler/database を開く",
+    "openMmeDirMissing": "ゲームフォルダに MeshModEnabler/database がありません。"
   },
   "pack": {
     "summary": "差分 JSON（{n} 項目）",

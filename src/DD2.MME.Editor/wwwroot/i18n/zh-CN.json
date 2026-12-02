@@ -237,7 +237,10 @@
     "saveOne": "导出这件",
     "openMods": "打开 Mods 目录",
     "openModsShort": "打开目录",
-    "copyTip": "复制差异 JSON 到剪贴板"
+    "copyTip": "复制差异 JSON 到剪贴板",
+    "openMmeDir": "打开 MME 目录",
+    "openMmeDirTip": "打开游戏里的 reframework/data/MeshModEnabler/database",
+    "openMmeDirMissing": "游戏目录里还没有 MeshModEnabler/database（先在游戏里用 MME 装一个 JSON，或检查游戏目录设置）"
   },
   "pack": {
     "summary": "差异 JSON（{n} 项）",
