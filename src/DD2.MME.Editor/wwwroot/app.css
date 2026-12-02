@@ -232,7 +232,6 @@ section { min-width: 0; height: 100%; overflow: hidden; }
 .gtrow .midx { width: 150px; font-size: 11px; text-align: left; }
 .gtrow .hex { font-size: 10px; color: var(--muted); }
 .glist { max-height: none; overflow: visible; }
-.gitem:hover { background: var(--card); }
 .gitem .gno { color: var(--muted); margin-right: 6px; font-size: 11px; }
 .gitem input[type=checkbox] { accent-color: var(--accent); }
 
@@ -333,10 +332,9 @@ main.resizing { user-select: none; cursor: col-resize; }
 .ecscroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
 
 /* 分组行对齐 + 底色 */
-.gitem { padding-left: 60px; margin: 1px 0; border-radius: 4px; background: var(--gb, transparent); transition: background .08s; }
+.gitem { padding-left: 0; margin: 1px 0; border-radius: 4px; background: transparent; transition: background .08s; }
 .gitem .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gitem .v { margin-left: auto; font-family: var(--mono); color: var(--dim); font-size: 10.5px; }
-.gitem:hover { background: var(--gh, #24303f); }
 .gitem.hl { background: var(--gh, #24303f); outline: 1px solid var(--ge, #35506e); outline-offset: -1px; }
 .gitem.sub { opacity: .55; }
 .gitem.subhead { color: var(--muted); font-size: 11px; padding-top: 6px; }
