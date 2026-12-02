@@ -87,13 +87,58 @@ public sealed class ApiServer
             var body = await JsonSerializer.DeserializeAsync<PackRequest>(req.Body);
             if (body?.files == null || body.files.Count == 0) return Err("nothing_to_pack");
 
-            var dir = _host.Settings.ModsDir;
+            string? dir, name;
+            if (!string.IsNullOrWhiteSpace(body.path))
+            {
+                // 前端用「另存为」选好的完整 zip 路径：目录 = 所在目录，名字 = 文件名去扩展名
+                var full = body.path!.Trim();
+                dir = Path.GetDirectoryName(full);
+                name = Path.GetFileNameWithoutExtension(full);
+                if (string.IsNullOrWhiteSpace(name)) name = "MME_JSON";
+            }
+            else
+            {
+                dir = _host.Settings.ModsDir;
+                name = body.name ?? "MME_JSON";
+            }
+
             if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
                 return Json(new { error = "mods_dir_unset", modsDir = dir });
 
-            var files = body.files.Select(f => new PackFile(f.folder, f.path, f.content));
-            var r = Packer.Pack(dir, body.name ?? "MME_JSON", files);
-            return Json(new { path = r.path, error = r.error, items = r.items, bytes = r.bytes });
+            try
+            {
+                var files = body.files.Select(f => new PackFile(f.folder, f.path, f.content));
+                var r = Packer.Pack(dir, name!, files);
+                if (r.path != null)
+                {
+                    // 记住导出目录，「打开目录」直接去这儿
+                    _host.Settings.ModsDir = dir;
+                    _host.Settings.Save();
+                }
+                return Json(new { path = r.path, error = r.error, items = r.items, bytes = r.bytes });
+            }
+            catch (Exception e)
+            {
+                AppPaths.Log("打包异常: " + e);
+                return Err("pack_failed", null, e.Message);
+            }
+        });
+
+        // 另存为：前端通过「另存为」对话框拿到完整路径后，把文本内容发过来落盘
+        app.MapPost("/api/save-file", async (HttpRequest req) =>
+        {
+            var body = await JsonSerializer.DeserializeAsync<SaveFileRequest>(req.Body);
+            if (string.IsNullOrWhiteSpace(body?.path)) return Err("no_path");
+            try
+            {
+                var dir = Path.GetDirectoryName(body!.path!);
+                if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir!);
+                await File.WriteAllTextAsync(body.path!, body.content ?? "", new System.Text.UTF8Encoding(false));
+                if (!string.IsNullOrWhiteSpace(dir)) { _host.Settings.ModsDir = dir; _host.Settings.Save(); }
+                AppPaths.Log("已保存 " + body.path);
+                return Json(new { ok = true, path = body.path });
+            }
+            catch (Exception e) { return Err("save_failed", body.path, e.Message); }
         });
 
         // 设置 FMM Mods 目录
@@ -322,6 +367,7 @@ public sealed class ApiServer
     private sealed record LangRequest(string? lang);
     private sealed record ModsRequest(bool? on);
     private sealed record ModsDirRequest(string? dir);
-    private sealed record PackRequest(string? name, List<PackFileDto>? files);
+    private sealed record PackRequest(string? name, List<PackFileDto>? files, string? path);
+    private sealed record SaveFileRequest(string? path, string? content);
     private sealed record PackFileDto(string folder, string path, string content);
 }

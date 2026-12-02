@@ -9,8 +9,11 @@ import { diffStyle, editedStyles, jsonPathOf, downloadText, updateEditedMarks } 
 export async function packFmm() {
   const list = editedStyles();
   if (!list.length) { alert(T('pack.nothing')); return; }
-  const name = prompt(T('pack.prompt'), 'MME_JSON_v1.0');
-  if (!name) return;
+
+  // 先选保存位置（另存为），默认文件名 MME_JSON_v1.0.zip
+  const target = await saveFileNative('MME_JSON_v1.0.zip', 'zip');
+  if (window.chrome?.webview && !target) return;   // 用户取消
+  const name = target ? target.split(/[\\/]/).pop().replace(/\.zip$/i, '') : 'MME_JSON_v1.0';
 
   const files = [];
   for (const { s, d } of list) {
@@ -23,11 +26,11 @@ export async function packFmm() {
     files.push({ folder, path: jsonPathOf(s), content: JSON.stringify(d, null, 2) });
   }
 
-  let r = await postJSON('/api/pack', { name, files });
+  let r = await postJSON('/api/pack', target ? { path: target, files } : { name, files });
   if (r.error === 'mods_dir_unset') {
-    // 先选目录，再导出：目录用原生「选择文件夹」对话框，不让用户手打路径
+    // 浏览器调试 / 没拿到路径时：先选目录再打包
     const dir = await pickModsDir();
-    if (!dir) return;                       // 用户取消 → 什么也不做
+    if (!dir) return;
     const set = await postJSON('/api/modsdir', { dir });
     if (!set.ok) { alert(T('err.dir_not_found')); return; }
     if (S.status) S.status.modsDir = dir;
@@ -35,6 +38,20 @@ export async function packFmm() {
   }
   if (r.path) alert(T('pack.done', { n: list.length, path: r.path }));
   else alert(T('pack.failed', { err: r.error || '?' }));
+}
+
+/* 原生「另存为」对话框：返回用户选的完整路径，取消返回 null。
+   浏览器里调试（无 chrome.webview）时返回 null，调用方退回浏览器下载。 */
+export function saveFileNative(defaultName, kind) {
+  const wv = window.chrome?.webview;
+  if (!wv) return Promise.resolve(null);
+  return new Promise(resolve => {
+    window.__saveFileCb = path => {
+      window.__saveFileCb = null;
+      resolve(path || null);
+    };
+    wv.postMessage(JSON.stringify({ type: 'save-file', name: defaultName, kind }));
+  });
 }
 
 /* 选 FMM Mods 目录：走 WebView2 消息通道，由 C# 弹原生「选择文件夹」对话框
@@ -63,9 +80,19 @@ export function renderActionBar() {
   const expJson = el('button', null, T('action.exportJson'));
   expJson.title = T('action.exportJsonTip');
   expJson.disabled = !d;
-  expJson.onclick = () => {
+  expJson.onclick = async () => {
     const j = diffStyle(S.cur);
-    if (j) downloadText(S.cur.s + '.json', JSON.stringify(j, null, 2));
+    if (!j) return;
+    const text = JSON.stringify(j, null, 2);
+    const defaultName = (S.cur.s || 'style') + '.json';
+    const target = await saveFileNative(defaultName, 'json');
+    if (window.chrome?.webview) {
+      if (!target) return;                       // 取消
+      const r = await postJSON('/api/save-file', { path: target, content: text });
+      if (!r.ok) alert(T('pack.failed', { err: r.error || '?' }));
+      return;
+    }
+    downloadText(defaultName, text);             // 浏览器里调试：直接下载
   };
   const resetOne = el('button', null, T('action.reset'));
   resetOne.disabled = !d;

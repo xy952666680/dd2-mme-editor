@@ -174,7 +174,25 @@ public sealed class MainWindow : Form
 
             _web.CoreWebView2.WebMessageReceived += (_, e) =>
             {
-                var msg = e.TryGetWebMessageAsString();
+                var raw = e.TryGetWebMessageAsString();
+                var msg = raw ?? "";
+                // 需要带参数的（另存为）走 JSON 字符串
+                if (msg.StartsWith("{"))
+                {
+                    try
+                    {
+                        using var doc = System.Text.Json.JsonDocument.Parse(msg);
+                        var type = doc.RootElement.TryGetProperty("type", out var tp) ? tp.GetString() : null;
+                        if (type == "save-file")
+                        {
+                            var nm = doc.RootElement.TryGetProperty("name", out var nmEl) ? nmEl.GetString() : null;
+                            var kind = doc.RootElement.TryGetProperty("kind", out var kEl) ? kEl.GetString() : null;
+                            SaveFileAs(nm ?? "export", kind ?? "");
+                        }
+                    }
+                    catch (Exception ex) { AppPaths.Log("页面 JSON 消息解析失败: " + ex.Message); }
+                    return;
+                }
                 AppPaths.Log("页面消息: " + msg);
                 switch (msg)
                 {
@@ -193,6 +211,7 @@ public sealed class MainWindow : Form
             _web.Source = new Uri(_host.Url!);
             // 调试钩子：设 DD2_MME_TEST_PICK=1 启动时自动弹一次「选 Mods 目录」对话框
             if (Environment.GetEnvironmentVariable("DD2_MME_TEST_PICK") == "1") PickModsFolder();
+            if (Environment.GetEnvironmentVariable("DD2_MME_TEST_SAVE") == "1") SaveFileAs("MME_JSON_v1.0.zip", "zip");
         }
         catch (Exception e)
         {
@@ -204,6 +223,34 @@ public sealed class MainWindow : Form
 
     private static bool _picking;
     private static DateTime _lastPick = DateTime.MinValue;
+
+    /// <summary>给前端弹原生「另存为」对话框（导出 MOD 包 / 导出 JSON）。
+    /// 结果通过 ExecuteScriptAsync 回调页面里的 window.__saveFileCb(path|null)。</summary>
+    private void SaveFileAs(string suggested, string kind)
+    {
+        string? path = null;
+        try
+        {
+            using var dlg = new SaveFileDialog
+            {
+                FileName = suggested,
+                OverwritePrompt = true,
+                AddExtension = true,
+                InitialDirectory = Directory.Exists(_host.Settings.ModsDir ?? "")
+                    ? _host.Settings.ModsDir!
+                    : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            };
+            if (kind == "zip") { dlg.Filter = "Fluffy Mod 包 (*.zip)|*.zip"; dlg.DefaultExt = "zip"; }
+            else { dlg.Filter = "JSON 文件 (*.json)|*.json"; dlg.DefaultExt = "json"; }
+            if (dlg.ShowDialog(this) == DialogResult.OK) path = dlg.FileName;
+        }
+        catch (Exception e) { AppPaths.Log("另存为对话框失败: " + e.Message); }
+
+        AppPaths.Log("另存为: " + (path ?? "(取消)"));
+        var arg = path == null ? "null" : System.Text.Json.JsonSerializer.Serialize(path);
+        try { _web.CoreWebView2?.ExecuteScriptAsync($"window.__saveFileCb && window.__saveFileCb({arg})"); }
+        catch (Exception e) { AppPaths.Log("回调页面失败: " + e.Message); }
+    }
 
     /// <summary>给前端弹原生「选择文件夹」对话框（导出 MOD 包时选 FMM 的 Mods 目录）。
     /// 结果通过 ExecuteScriptAsync 回调页面里的 window.__pickFolderCb(dir|null)。
