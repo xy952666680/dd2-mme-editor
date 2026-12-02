@@ -1700,7 +1700,7 @@ function frameAll() {
   const c = box.getCenter(new THREE.Vector3());
   const sz = box.getSize(new THREE.Vector3());
   root.position.set(-c.x, -c.y, -c.z);
-  S.fitRadius = Math.max(sz.x, sz.y, sz.z) / 2;
+  S.fitRadius = sz.length() / 2;   // 用包围球半径，整件装备才装得下
   if (!S.userZoom) fitDistance();
   updateCamera();
 }
