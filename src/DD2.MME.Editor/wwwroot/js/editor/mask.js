@@ -351,7 +351,7 @@ export function renderRows(plist) {
     row.appendChild(el('span', 'v', maskHex(bitOf(gid))));
     row.addEventListener('mouseenter', () => highlightGid(gid, true));
     row.addEventListener('mouseleave', () => highlightGid(gid, false));
-    cb.onchange = () => { toggleBit(gid, cb.checked); syncMaskInputs(); applyMask(); };
+    cb.onchange = () => { toggleBit(S.maskMode, gid, cb.checked); syncMaskInputs(); applyMask(); };
     row.onclick = e => { if (e.target !== cb) { cb.checked = !cb.checked; cb.onchange(); } };
     plist.appendChild(row);
   }
