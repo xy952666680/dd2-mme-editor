@@ -280,3 +280,14 @@ section { min-width: 0; height: 100%; overflow: hidden; }
                               height: 14px; font-size: 11px; color: var(--dim); cursor: pointer; }
 .field > label.labrow .mini input { margin: 0; }
 .switches { grid-template-columns: repeat(3, 1fr) !important; }
+
+/* 其他页：遮盖 / 保留字段 */
+.otherlist { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.otherrow { padding: 7px 0; font-size: 12px; }
+.otherrow .ohead { display: flex; gap: 8px; align-items: baseline; margin-bottom: 4px; }
+.otherrow .key { font-family: var(--mono); font-size: 11.5px; }
+.otherrow .hint { font-size: 11.5px; color: var(--dim); }
+.otherrow .oline { display: flex; gap: 8px; align-items: center; }
+.otherrow input { width: 140px; text-align: left; }
+.otherrow .hex { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.otherrow .bits { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); line-height: 1.5; }

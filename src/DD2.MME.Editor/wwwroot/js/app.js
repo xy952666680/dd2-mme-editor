@@ -481,23 +481,61 @@ function renderOther(box) {
   const s = S.cur;
   const xs = s.x || {};
   const keys = Object.keys(xs);
-  const note = el('div', 'note', T('other.note'));
-  box.appendChild(note);
+  box.appendChild(el('div', 'note', T('other.note')));
   if (!keys.length) { box.appendChild(el('div', 'empty', T('other.empty'))); return; }
-  const list = el('div', 'plist');
+
+  const HINT = {
+    _PantsLgHideParts: ['other.pantsLg', 'PantsLgPartFlags'],
+    _PantsWlHideParts: ['other.pantsWl', 'PantsWlPartFlags'],
+    _HelmHideParts: ['other.helm', null],
+    _BtPartsKeep: ['other.btKeep', 'TopsBtPartFlags'],
+  };
+
+  const list = el('div', 'otherlist');
   for (const key of keys) {
-    const row = el('div', 'prow');
-    row.style.cursor = 'default';
-    row.appendChild(el('span', 'gno', key.replace(/^_/, '').slice(0, 12)));
-    const mi = el('input'); mi.type = 'text'; mi.value = maskDec(toU64(xs[key]) ?? 0n);
-    mi.style.width = '170px';
-    const hx = el('span', 'v', maskHex(toU64(xs[key]) ?? 0n));
-    mi.oninput = () => { xs[key] = String(toU64(mi.value) ?? 0n); hx.textContent = maskHex(toU64(mi.value) ?? 0n); };
-    row.appendChild(el('span', 'nm', ''));
-    row.appendChild(mi); row.appendChild(hx);
+    const [hintKey, flagTable] = HINT[key] || ['', null];
+    const row = el('div', 'otherrow');
+    const head = el('div', 'ohead');
+    head.appendChild(el('span', 'key', key.replace(/^_/, '')));
+    if (hintKey) head.appendChild(el('span', 'hint', T(hintKey)));
+    row.appendChild(head);
+
+    const cur = toU64(xs[key]) ?? 0n;
+    const line = el('div', 'oline');
+    const mi = el('input'); mi.type = 'text'; mi.value = maskDecU(cur);
+    const hx = el('span', 'hex', maskHex(cur));
+    const bits = el('span', 'bits', bitNames(cur, flagTable));
+    mi.oninput = () => {
+      const m = toU64(mi.value) ?? 0n;
+      xs[key] = BigInt.asIntN(64, m).toString();
+      hx.textContent = maskHex(m);
+      bits.textContent = bitNames(m, flagTable);
+      updateEditedMarks();
+    };
+    line.appendChild(mi);
+    line.appendChild(hx);
+    row.appendChild(line);
+    row.appendChild(bits);
     list.appendChild(row);
   }
   box.appendChild(list);
+}
+
+// 把掩码拆成“组 2, 3, 4”，有名字表就带名字
+function bitNames(mask, flagTable) {
+  if (mask == null) return '';
+  const arr = flagTable ? S.flags[flagTable] : null;
+  const out = [];
+  for (let i = 0; i < 64; i++) {
+    if ((mask & (1n << BigInt(i))) === 0n) continue;
+    let nm = '';
+    if (arr) {
+      const hit = arr.find(([n, v]) => toU64(v) === (1n << BigInt(i)) && n !== 'ALL');
+      if (hit) nm = hit[0];
+    }
+    out.push(nm ? (i + ' ' + nm) : String(i));
+  }
+  return out.length ? T('other.groups') + ' ' + out.join(', ') : T('other.noneSet');
 }
 
 /* ---------------- 部位件行 ---------------- */

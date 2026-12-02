@@ -131,7 +131,13 @@
   },
   "other": {
     "note": "Occlusion / keep fields. Only changed values get written to JSON.",
-    "empty": "No extra fields for this style."
+    "empty": "No extra fields for this style.",
+    "pantsLg": "Pants Leg",
+    "pantsWl": "Pants Waist",
+    "helm": "Helm",
+    "btKeep": "Belt keep",
+    "groups": "groups",
+    "noneSet": "none"
   },
   "mat": {
     "summary": "{total} material names, {n} mdf2 cover them ({full} full match)",
