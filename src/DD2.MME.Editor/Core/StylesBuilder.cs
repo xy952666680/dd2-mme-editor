@@ -65,11 +65,25 @@ public sealed class StylesBuilder
 
     public static DataPayload Build(GameFiles files, string gameDir, Action<string>? log = null)
     {
-        var dbDir = Path.Combine(gameDir, "reframework", "data");
+        var dbDir = Path.Combine(gameDir ?? "", "reframework", "data");
         var p12 = Path.Combine(dbDir, "001_probe12.json");
         var p13 = Path.Combine(dbDir, "001_probe13.json");
+        // 游戏目录里没有探针产物时，退回随程序分发的内置样式表（免装 REFramework 也能用）
         if (!File.Exists(p12) && !File.Exists(p13))
-            return new DataPayload([], new(), [], new(), "probe_files_missing");
+        {
+            var builtIn = Path.Combine(AppPaths.BaseDir, "res", "probe");
+            var b12 = Path.Combine(builtIn, "001_probe12.json");
+            var b13 = Path.Combine(builtIn, "001_probe13.json");
+            if (File.Exists(b12) || File.Exists(b13))
+            {
+                p12 = b12; p13 = b13;
+                log?.Invoke("未找到游戏内的探针数据，改用内置样式表（名称语言固定为打包时的那一种）");
+            }
+            else
+            {
+                return new DataPayload([], new(), [], new(), "probe_files_missing");
+            }
+        }
 
         // ---- 资源表：pak 索引里的 mesh / mdf2 ----
         var res = new List<object[]>();
