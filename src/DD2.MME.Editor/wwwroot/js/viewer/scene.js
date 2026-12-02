@@ -187,11 +187,15 @@ function frameAll() {
 
 export function highlightGid(gid, on) {
   let meshes = S.groups.get(gid) || [];
-  // 假人场景：同 gid 可能挂着多件装备，优先点亮当前样式/部件的那几块
+  // 假人场景：同一个 gid 会同时挂在身体/上衣/裤子/头盔上。
+  // 只点亮「当前样式的当前部位」，其次「当前样式的任意部位」，再退回全部。
+  // 注意 userData.style 存的是样式对象，不是名字，比较必须取 .s
   if (meshes.length > 1 && S.cur) {
-    const cur = S.cur.s;
-    const own = meshes.filter(m => m.userData.style === cur || (!m.userData.style && m.userData.tag));
-    if (own.length) meshes = own;
+    const curS = S.cur.s;
+    const byPart = meshes.filter(m => m.userData.style && m.userData.style.s === curS
+      && (!S.part || m.userData.part === S.part));
+    const byStyle = byPart.length ? byPart : meshes.filter(m => m.userData.style && m.userData.style.s === curS);
+    if (byStyle.length) meshes = byStyle;
   }
   if (!meshes.length) return;
   for (const mesh of meshes) {
