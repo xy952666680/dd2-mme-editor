@@ -977,8 +977,8 @@ function clearScene() {
   for (const child of [...root.children]) { root.remove(child); child.geometry?.dispose(); child.material?.dispose(); }
   S.groups.clear();
   S.hoverGid = null;
-  pan.set(0, 0, 0);          // 复位右键平移，否则换性别/换件后模型偏在一边
-  root.position.set(0, 0, 0);
+  S.userZoom = false;        // 换场景要重新取景，别沿用上一次的缩放
+  pan.set(0, 0, 0);          // 复位右键平移
 }
 
 async function loadMesh() {
@@ -1158,8 +1158,23 @@ function highlightGid(gid, on) {
   }
   if (!meshes.length) return;
   for (const mesh of meshes) {
-    if (!mesh.material?.emissive) continue;
-    mesh.material.emissive.setHex(on ? 0x2a4a6a : 0x000000);
+    const m = mesh.material;
+    if (!m?.emissive) continue;
+    if (on) {
+      // 记住原自发光（皮肤/头发本身带底色自发光），高亮用混色而不是直接覆盖
+      if (!mesh.userData.hlSaved) {
+        mesh.userData.hlSaved = { hex: m.emissive.getHex(), intensity: m.emissiveIntensity };
+      }
+      m.emissive.setHex(mesh.userData.hlSaved.hex).lerp(new THREE.Color(0x6fa8ff), .55);
+      m.emissiveIntensity = 1;
+      m.needsUpdate = true;
+    } else {
+      const sv = mesh.userData.hlSaved;
+      m.emissive.setHex(sv ? sv.hex : 0x000000);
+      m.emissiveIntensity = sv ? sv.intensity : 1;
+      mesh.userData.hlSaved = null;
+      m.needsUpdate = true;
+    }
   }
   for (const sel of ['.prow[data-gid="' + gid + '"]', '.gitem[data-gid="' + gid + '"]']) {
     const row = document.querySelector(sel);
@@ -1821,10 +1836,18 @@ async function applyTexToMeshes(meshes, data, mdfName, alts) {
 
 async function renderMannequin() {
   if (!S.mq) return;
+  const seq = (S.mqSeq = (S.mqSeq || 0) + 1);
   clearScene();
   $('#vmsg').textContent = mannequinActive() ? T('mq.loading') : '';
   const jobs = [];
   const g = S.mq.g;
+
+  // 每个网格加载完都先确认这次装配还是最新的，避免过期结果混进新场景
+  const load = async (name, opt) => {
+    const d = await fetchMeshData(name);
+    if (!d || seq !== S.mqSeq) return;
+    addMeshGroups(d, opt);
+  };
 
   // 身体 + 头部
   if (g) {
@@ -1833,14 +1856,8 @@ async function renderMannequin() {
     const headName = 'head_000_' + sex;
     const bodyMdf = bodyName + '_mannequin';
     const headMdf = headName === 'head_000_m' ? headName : headName + '_mannequin';
-    jobs.push((async () => {
-      const d = await fetchMeshData(bodyName);
-      if (d) addMeshGroups(d, { mdfName: bodyMdf, tag: 'body', alts: [bodyName] });
-    })());
-    jobs.push((async () => {
-      const d = await fetchMeshData(headName);
-      if (d) addMeshGroups(d, { mdfName: headMdf, tag: 'head', alts: [headName] });
-    })());
+    jobs.push(load(bodyName, { mdfName: bodyMdf, tag: 'body', alts: [bodyName] }));
+    jobs.push(load(headName, { mdfName: headMdf, tag: 'head', alts: [headName] }));
   }
 
   // 各槽位装备
@@ -1853,23 +1870,17 @@ async function renderMannequin() {
       const meshName = S.id2name.get(Number(arr[0]) >>> 0);
       if (!meshName) continue;
       const mdfName = S.id2name.get(Number(arr[1]) >>> 0) || meshName;
-      jobs.push((async () => {
-        const d = await fetchMeshData(meshName);
-        if (!d) return;
-        addMeshGroups(d, { mdfName, tag: cat, style: st, part, alts: [meshName] });
-      })());
+      jobs.push(load(meshName, { mdfName, tag: cat, style: st, part, alts: [meshName] }));
     }
   }
 
   // 头发
   if (S.mq.hair) {
-    jobs.push((async () => {
-      const d = await fetchMeshData(S.mq.hair);
-      if (d) addMeshGroups(d, { mdfName: S.mq.hair, tag: 'hair', alts: [S.mq.hair] });
-    })());
+    jobs.push(load(S.mq.hair, { mdfName: S.mq.hair, tag: 'hair', alts: [S.mq.hair] }));
   }
 
   await Promise.all(jobs);
+  if (seq !== S.mqSeq) return;      // 期间又切了一次性别/装备，这次结果作废
   refreshMannequinVisibility();
   frameAll();
   $('#vmsg').textContent = mannequinActive() ? '' : T('mq.tip');
@@ -1892,6 +1903,7 @@ function frameAll() {
   if (!root.children.length) return;
   pan.set(0, 0, 0);
   root.position.set(0, 0, 0);
+  root.updateMatrixWorld(true);      // 关键：不算世界矩阵，包围盒会沿用上一次的偏移 → 模型越换越偏
   const box = new THREE.Box3();
   for (const m of root.children) box.expandByObject(m);
   if (box.isEmpty()) return;
@@ -1899,6 +1911,7 @@ function frameAll() {
   const sz = box.getSize(new THREE.Vector3());
   root.position.set(-c.x, -c.y, -c.z);
   S.fitRadius = sz.length() / 2;   // 用包围球半径，整件装备才装得下
+  root.updateMatrixWorld(true);
   if (!S.userZoom) fitDistance();
   updateCamera();
 }
