@@ -23,7 +23,12 @@
     "global": "全局装备",
     "exportJson": "导出 JSON",
     "exportJsonTip": "只导出这一件的差异",
-    "exportMod": "导出 MOD 包"
+    "exportMod": "导出 MOD 包",
+    "syncGender": "同步到{g}版",
+    "syncGenderNone": "无另一性别",
+    "syncGenderTip": "把这个样式的改动原样写到同名的另一性别上（男女各一份的装备，只改一边游戏里可能没反应）",
+    "syncGenderAsk": "把 {s} 的改动同步到{g}版？",
+    "syncGenderDone": "已同步 {n} 个字段到另一性别"
   },
   "cat": {
     "all": "全部",

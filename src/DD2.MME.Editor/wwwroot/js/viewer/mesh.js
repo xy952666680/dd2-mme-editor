@@ -34,13 +34,28 @@ export async function ensurePartMeshForEditor() {
       }
       return;
     }
-    if (S.mesh && S.meshName === name) return;    // 已经是这个网格就不重复拉
     const myPart = S.part, myCur = S.cur;
-    const d = await fetchMeshData(name);
-    if (!d) return;
-    if (S.part !== myPart || S.cur !== myCur) return;   // 期间切走了，丢弃
-    S.mesh = d; S.meshName = name; S.meshMissing = null;
-    hooks.renderEditor();
+    let changed = false;
+    if (!(S.mesh && S.meshName === name)) {          // 已经是这个网格就不重复拉
+      const d = await fetchMeshData(name);
+      if (!d) return;
+      if (S.part !== myPart || S.cur !== myCur) return;   // 期间切走了，丢弃
+      S.mesh = d; S.meshName = name; S.meshMissing = null;
+      changed = true;
+    }
+    // 假人模式下也要把子件网格拉进来，否则「主件显示子件」缺那张只读子件分组表
+    if (S.maskMode === 'main' && S.showSubMesh) {
+      const subName = S.id2name.get(Number(v[2]) >>> 0);
+      if (subName) {
+        if (!S.subMesh || S.subMeshName !== subName) {
+          const sd = await fetchMeshData(subName);
+          if (sd && S.part === myPart && S.cur === myCur) {
+            S.subMesh = sd; S.subMeshName = subName; changed = true;
+          }
+        }
+      } else if (S.subMesh) { S.subMesh = null; S.subMeshName = null; changed = true; }
+    } else if (S.subMesh) { S.subMesh = null; S.subMeshName = null; changed = true; }
+    if (changed) hooks.renderEditor();
   } finally { ensuringPart = false; }
 }
 
@@ -178,6 +193,7 @@ export async function loadMesh() {
   S.meshName = name;
   S.meshMissing = null;
   S.subMesh = null;
+  S.subMeshName = null;
   const group = buildGeometry(data);
   editGroup = group;
   const mainMeshes = group.children.slice();      // 主件自己的网格（子件稍后追加在后面）
@@ -188,6 +204,7 @@ export async function loadMesh() {
       const sd = await apiMesh(subName);
       if (sd && !sd.error) {
         S.subMesh = sd;
+        S.subMeshName = subName;
         buildGeometry(sd, true, group);
       }
     }

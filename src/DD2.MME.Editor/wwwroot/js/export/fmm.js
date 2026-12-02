@@ -4,6 +4,7 @@ import { S } from '../core/state.js';
 import { el, T } from '../core/util.js';
 import { postJSON } from '../core/api.js';
 import { dialogConfirm, dialogAlert } from '../ui/dialog.js';
+import { mirrorToOtherGender } from './diff.js';
 import { hooks } from '../core/hooks.js';
 import { diffStyle, editedStyles, jsonPathOf, downloadText, updateEditedMarks } from './diff.js';
 
@@ -96,11 +97,24 @@ export function renderActionBar() {
     }
     downloadText(defaultName, text);             // 浏览器里调试：直接下载
   };
+  // 男女各一份的装备（师团头盔等）：只改一边，游戏里可能看不出变化甚至像反了
+  const otherG = S.cur ? S.styles.find(x => x.s === S.cur.s && x.g !== S.cur.g) : null;
+  const syncG = el('button', null, otherG ? T('action.syncGender', { g: otherG.g === 'F' ? T('gender.F') : T('gender.M') }) : T('action.syncGenderNone'));
+  syncG.dataset.act = 'syncGender';
+  syncG.dataset.has = otherG ? '1' : '0';
+  syncG.disabled = !otherG || !d;
+  syncG.title = T('action.syncGenderTip');
+  syncG.onclick = async () => {
+    if (!(await dialogConfirm(T('action.syncGenderAsk', { s: S.cur.s, g: otherG.g === 'F' ? T('gender.F') : T('gender.M') })))) return;
+    const n = mirrorToOtherGender();
+    await dialogAlert(n ? T('action.syncGenderDone', { n }) : T('action.syncGenderNone'));
+  };
+
   const resetOne = el('button', null, T('action.reset'));
   resetOne.dataset.act = 'resetOne';
   resetOne.disabled = !d;
   resetOne.onclick = async () => { if (await dialogConfirm(T('action.clearOneAsk', { name: S.cur.s }), { danger: true, okText: T('common.ok') })) clearStyle(S.cur); };
-  r1.append(expJson, resetOne);
+  r1.append(expJson, syncG, resetOne);
   wrap.appendChild(r1);
 
   // 第二行：全局装备

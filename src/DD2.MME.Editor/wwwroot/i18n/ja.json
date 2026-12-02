@@ -23,7 +23,12 @@
     "global": "全体",
     "exportJson": "JSON 出力",
     "exportJsonTip": "このスタイルの差分だけ出力",
-    "exportMod": "MOD 出力"
+    "exportMod": "MOD 出力",
+    "syncGender": "{g}版へ同期",
+    "syncGenderNone": "別性別なし",
+    "syncGenderTip": "このスタイルの変更を別性別の同名スタイルへ書き込む",
+    "syncGenderAsk": "{s} の変更を{g}版へ同期しますか？",
+    "syncGenderDone": "{n} 項目を別性別へ同期しました"
   },
   "cat": {
     "all": "すべて",

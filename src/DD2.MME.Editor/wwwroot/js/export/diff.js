@@ -111,6 +111,8 @@ export function updateEditedMarks() {
     const set = (act, off) => { const b = bar.querySelector(`button[data-act="${act}"]`); if (b) b.disabled = off; };
     set('exportJson', !curDiff);
     set('resetOne', !curDiff);
+    const sg = bar.querySelector('button[data-act="syncGender"]');
+    if (sg) sg.disabled = !curDiff || sg.dataset.has !== '1';   // 没有另一性别就一直灰
     set('packMods', edited.size === 0);
     set('resetAll', edited.size === 0);
     const ra = bar.querySelector('button[data-act="resetAll"]');
@@ -127,4 +129,37 @@ export function downloadText(filename, text) {
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* 把当前样式的改动整体搬到「同名的另一性别」（师团头盔这种男女各一份的，
+   只改一边很容易出现「游戏里没变化 / 效果反着」）。返回搬运的字段数。
+   直接按原始值对比后拷贝，不做 id↔名字 转换，省得踩 SUF/FNP 的坑。 */
+export function mirrorToOtherGender() {
+  const cur = S.cur;
+  if (!cur) return 0;
+  const other = S.styles.find(x => x.s === cur.s && x.g !== cur.g);
+  if (!other) return 0;
+  const orig = S.origAll[cur.__i];
+  if (!orig) return 0;
+  let n = 0;
+  for (const part of Object.keys(cur.p || {})) {
+    const dst = other.p?.[part];
+    if (!dst) continue;
+    const o = (orig.p || {})[part] || [];
+    for (let i = 0; i < 12; i++) {
+      const cv = String(cur.p[part][i] ?? '');
+      if (cv === String(o[i] ?? '')) continue;
+      dst[i] = cur.p[part][i];
+      n++;
+    }
+  }
+  other.x = other.x || {};
+  for (const k of Object.keys(cur.x || {})) {
+    const cv = String(cur.x[k] ?? '');
+    if (cv === String((orig.x || {})[k] ?? '')) continue;
+    other.x[k] = cur.x[k];
+    n++;
+  }
+  if (n) updateEditedMarks();      // 另一性别也进「已改」，否则打包时被漏掉
+  return n;
 }
