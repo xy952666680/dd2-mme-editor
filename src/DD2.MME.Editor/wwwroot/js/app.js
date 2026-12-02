@@ -109,7 +109,10 @@ function wireTop() {
     setTimeout(() => location.reload(), 1500);
   };
   const gp = $('#gatePick');
-  if (gp) gp.onclick = () => askGameDir();
+  if (gp) gp.onclick = () => {
+    if (S.gateMode === 'probe' || S.gateMode === 'noRef') recheckProbe();
+    else askGameDir();
+  };
   $('#q').oninput = e => { S.q = e.target.value.trim().toLowerCase(); renderList(); };
 }
 
@@ -1969,10 +1972,26 @@ function initSplitters() {
 function updateGate(st) {
   const gate = $('#gate');
   if (!gate) return;
-  const bad = !st || !st.gameDir || !!st.error;
-  gate.classList.toggle('show', bad);
+  st = st || {};
+  S.gateMode = 'ok';
+  if (!st.gameDir) S.gateMode = 'pick';
+  else if (!st.probeRef) S.gateMode = 'noRef';
+  else if (!st.probeJson) S.gateMode = 'probe';
+  else if (st.error) S.gateMode = 'bad';
+  gate.classList.toggle('show', S.gateMode !== 'ok');
+
+  const title = gate.querySelector('h2');
   const msg = $('#gateMsg');
-  if (msg && st && st.error && st.gameDir) msg.textContent = T('gate.badDir', { dir: st.gameDir });
+  const btn = $('#gatePick');
+  if (S.gateMode === 'pick') {
+    title.textContent = T('gate.title'); msg.textContent = T('gate.tip'); btn.textContent = T('gate.pick');
+  } else if (S.gateMode === 'probe') {
+    title.textContent = T('gate.probeTitle'); msg.textContent = T('gate.probeTip'); btn.textContent = T('gate.recheck');
+  } else if (S.gateMode === 'noRef') {
+    title.textContent = T('gate.noRefTitle'); msg.textContent = T('gate.noRefTip'); btn.textContent = T('gate.recheck');
+  } else if (S.gateMode === 'bad') {
+    title.textContent = T('gate.title'); msg.textContent = T('gate.badDir', { dir: st.gameDir }); btn.textContent = T('gate.pick');
+  }
 }
 
 function askGameDir() {
@@ -2014,4 +2033,18 @@ function initTitleBar() {
       location.reload();
     }
   });
+}
+
+/* 没表时：让主进程重新扫一遍（探针跑完游戏后点这个） */
+async function recheckProbe() {
+  const dir = S.status?.gameDir;
+  if (!dir) return askGameDir();
+  $('#gateMsg').textContent = T('gate.checking');
+  try {
+    await fetch('/api/game', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ dir }),
+    });
+  } catch { }
+  setTimeout(() => location.reload(), 1500);
 }

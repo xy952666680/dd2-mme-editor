@@ -256,7 +256,13 @@
     "tip": "请选择 Dragon's Dogma 2 的 DD2.exe，程序会校验同目录里的游戏包。",
     "pick": "选择 DD2.exe",
     "errPak": "这个目录里没有 {f}，不是游戏根目录，请重新选择。",
-    "badDir": "目录无效：{dir}"
+    "badDir": "目录无效：{dir}",
+    "probeTitle": "还没有样式数据表",
+    "probeTip": "探针脚本已经装进 reframework/autorun。启动一次游戏（进到能操作角色即可），它会生成数据表；回来点「重新检测」。",
+    "noRefTitle": "没有找到 REFramework",
+    "noRefTip": "这个目录里没有 reframework 文件夹。MeshModEnabler 依赖 REFramework，请先安装它再启动游戏。",
+    "recheck": "重新检测",
+    "checking": "正在重新读取…"
   },
   "win": {
     "min": "最小化",

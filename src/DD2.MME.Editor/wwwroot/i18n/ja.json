@@ -256,7 +256,13 @@
     "tip": "DD2.exe を選択してください（同じ場所のゲームパックを検証します）。",
     "pick": "DD2.exe を選択",
     "errPak": "このフォルダに {f} がありません。",
-    "badDir": "無効なフォルダ: {dir}"
+    "badDir": "無効なフォルダ: {dir}",
+    "probeTitle": "スタイル表がありません",
+    "probeTip": "プローブスクリプトを reframework/autorun に配置しました。ゲームを一度起動するとデータが生成されます。戻ったら「再確認」を押してください。",
+    "noRefTitle": "REFramework が見つかりません",
+    "noRefTip": "このフォルダに reframework がありません。MeshModEnabler は REFramework が必要です。",
+    "recheck": "再確認",
+    "checking": "再読み込み中…"
   },
   "win": {
     "min": "最小化",

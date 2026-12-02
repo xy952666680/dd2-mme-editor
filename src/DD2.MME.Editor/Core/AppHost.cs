@@ -32,11 +32,57 @@ public sealed class AppHost
         }
     }
 
+    /// <summary>探针状态：脚本是否就位 / 数据表是否已生成。</summary>
+    public static (bool refDir, bool lua, bool json, bool installed) ProbeState(string? gameDir)
+    {
+        if (string.IsNullOrWhiteSpace(gameDir)) return (false, false, false, false);
+        var refDir = Path.Combine(gameDir, "reframework");
+        var auto = Path.Combine(refDir, "autorun");
+        var data = Path.Combine(refDir, "data");
+        var lua = File.Exists(Path.Combine(auto, "zz_001_probe12.lua"));
+        var json = File.Exists(Path.Combine(data, "001_probe12.json")) ||
+                   File.Exists(Path.Combine(data, "001_probe13.json"));
+        return (Directory.Exists(refDir), lua, json, false);
+    }
+
+    /// <summary>
+    /// 把探针脚本装进 reframework/autorun；返回是否有改动了游戏目录。
+    /// 前提：用户已经装了 REFramework（用 MME 就一定有）。
+    /// </summary>
+    public static bool EnsureProbe(string gameDir, Action<string>? log = null, string[]? onlyReport = null)
+    {
+        var refDir = Path.Combine(gameDir, "reframework");
+        if (!Directory.Exists(refDir))
+        {
+            log?.Invoke("没有 reframework 目录：请先安装 REFramework（MeshModEnabler 需要它）");
+            return false;
+        }
+        var srcDir = Path.Combine(AppPaths.BaseDir, "res", "probe", "autorun");
+        if (!Directory.Exists(srcDir)) return false;
+        var auto = Path.Combine(refDir, "autorun");
+        Directory.CreateDirectory(auto);
+
+        var changed = false;
+        foreach (var f in new[] { "zz_001_probe12.lua", "zz_001_probe13.lua" })
+        {
+            var s = Path.Combine(srcDir, f);
+            if (!File.Exists(s)) continue;
+            var d = Path.Combine(auto, f);
+            if (File.Exists(d)) continue;          // 不覆盖用户自己改过的版本
+            File.Copy(s, d);
+            changed = true;
+            log?.Invoke($"已安装探针脚本 autorun/{f}");
+        }
+        if (changed) log?.Invoke("请启动一次游戏，探针会在进入游戏后生成数据表");
+        return changed;
+    }
+
     public void LoadGame(string dir)
     {
         LoadState = "正在载入 " + dir;
         try
         {
+            EnsureProbe(dir, AppPaths.Log);
             var n = Files.Load(dir, Settings.LoadMods, s => LoadState = s);
             LoadState = n > 0
                 ? $"已载入 {n} 个文件（{Files.PakPaths.Length} 个 pak）"

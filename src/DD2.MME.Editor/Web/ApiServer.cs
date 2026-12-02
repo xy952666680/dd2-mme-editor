@@ -63,6 +63,9 @@ public sealed class ApiServer
             error = _host.Files.Error,
             lang = _host.Settings.Lang,
             mods = _host.Settings.LoadMods,
+            probeRef = AppHost.ProbeState(_host.Settings.GameDir).refDir,
+            probeLua = AppHost.ProbeState(_host.Settings.GameDir).lua,
+            probeJson = AppHost.ProbeState(_host.Settings.GameDir).json,
             version = typeof(ApiServer).Assembly.GetName().Version?.ToString(),
         }));
 

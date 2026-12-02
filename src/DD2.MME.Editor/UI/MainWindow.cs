@@ -210,6 +210,8 @@ public sealed class MainWindow : Form
 
         _host.Settings.GameDir = dir;
         _host.Settings.Save();
+        // 没装探针脚本就装过去（用户既然用 MME，REFramework 一定在）
+        AppHost.EnsureProbe(dir, AppPaths.Log);
         _web.CoreWebView2?.PostWebMessageAsJson(
             "{\"type\":\"gameOk\",\"dir\":" + System.Text.Json.JsonSerializer.Serialize(dir) + "}");
         Task.Run(() => _host.LoadGame(dir));
