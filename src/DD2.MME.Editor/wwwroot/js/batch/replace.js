@@ -1,6 +1,6 @@
 /* 批量组件替换（顶栏「批量组件替换」进入）
-   左栏：三重筛选 → 选原组件 → 列出引用它的装备（点行=勾选+预览）
-   中栏：三重筛选 → 选目标组件 → 手风琴列出「替换后」的装备（展开=材质 + 组别）
+   左栏：性别筛选 → 选原组件（部位写死，只列同部位网格）→ 列出引用它的装备（点行=勾选+预览）
+   中栏：性别筛选 → 选目标组件 → 手风琴列出「替换后」的装备（展开=材质 + 组别）
    右栏：3D 预览，三档焦点：原组件 / 目标组件 / 某件装备（最后点的优先）
 
    硬边界：只读写 S.styles 里的 p[part][0..5]；
@@ -46,14 +46,25 @@ function buildIndex() {
 }
 export function dropIndex() { IDX = null; }
 
-/* 按 分类 / 部位 / 性别 过滤组件 */
-function compsFor(cat, part, gen) {
+/* 组件候选：部位写死成当前编辑的部位（皮肤表是分部位枚举，跨部位的网格游戏里不加载），只有性别可筛 */
+const PART_RE = /^([a-z]+)_(\d+)(?:_(am|bd|bt|wb|lg|wl))?_([fm])$/;
+export const fixedPart = () => S.part;
+
+function meshFitsPart(name, part) {
+  const m = PART_RE.exec(String(name || ''));
+  if (!m) return false;
+  if (S.meshFiles.size && !S.meshFiles.has(name)) return false;   // 只认真网格
+  return part === 'one' ? !m[3] : m[3] === part;
+}
+
+function compsFor(part, gen) {
   const out = [];
   for (const e of buildIndex().values()) {
-    const hit = e.refs.filter(r =>
-      (!cat || r.st.c === cat) &&
-      (!part || r.part === part) &&
-      (!gen || r.st.g === gen));
+    if (e.kind !== 'mesh' || !e.name) continue;
+    if (!meshFitsPart(e.name, part)) continue;
+    const m = PART_RE.exec(e.name);
+    if (gen && m[4] !== (gen === 'M' ? 'm' : 'f')) continue;
+    const hit = e.refs.filter(r => r.part === part && (!gen || r.st.g === gen));
     if (hit.length) out.push({ ...e, hit });
   }
   out.sort((a, b) => b.hit.length - a.hit.length || String(a.name).localeCompare(String(b.name)));
@@ -105,21 +116,16 @@ function buildPane(host, side) {
   head.appendChild(el('span', 'n', ''));
   host.appendChild(head);
 
-  // 三重筛选
+  // 部位写死（进入批量时的部位），只留性别筛选
   const f = el('div', 'bfilters');
-  const cat = el('select'), part = el('select'), gen = el('select');
-  cat.appendChild(new Option(T('batch.all'), ''));
-  const cats = [...new Set(S.styles.map(x => x.c))].sort();
-  for (const c of cats) {
-    const label = T('cat.' + c);
-    cat.appendChild(new Option(label && label !== 'cat.' + c ? label : c, c));
-  }
-  // 部位选项跟着分类走（上衣不该出现 wl/lg 这种裤子的部位）
-  fillParts(part, '');
+  const gen = el('select');
   gen.appendChild(new Option(T('gender.all'), ''));
   gen.appendChild(new Option(T('gender.F'), 'F'));
   gen.appendChild(new Option(T('gender.M'), 'M'));
-  f.append(cat, part, gen);
+  gen.value = S.cur?.g === 'M' ? 'M' : (S.cur?.g === 'F' ? 'F' : '');
+  const partTag = el('span', 'bpart', T('batch.partFixed', { p: fixedPart() || '' }));
+  partTag.title = T('batch.partFixedTip');
+  f.append(partTag, gen);
   host.appendChild(f);
 
   // 组件选择
@@ -149,7 +155,7 @@ function buildPane(host, side) {
   const list = el('div', 'blist');
   host.appendChild(list);
 
-  host.__ctx = { side, cat, part, gen, sel, idTag, chips, list, head, lh };
+  host.__ctx = { side, gen, sel, idTag, chips, list, head, lh };
 
   // 底部操作条只放一份（中栏）
   if (side === 'dst') {
@@ -161,8 +167,6 @@ function buildPane(host, side) {
     bar.append(cancel, apply);
     host.appendChild(bar);
   }
-  cat.onchange = () => { fillParts(part, cat.value); refreshCompSelect(side); };
-  part.onchange = () => refreshCompSelect(side);
   gen.onchange = () => refreshCompSelect(side);
   sel.addEventListener('mousedown', () => previewComp(side));   // 点一下就预览这个组件
   sel.addEventListener('focus', () => previewComp(side));
@@ -173,20 +177,10 @@ function buildPane(host, side) {
   };
 }
 
-/* 一级分类变了，二级部位只留这个分类里真的有的 */
-function fillParts(sel, cat) {
-  const cur = sel.value;
-  const parts = [...new Set(S.styles.filter(x => !cat || x.c === cat).flatMap(x => Object.keys(x.p || {})))].sort();
-  sel.innerHTML = '';
-  sel.appendChild(new Option(T('batch.all'), ''));
-  for (const p of parts) sel.appendChild(new Option(p, p));
-  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
-}
-
 function refreshCompSelect(side) {
   const c = $b(side === 'src' ? 'batchSrc' : 'batchDst')?.__ctx;
   if (!c) return;
-  const list = compsFor(c.cat.value, c.part.value, c.gen.value);
+  const list = compsFor(fixedPart(), c.gen.value);
   c.sel.innerHTML = '';
   list.slice(0, 500).forEach(e => {
     c.sel.appendChild(new Option((e.name || ('#' + e.id)) + '  ·  ' + e.hit.length, e.kind + '|' + e.id));
@@ -224,9 +218,7 @@ function applyComp(side) {
     const dctx = $b('batchDst')?.__ctx;
     const r0 = B.src?.refs?.[0];
     if (dctx && r0) {
-      dctx.cat.value = r0.st.c;
-      dctx.part.value = r0.part;
-      dctx.gen.value = r0.st.g;
+      dctx.gen.value = r0.st.g;          // 目标栏：同部位（写死）、同性别
       refreshCompSelect('dst');
     }
   } else {

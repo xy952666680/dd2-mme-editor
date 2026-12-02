@@ -32,6 +32,13 @@ export async function apiTex(path) {
   return r.arrayBuffer();
 }
 
+/* ---------------- 网格清单（真实 mesh 文件，按部位/性别筛选用） ---------------- */
+export async function loadMeshes() {
+  const r = await fetch('/api/meshes').then(x => x.json()).catch(() => []);
+  S.meshFiles = new Set(Array.isArray(r) ? r : []);
+  return S.meshFiles;
+}
+
 /* ---------------- 样式表 ---------------- */
 
 export async function loadData(tries = 0) {

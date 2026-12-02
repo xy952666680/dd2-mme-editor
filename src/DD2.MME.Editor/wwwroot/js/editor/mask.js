@@ -9,14 +9,6 @@ import { mannequinActive } from '../viewer/mannequin.js';
 import { highlightGid } from '../viewer/scene.js';
 import { groupRow, gidsOf, setRowHighlight, groupName } from '../ui/groups.js';
 
-const SCOPES = [
-  ['ALL', 'filter.all'],
-  ['tops', 'filter.tops'], ['pants', 'filter.pants'],
-  ['tops:am', 'filter.topsAm'], ['tops:bd', 'filter.topsBd'], ['tops:bt', 'filter.topsBt'], ['tops:wb', 'filter.topsWb'],
-  ['pants:lg', 'filter.pantsLg'], ['pants:wl', 'filter.pantsWl'],
-  ['helm', 'filter.helm'], ['mantle', 'filter.mantle'], ['facewear', 'filter.facewear'], ['underwear', 'filter.underwear'],
-];
-
 export function renderPart(box, k) {
   const s = S.cur;
   const v = s.p[k];
@@ -53,19 +45,15 @@ export function renderPart(box, k) {
     fd.appendChild(lab);
     const row = el('div', 'row');
     if (isMesh) {
+      // 部位写死（只出同部位网格），这里只留性别
       const flt = filterOf(k);
-      const scopeSel = el('select', 'filt');
-      scopeSel.title = T('filter.scopeTip');
-      for (const [val, key] of SCOPES) scopeSel.appendChild(new Option(T(key), val));
-      scopeSel.value = flt.scope;
-      scopeSel.onchange = () => { flt.scope = scopeSel.value; saveFilters(); hooks.renderEditor(); };
       const genSel = el('select', 'filt');
       genSel.title = T('filter.genderTip');
       for (const [val, key] of [['ALL', 'gender.all'], ['F', 'gender.F'], ['M', 'gender.M']])
         genSel.appendChild(new Option(T(key), val));
       genSel.value = flt.gen;
       genSel.onchange = () => { flt.gen = genSel.value; saveFilters(); hooks.renderEditor(); };
-      row.appendChild(scopeSel); row.appendChild(genSel);
+      row.appendChild(genSel);
     }
     const sel = el('select');
     sel.style.flex = '1';

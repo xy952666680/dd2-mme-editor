@@ -298,23 +298,18 @@ export function applyMask() {
 
 /* ---------------- 候选列表 ---------------- */
 export function meshCandidates(part) {
+  // 写死规则：只列「同一部位」的网格（wb 槽只出 *_wb_*），皮肤表是分部位枚举，跨部位在游戏里不加载。
+  // 唯一可筛的是性别。
   const flt = hooks.filterOf(part);
-  const catPfx = CAT_PFX[S.cur?.c] || 'tops';
-  const scope = flt.scope || catPfx;
-
-  let catPfxFilter = null, partFilter = null;
-  if (scope === 'SELF') catPfxFilter = catPfx;
-  else if (scope === 'ALL') { /* 全部 */ }
-  else if (scope.includes(':')) { const [c, p] = scope.split(':'); catPfxFilter = c; partFilter = p; }
-  else catPfxFilter = scope;
-
+  const catPfx = CAT_PFX[S.cur?.c] || '';
+  const k = (!part || part === 'one') ? null : part;
   const out = [];
   for (const [name] of S.name2id) {
     const m = name.match(/^([a-z]+)_(\d+)(?:_(am|bd|bt|wb|lg|wl))?_([fm])$/);
     if (!m) continue;
+    if (S.meshFiles.size && !S.meshFiles.has(name)) continue;   // 只认真网格，别把皮肤名列成网格
+    if (k ? m[3] !== k : (!!m[3] || m[1] !== catPfx)) continue;   // one 槽：只给本分类的无部位网格（helm_* / body_* 分开）
     if (flt.gen !== 'ALL' && m[4] !== flt.gen.toLowerCase()) continue;
-    if (catPfxFilter && m[1] !== catPfxFilter) continue;
-    if (partFilter && m[3] !== partFilter) continue;
     out.push(name);
   }
   return out.sort((a, b) => {

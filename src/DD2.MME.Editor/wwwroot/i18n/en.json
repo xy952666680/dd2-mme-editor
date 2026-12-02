@@ -359,6 +359,8 @@
     "btn2": "Batch replace",
     "apply2": "Apply",
     "done2": "Replaced {n} references, changed {m} materials",
-    "sameMat": "≡ items are identical to the current one (textures + color)"
+    "sameMat": "≡ items are identical to the current one (textures + color)",
+    "partFixed": "Part {p}",
+    "partFixedTip": "Only meshes of this part are listed: skins are per-part enums, cross-part parts do not load in game."
   }
 }
