@@ -179,6 +179,7 @@ export async function loadMesh() {
   S.subMesh = null;
   const group = buildGeometry(data);
   editGroup = group;
+  const mainMeshes = group.children.slice();      // 主件自己的网格（子件稍后追加在后面）
   // 主件模式：可选把子件网格一起画出来
   if (S.maskMode === 'main' && S.showSubMesh) {
     const subName = S.id2name.get(Number(v[2]) >>> 0);
@@ -194,11 +195,12 @@ export async function loadMesh() {
   show('edit', [group]);            // 换场景：清空 + 添加 + 统计都在 scene.js 里
   registerGroups(group);
   applyMask();
-  if (S.showTex) applyTextures(data, null, group);   // 贴图异步加载，失败就保持分组色块
+  if (S.showTex) applyTextures(data, null, group, mainMeshes);   // 贴图异步加载，失败就保持分组色块
   if (S.maskMode === 'main' && S.showSubMesh && S.subMesh) {
-    // 追加进来的子件网格单独套子材质的贴图
+    // 追加进来的子件网格单独套子材质的贴图（只给追加的那几个网格）
     const subSkin = S.id2name.get(Number(v[3]) >>> 0);
-    if (subSkin) applyTextures(S.subMesh, subSkin, group);
+    const subMeshes = group.children.slice(mainMeshes.length);
+    if (subSkin && subMeshes.length) applyTextures(S.subMesh, subSkin, group, subMeshes);
   }
   frameEdit(group, data);
   $('#vmsg').textContent = S.meshFallback ? T('viewer.fallback') : '';
@@ -380,7 +382,7 @@ export async function getMdf(mdfName) {
   return p;
 }
 
-async function applyTextures(meshData, skinOverride = null, host = null) {
+async function applyTextures(meshData, skinOverride = null, host = null, meshes = null) {
   const v = S.cur?.p?.[S.part];
   if (!v || !meshData?.materials) return;
   // 子件模式要用“子材质”(索引 3)，否则拿主材质去套子网格的材质名 → 全不命中，渲染成素色
@@ -396,7 +398,10 @@ async function applyTextures(meshData, skinOverride = null, host = null) {
   if (!group) return;
 
   let pending = [];
-  for (const mesh of group.children) {
+  // 只给「这一份 meshData 造出来的网格」套贴图：
+  // 主件+子件同屏时，若遍历整个 group，主件网格会拿子件材质表去查 matIdx，
+  // 撞上同名材质就被套上子件贴图 —— 表现为「勾上主件显示子件后纹理错乱」
+  for (const mesh of (meshes || group.children)) {
     const matName = meshData.materials[mesh.userData.matIdx];
     const m = byName.get(matName);
     if (!m) continue;
