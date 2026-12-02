@@ -4,9 +4,9 @@
 
 import { S, toU64, bitOf } from '../core/state.js';
 import { $, el, T } from '../core/util.js';
+import { hooks } from '../core/hooks.js';
 import { show } from '../viewer/scene.js';
-import { selectStyle, renderList } from '../ui/list.js';
-import { fetchMeshData, getMdf, loadTex, applyMaskMap, isNullTexPath, registerGroups, loadMesh } from './mesh.js';
+import { fetchMeshData, getMdf, loadTex, applyMaskMap, isNullTexPath, registerGroups } from './mesh.js';
 
 const MQ_SLOTS = [['Tops', 'cat.Tops'], ['Pants', 'cat.Pants'], ['Helm', 'cat.Helm'],
                   ['Mantle', 'cat.Mantle'], ['Facewear', 'cat.Facewear'], ['Underwear', 'cat.Underwear']];
@@ -51,7 +51,7 @@ export function initMannequin() {
         fillSlotSelect(sel, sel.dataset.cat);
         sel.value = S.mq.slots[sel.dataset.cat] ? S.mq.slots[sel.dataset.cat].s : '';
       }
-      renderList();
+      hooks.renderList();
     }
     updateMqVisibility();
     renderMannequin();
@@ -70,7 +70,7 @@ export function initMannequin() {
     sel.onchange = () => {
       const st = sel.value ? S.styles.find(x => x.s === sel.value) : null;
       S.mq.slots[cat] = st;
-      if (st && st !== S.cur) { selectStyle(st); return; }   // 联动左边列表和中间数据
+      if (st && st !== S.cur) { hooks.selectStyle(st); return; }   // 联动左边列表和中间数据
       renderMannequin();
     };
     row.appendChild(sel);
@@ -202,7 +202,7 @@ export async function applyTexToMeshes(meshes, data, mdfName, alts) {
 export async function renderMannequin() {
   if (!S.mq) return;
   // 没勾性别、也没选任何装备 → 回到单件预览（原来这层判断丢了，关掉假人后 3D 会空着）
-  if (!mannequinActive()) { await loadMesh(); return; }
+  if (!mannequinActive()) { await hooks.loadMesh(); return; }
   const seq = (S.mqSeq = (S.mqSeq || 0) + 1);
   $('#vmsg').textContent = mannequinActive() ? T('mq.loading') : '';
   const jobs = [];

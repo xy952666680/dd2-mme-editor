@@ -3,11 +3,17 @@
 
 import { S } from './core/state.js';
 import { $ } from './core/util.js';
+import { hooks } from './core/hooks.js';
 import { loadData } from './core/api.js';
-import { fillCats, fillGenders } from './ui/list.js';
+import { fillCats, fillGenders, renderList, selectStyle, filterOf } from './ui/list.js';
 import { renderStatus, wireTop, initSplitters, initTitleBar } from './ui/shell.js';
 import { initViewer } from './viewer/scene.js';
-import { initMannequin } from './viewer/mannequin.js';
+import { initMannequin, mannequinActive, renderMannequin, refreshMannequinVisibility, syncSlotSelects } from './viewer/mannequin.js';
+import { loadMesh } from './viewer/mesh.js';
+import { renderEditor, hideWholePart } from './editor/fields.js';
+import { currentMask } from './editor/mask.js';
+import { refreshJson, updateEditedMarks } from './export/diff.js';
+import { renderActionBar } from './export/fmm.js';
 
 (async function boot() {
   const st = await fetch('/api/status').then(r => r.json()).catch(() => null);
@@ -16,6 +22,9 @@ import { initMannequin } from './viewer/mannequin.js';
   const lang = $('#lang');
   if (lang) lang.value = I18N.lang;
   I18N.apply();
+  Object.assign(hooks, { renderEditor, renderList, renderStatus, initMannequin, refreshJson, updateEditedMarks,
+    renderMannequin, loadMesh, renderActionBar, fillCats, selectStyle, syncSlotSelects,
+    mannequinActive, refreshMannequinVisibility, currentMask, hideWholePart, filterOf });
   fillCats();
   fillGenders();
   renderStatus();

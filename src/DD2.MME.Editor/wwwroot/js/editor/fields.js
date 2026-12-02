@@ -2,10 +2,8 @@
    固定头/滚动体/固定底栏的布局，以及隐藏整件。 */
 import { S, MASK64, toU64, maskHex, maskDecU } from '../core/state.js';
 import { $, el, T } from '../core/util.js';
+import { hooks } from '../core/hooks.js';
 import { renderCurrentJson, updateEditedMarks } from '../export/diff.js';
-import { loadMesh } from '../viewer/mesh.js';
-import { mannequinActive, renderMannequin } from '../viewer/mannequin.js';
-import { renderActionBar } from '../export/fmm.js';
 import { renderPart, groupsOf } from './mask.js';
 
 export function partLabel(k) { return T('part.' + k) || k.toUpperCase(); }
@@ -27,7 +25,7 @@ export function renderEditor() {
   const tabs = el('div', 'tabs');
   for (const k of Object.keys(s.p)) {
     const b = el('button', k === S.part ? 'on' : '', partLabel(k) + ' ' + k.toUpperCase());
-    b.onclick = () => { S.part = k; renderEditor(); loadMesh(); };
+    b.onclick = () => { S.part = k; renderEditor(); hooks.loadMesh(); };
     tabs.appendChild(b);
   }
   const bOther = el('button', S.part === 'other' ? 'on' : '', T('btn.other'));
@@ -43,7 +41,7 @@ export function renderEditor() {
   box.appendChild(jw);
   renderCurrentJson(jw);
   // 顶部固定：标题 + 部位切换；底部固定：操作条；中间滚动
-  const bar = renderActionBar();
+  const bar = hooks.renderActionBar();
   const fixed = el('div', 'efixed');
   const sc = el('div', 'ecscroll');
   const kids = [...box.children];
@@ -63,8 +61,8 @@ export function hideWholePart() {
   v[0] = '0'; v[1] = '0'; v[2] = '0'; v[3] = '0';
   updateEditedMarks && updateEditedMarks();
   renderEditor();
-  if (mannequinActive()) { renderMannequin(); }
-  else { loadMesh(); }
+  if (hooks.mannequinActive()) { hooks.renderMannequin(); }
+  else { hooks.loadMesh(); }
 }
 
 export function renderOther(box) {

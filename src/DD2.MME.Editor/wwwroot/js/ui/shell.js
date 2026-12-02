@@ -1,7 +1,7 @@
 'use strict';
 // 界面外壳：状态条渲染、顶部工具栏接线、三栏拖拽、自绘标题栏、启动闸门（选目录/装探针/重检）
 
-import { $, el, T } from '../core/util.js';
+import { $, T } from '../core/util.js';
 import { S } from '../core/state.js';
 import { loadData } from '../core/api.js';
 import { fillCats, fillGenders, renderList } from '../ui/list.js';

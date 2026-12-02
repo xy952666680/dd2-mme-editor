@@ -3,9 +3,7 @@
 
 import { S } from '../core/state.js';
 import { $, T } from '../core/util.js';
-import { fillCats, renderList } from '../ui/list.js';
-import { renderStatus } from '../ui/shell.js';
-import { initMannequin } from '../viewer/mannequin.js';
+import { hooks } from '../core/hooks.js';
 
 /* ---------------- 传输层 ---------------- */
 
@@ -68,10 +66,10 @@ export async function loadData(tries = 0) {
   }
   S.origAll = JSON.parse(JSON.stringify(S.styles));
   S.styles.forEach((x, i) => { x.__i = i; });
-  fillCats();
-  renderList();
-  renderStatus();
-  initMannequin();
+  hooks.fillCats();
+  hooks.renderList();
+  hooks.renderStatus();
+  hooks.initMannequin();
   const sc = $('#stylesCount');
   if (sc) sc.textContent = T('status.styles', { n: S.styles.length });
 }

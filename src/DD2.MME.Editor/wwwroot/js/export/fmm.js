@@ -3,10 +3,8 @@
 import { S } from '../core/state.js';
 import { el, T } from '../core/util.js';
 import { postJSON } from '../core/api.js';
+import { hooks } from '../core/hooks.js';
 import { diffStyle, editedStyles, jsonPathOf, downloadText, updateEditedMarks } from './diff.js';
-import { renderList } from '../ui/list.js';
-import { renderEditor } from '../editor/fields.js';
-import { loadMesh } from '../viewer/mesh.js';
 
 export async function packFmm() {
   const list = editedStyles();
@@ -81,9 +79,9 @@ export function clearStyle(s) {
   if (!o) return;
   s.p = JSON.parse(JSON.stringify(o.p || {}));
   s.x = JSON.parse(JSON.stringify(o.x || {}));
-  renderList();
-  renderEditor();
-  loadMesh();
+  hooks.renderList();
+  hooks.renderEditor();
+  hooks.loadMesh();
 }
 
 export function clearAll() {
@@ -93,7 +91,7 @@ export function clearAll() {
     s.p = JSON.parse(JSON.stringify(o.p || {}));
     s.x = JSON.parse(JSON.stringify(o.x || {}));
   }
-  renderList();
-  if (S.cur) { renderEditor(); loadMesh(); }
+  hooks.renderList();
+  if (S.cur) { hooks.renderEditor(); hooks.loadMesh(); }
   updateEditedMarks();
 }

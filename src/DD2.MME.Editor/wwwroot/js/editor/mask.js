@@ -1,12 +1,12 @@
 /* 中栏「部位件」区：四行字段下拉 + 部位件掩码表（分组行/位值/全开全关/隐藏整件）+ 依赖开关。
    只操作 DOM 与 S 里的掩码字段，不碰 root / 相机。 */
-import { S, MASK64, toU64, maskHex, maskDec, maskDecU, bitOf } from '../core/state.js';
-import { $, el, T } from '../core/util.js';
-import { renderList, filterOf, saveFilters } from '../ui/list.js';
+import { S, MASK64, toU64, maskHex, maskDecU, bitOf } from '../core/state.js';
+import { el, T } from '../core/util.js';
+import { hooks } from '../core/hooks.js';
+import { filterOf, saveFilters } from '../ui/list.js';
 import { loadMesh, ensurePartMeshForEditor, ensureMatCandidates, pickMaterial, meshCandidates, mdfCandidates, ensureDeps, applyMask } from '../viewer/mesh.js';
 import { mannequinActive } from '../viewer/mannequin.js';
 import { highlightGid } from '../viewer/scene.js';
-import { renderEditor, hideWholePart } from './fields.js';
 
 const SCOPES = [
   ['ALL', 'filter.all'],
@@ -43,7 +43,7 @@ export function renderPart(box, k) {
     if (!isMesh) {
       const mini = el('span', 'mini');
       const cb = el('input'); cb.type = 'checkbox'; cb.checked = S.onlyFull;
-      cb.onchange = () => { S.onlyFull = cb.checked; localStorage.setItem('mmFilterFull', cb.checked ? '1' : '0'); renderEditor(); };
+      cb.onchange = () => { S.onlyFull = cb.checked; localStorage.setItem('mmFilterFull', cb.checked ? '1' : '0'); hooks.renderEditor(); };
       mini.appendChild(cb);
       mini.appendChild(el('span', null, T('mat.filterFull')));
       mini.title = T('mat.onlyFullTip');
@@ -57,13 +57,13 @@ export function renderPart(box, k) {
       scopeSel.title = T('filter.scopeTip');
       for (const [val, key] of SCOPES) scopeSel.appendChild(new Option(T(key), val));
       scopeSel.value = flt.scope;
-      scopeSel.onchange = () => { flt.scope = scopeSel.value; saveFilters(); renderEditor(); };
+      scopeSel.onchange = () => { flt.scope = scopeSel.value; saveFilters(); hooks.renderEditor(); };
       const genSel = el('select', 'filt');
       genSel.title = T('filter.genderTip');
       for (const [val, key] of [['ALL', 'gender.all'], ['F', 'gender.F'], ['M', 'gender.M']])
         genSel.appendChild(new Option(T(key), val));
       genSel.value = flt.gen;
-      genSel.onchange = () => { flt.gen = genSel.value; saveFilters(); renderEditor(); };
+      genSel.onchange = () => { flt.gen = genSel.value; saveFilters(); hooks.renderEditor(); };
       row.appendChild(scopeSel); row.appendChild(genSel);
     }
     const sel = el('select');
@@ -87,7 +87,7 @@ export function renderPart(box, k) {
         }
       }
       const previewIdx = S.maskMode === 'main' ? 0 : 2;
-      renderEditor();
+      hooks.renderEditor();
       if (idx === previewIdx) loadMesh();
     };
     row.appendChild(sel);
@@ -107,7 +107,7 @@ export function renderPart(box, k) {
     const b = el('button', S.maskMode === mode ? 'on' : '', T(mode === 'main' ? 'mask.mainShort' : 'mask.subShort'));
     b.onclick = () => {
       if (S.maskMode !== mode) { S.maskMode = mode; loadMesh(); }
-      renderEditor();
+      hooks.renderEditor();
     };
     seg.appendChild(b);
   }
@@ -137,7 +137,7 @@ export function renderPart(box, k) {
     if (nm == null && inp.value.trim() !== '') { hx.textContent = T('mask.bad'); return; }
     setMaskOf(S.maskMode, nm || 0n);
     hx.textContent = maskHex(nm || 0n);
-    applyMask(); syncRows(); renderList();
+    applyMask(); syncRows(); hooks.renderList();
   };
   mcell.append(inp, hx);
   mrow.appendChild(mcell);
@@ -152,7 +152,7 @@ export function renderPart(box, k) {
   // 隐藏整件：把这个部位的网格/材质（含子件）全部清 0，模型上就不显示这件了
   const whole = el('button', 'danger', T('btn.hidePart'));
   whole.title = T('btn.hidePartTip');
-  whole.onclick = () => hideWholePart();
+  whole.onclick = () => hooks.hideWholePart();
   bcell.append(on, off, def, whole);
   brow.appendChild(bcell);
   table.appendChild(brow);
@@ -174,7 +174,7 @@ export function renderPart(box, k) {
     const cell = el('div', 'cell left');
     const cb = el('input'); cb.type = 'checkbox'; cb.dataset.mode = S.maskMode;
     cb.checked = bitSet(S.maskMode, gid);
-    cb.onchange = () => { toggleBit(S.maskMode, gid, cb.checked); syncInputs(); applyMask(); renderList(); };
+    cb.onchange = () => { toggleBit(S.maskMode, gid, cb.checked); syncInputs(); applyMask(); hooks.renderList(); };
     cell.appendChild(cb);
     const sw = el('span', 'sw');
     sw.style.background = '#' + S.palette[gid % S.palette.length].toString(16).padStart(6, '0');
@@ -245,11 +245,11 @@ export function renderPart(box, k) {
     if (!comp) return;
     v[7] = comp.clsp ? '1' : '0';
     if (comp.chain) v[6] = '1';
-    renderEditor();
+    hooks.renderEditor();
   };
   const resetBtn = el('button', null, T('dep.reset'));
   resetBtn.title = T('dep.resetTip');
-  resetBtn.onclick = () => { const o = S.orig && S.orig[k]; if (o) for (let i = 6; i < 12; i++) v[i] = o[i]; renderEditor(); };
+  resetBtn.onclick = () => { const o = S.orig && S.orig[k]; if (o) for (let i = 6; i < 12; i++) v[i] = o[i]; hooks.renderEditor(); };
   bar.appendChild(alignBtn); bar.appendChild(resetBtn);
 
   const sw = el('div', 'switches');
@@ -260,7 +260,7 @@ export function renderPart(box, k) {
     const lb = el('label');
     const cb = el('input'); cb.type = 'checkbox';
     cb.checked = !!Number(v[i] || 0);
-    cb.onchange = () => { v[i] = cb.checked ? '1' : '0'; renderEditor(); };
+    cb.onchange = () => { v[i] = cb.checked ? '1' : '0'; hooks.renderEditor(); };
     if (orig && String(orig[i]) !== String(v[i])) lb.classList.add('chg');
     lb.appendChild(cb);
     lb.appendChild(el('span', null, T(key) + (mark[mk] ? ' ' + mark[mk] : '')));
@@ -329,35 +329,6 @@ export function flagNameOf(gid) {
   return hit ? hit[0] : '';
 }
 
-export function renderRows(plist) {
-  plist.innerHTML = '';
-  const gids = gidsOfMesh();
-  if (!gids.length) {
-    plist.appendChild(el('div', 'empty', S.mesh ? T('viewer.none') : T('viewer.loading')));
-    return;
-  }
-  plist.appendChild(el('div', 'pcount', T('viewer.groups') + ' ' + gids.length + ' · ' + T('viewer.hoverTip')));
-  for (const gid of gids) {
-    const row = el('div', 'prow');
-    row.dataset.gid = gid;
-    const cb = el('input'); cb.type = 'checkbox';
-    const sw = el('span', 'sw');
-    sw.style.background = '#' + S.palette[gid % S.palette.length].toString(16).padStart(6, '0');
-    const nm = flagNameOf(gid) || ('G' + gid);
-    row.appendChild(cb);
-    row.appendChild(sw);
-    row.appendChild(el('span', 'gno', 'G' + gid));
-    row.appendChild(el('span', 'nm', nm));
-    row.appendChild(el('span', 'v', maskHex(bitOf(gid))));
-    row.addEventListener('mouseenter', () => highlightGid(gid, true));
-    row.addEventListener('mouseleave', () => highlightGid(gid, false));
-    cb.onchange = () => { toggleBit(S.maskMode, gid, cb.checked); syncMaskInputs(); applyMask(); };
-    row.onclick = e => { if (e.target !== cb) { cb.checked = !cb.checked; cb.onchange(); } };
-    plist.appendChild(row);
-  }
-  syncRows();
-}
-
 export function syncRows() {
   const m = maskOf(S.maskMode);
   for (const row of document.querySelectorAll('.gitem')) {
@@ -379,16 +350,6 @@ export function syncInputs() {
     const hx = inp.nextElementSibling;
     if (hx) hx.textContent = maskHex(m);
   }
-}
-
-export function syncMaskInputs() {
-  const row = $('#plist');
-  if (!row) return;
-  const inp = document.querySelector('#editor .row input[type=text]');
-  const hexEl = inp?.nextElementSibling;
-  const m = currentMask();
-  if (inp) inp.value = maskDec(m);
-  if (hexEl) hexEl.textContent = maskHex(m);
 }
 
 /* ---------------- 掩码读写 ---------------- */
@@ -423,11 +384,11 @@ export function setAllBits(mode, on) {
   let m = maskOf(mode) ?? 0n;
   for (const gid of gidsOfMesh()) m = on ? (m | bitOf(gid)) : (m & ~bitOf(gid));
   setMaskOf(mode, m & MASK64);
-  syncInputs(); syncRows(); renderList();
+  syncInputs(); syncRows(); hooks.renderList();
 }
 export function resetMask(mode) {
   const o = S.orig && S.orig[S.part];
   if (!o) return;
   setMaskOf(mode, toU64(o[maskIdxOf(mode)]) ?? 0n);
-  syncInputs(); syncRows(); renderList();
+  syncInputs(); syncRows(); hooks.renderList();
 }

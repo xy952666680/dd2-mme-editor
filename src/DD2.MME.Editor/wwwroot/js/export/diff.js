@@ -1,9 +1,8 @@
 /* 差异计算 + JSON 面板 + 已改标记。 */
 
 import { S } from '../core/state.js';
-import { $, el, T } from '../core/util.js';
+import { el, T } from '../core/util.js';
 import { numOrStr } from '../viewer/mesh.js';
-import { renderList } from '../ui/list.js';
 
 export const SUF = ['MeshID', 'SkinID', 'SubMeshID', 'SubSkinID', 'PartsEnable', 'SubPartsEnable',
                     'UseChain', 'UseGpuCloth', 'UseShellFur', 'SubUseChain', 'SubUseGpuCloth', 'SubUseShellFur'];

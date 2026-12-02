@@ -2,17 +2,13 @@
 /* 单件网格：造 THREE.Group（几何 / 材质 / 贴图 / 掩码），再交 scene.show('edit', [group])。
    本文件不碰 root —— 场景（root / clearScene / 取景 / 统计）唯一归属地是 viewer/scene.js。 */
 
-import { S, toU64, bitOf } from '../core/state.js';
+import { S, CAT_PFX, toU64, bitOf } from '../core/state.js';
 import { $, T } from '../core/util.js';
 import { apiMesh, apiMdf, apiTex } from '../core/api.js';
+import { hooks } from '../core/hooks.js';
 import { show, fitDistance, updateCamera } from '../viewer/scene.js';
-import { mannequinActive, renderMannequin, refreshMannequinVisibility } from '../viewer/mannequin.js';
-import { currentMask, renderRows } from '../editor/mask.js';
-import { renderEditor } from '../editor/fields.js';
-import { filterOf } from '../ui/list.js';
 
 /* 分类 → 网格名前缀（ui/list.js 里的 filterOf 用的是同一张表，这里网格候选名要用到） */
-const CAT_PFX = { Tops: 'tops', Pants: 'pants', Helm: 'helm', Mantle: 'mantle', Facewear: 'facewear', Underwear: 'underwear' };
 
 /* ---------------- 部位件行 ---------------- */
 export async function ensurePartMeshForEditor() {
@@ -24,19 +20,19 @@ export async function ensurePartMeshForEditor() {
   if (!name) {                                  // 子件没设网格 → 中栏显示「无」
     S.mesh = null; S.meshName = null;
     S.meshMissing = S.maskMode === 'sub' ? 'sub' : 'none';
-    renderEditor();
+    hooks.renderEditor();
     return;
   }
   if (S.mesh && S.meshName === name) return;    // 已经是这个网格就不重复拉
   const d = await fetchMeshData(name);
-  if (d) { S.mesh = d; S.meshName = name; renderEditor(); }
+  if (d) { S.mesh = d; S.meshName = name; hooks.renderEditor(); }
 }
 
 export async function ensureDeps(meshName) {
   if (!meshName || S.deps.has(meshName)) return S.deps.get(meshName);
   try {
     const r = await fetch('/api/deps?mesh=' + encodeURIComponent(meshName)).then(x => x.json());
-    if (r && !r.error) { S.deps.set(meshName, r); if (S.cur) renderEditor(); return r; }
+    if (r && !r.error) { S.deps.set(meshName, r); if (S.cur) hooks.renderEditor(); return r; }
   } catch { /* 忽略 */ }
   return null;
 }
@@ -48,7 +44,7 @@ export async function ensureMatCandidates(meshName, rerender = true) {
     if (r && !r.error) {
       S.matCand.set(meshName, r.candidates || []);
       if (r.companions) S.meshComp.set(meshName, r.companions);
-      if (rerender && S.cur) renderEditor();     // 候选到位后刷新下拉
+      if (rerender && S.cur) hooks.renderEditor();     // 候选到位后刷新下拉
       return S.matCand.get(meshName);
     }
   } catch { /* 忽略 */ }
@@ -129,7 +125,7 @@ function frameEdit(group, data) {
 let editGroup = null;
 
 export async function loadMesh() {
-  if (mannequinActive()) { $('#vmsg').textContent = ''; renderMannequin(); return; }
+  if (hooks.mannequinActive()) { $('#vmsg').textContent = ''; hooks.renderMannequin(); return; }
   const v = S.cur?.p?.[S.part];
   if (!v || S.part === 'other') {
     show('edit', []);
@@ -146,7 +142,7 @@ export async function loadMesh() {
     S.mesh = null;
     S.meshMissing = S.maskMode === 'sub' ? 'sub' : 'none';   // 让中栏显示「无」而不是「正在读取」
     $('#vmsg').textContent = T(S.maskMode === 'sub' ? 'viewer.noSub' : 'viewer.none');
-    if ($('#plist')) renderRows($('#plist')); else renderEditor();
+    hooks.renderEditor();
     return;
   }
   $('#vmsg').textContent = T('viewer.loading');
@@ -185,8 +181,7 @@ export async function loadMesh() {
   }
   frameEdit(group, data);
   $('#vmsg').textContent = S.meshFallback ? T('viewer.fallback') : '';
-  if ($('#plist')) renderRows($('#plist'));
-  else renderEditor();
+  hooks.renderEditor();
 }
 
 /* 2%~98% 分位数的包围盒（离群点不参与取景） */
@@ -211,8 +206,8 @@ export function robustBox(groups) {
 }
 
 export function applyMask() {
-  if (mannequinActive()) { refreshMannequinVisibility(); return; }
-  const m = currentMask();
+  if (hooks.mannequinActive()) { hooks.refreshMannequinVisibility(); return; }
+  const m = hooks.currentMask();
   const on = m == null ? null : m;
   for (const [gid, meshes] of S.groups) {
     const vis = on == null ? true : (on & bitOf(gid)) !== 0n;
@@ -222,7 +217,7 @@ export function applyMask() {
 
 /* ---------------- 候选列表 ---------------- */
 export function meshCandidates(part) {
-  const flt = filterOf(part);
+  const flt = hooks.filterOf(part);
   const catPfx = CAT_PFX[S.cur?.c] || 'tops';
   const scope = flt.scope || catPfx;
 

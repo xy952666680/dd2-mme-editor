@@ -32,6 +32,8 @@ export const S = {
 
 export const MASK64 = (1n << 64n) - 1n;
 
+export const CAT_PFX = { Tops: 'tops', Pants: 'pants', Helm: 'helm', Mantle: 'mantle', Facewear: 'facewear', Underwear: 'underwear' };
+
 export function toU64(v) {
   if (v === 'U' || v == null || v === '') return null;
   try {

@@ -1,11 +1,10 @@
 'use strict';
 // 左栏列表：分类/性别下拉、样式行渲染与本地筛选、选中样式后分发到 editor/viewer。
 
-import { S } from '../core/state.js';
+import { S, CAT_PFX } from '../core/state.js';
 import { $, el, T } from '../core/util.js';
-import { renderEditor } from '../editor/fields.js';
-import { mannequinActive, syncSlotSelects } from '../viewer/mannequin.js';
-import { loadMesh } from '../viewer/mesh.js';
+import { hooks } from '../core/hooks.js';
+import { mannequinActive } from '../viewer/mannequin.js';
 import { updateEditedMarks } from '../export/diff.js';
 
 export const CAT_ORDER = ['Tops', 'Pants', 'Helm', 'Mantle', 'Facewear', 'Underwear', 'Backpack'];
@@ -73,20 +72,18 @@ export function selectStyle(s) {
   const parts = Object.keys(s.p || {});
   S.part = parts[0] || null;
   renderList();
-  renderEditor();
+  hooks.renderEditor();
   // 假人模式下：选中什么就穿什么，槽位下拉同步
   if (mannequinActive()) {
     S.mq.slots[s.c] = s;
-    syncSlotSelects();
+    hooks.syncSlotSelects();
   }
-  loadMesh();
+  hooks.loadMesh();
   updateEditedMarks();
 }
 
 /* ---------------- 部位筛选 ---------------- */
 // 不再有“本类”，默认就是当前样式所属分类（上衣样式默认选中上衣）
-const CAT_PFX = { Tops: 'tops', Pants: 'pants', Helm: 'helm', Mantle: 'mantle', Facewear: 'facewear', Underwear: 'underwear' };
-
 export function filterOf(part) {
   const cat = CAT_PFX[S.cur?.c] || 'ALL';
   const gen = S.cur?.g === 'M' ? 'M' : (S.cur?.g === 'F' ? 'F' : 'ALL');   // 默认跟当前样式同性别
