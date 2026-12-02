@@ -3,7 +3,7 @@
 
 import { $, T } from '../core/util.js';
 import { S } from '../core/state.js';
-import { dialogConfirm, dialogAlert } from './dialog.js';
+import { dialogConfirm, dialogAlert, dialogChoice } from './dialog.js';
 import { loadData } from '../core/api.js';
 import { fillCats, fillGenders, renderList } from '../ui/list.js';
 import { renderEditor } from '../editor/fields.js';
@@ -131,12 +131,20 @@ export function initSplitters() {
       body: JSON.stringify(body || {}),
     }).then(x => x.json()).catch(() => null);
 
-    const r = await post({});
+    let r = await post({});
     // 游戏里还挂着 MME JSON：只检测、只提示，由用户自己去停用（改名/移走），程序不代办
-    if (r && r.reason === 'mme_present') {
-      const open = await dialogConfirm(T('cache.mmeStop', { n: r.count, dir: r.dir || '' }), { okText: T('cache.openDir') });
-      if (open) fetch('/api/open?what=mmemods');
-      return;
+    while (r && r.reason === 'mme_present') {
+      const act = await dialogChoice(T('cache.mmeStop', { n: r.count }), {
+        buttons: [
+          { label: T('cache.openDir'), value: 'open' },
+          { label: T('cache.retry'), value: 'retry', primary: true },
+          { label: T('common.cancel'), value: 'cancel' },
+        ],
+        enterValue: 'retry',
+      });
+      if (act === 'open') { fetch('/api/open?what=mmemods'); continue; }
+      if (act !== 'retry') return;
+      r = await post({});
     }
     if (!r || !r.ok) { await dialogAlert(T('cache.rebuildFail')); return; }
 

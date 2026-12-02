@@ -67,3 +67,45 @@ export function dialogPrompt(message, defaultValue = '', opt = {}) {
   // 只在没有原生对话框的场合用（浏览器调试）；正常走 C# 的原生对话框
   return dialogConfirm(message, { ...opt, cancelText: '' }).then(ok => ok ? (defaultValue || '') : null);
 }
+
+/* 多按钮对话框：buttons = [{ label, value, primary?, danger? }]，返回被点按钮的 value（Esc = null）
+      const act = await dialogChoice('…', { buttons: [
+        { label: '打开目录', value: 'open' },
+        { label: '重试', value: 'retry', primary: true },
+        { label: '取消', value: 'cancel' } ] }); */
+export function dialogChoice(message, opt = {}) {
+  const h = host();
+  h.innerHTML = '';
+  const box = el('div', 'gatebox dlgbox');
+  if (opt.title || T('common.confirmTitle')) box.appendChild(el('h2', null, opt.title || T('common.confirmTitle')));
+  const p = el('p', 'dlgmsg');
+  p.textContent = message || '';
+  box.appendChild(p);
+
+  const row = el('div', 'gaterow');
+  let done;
+  const promise = new Promise(r => { done = r; });
+  let first = null;
+
+  for (const b of (opt.buttons || [])) {
+    const btn = el('button', b.danger ? 'danger' : (b.primary ? 'primary' : null), b.label);
+    btn.onclick = () => { close(); done(b.value); };
+    row.appendChild(btn);
+    if (!first) first = btn;
+  }
+  box.appendChild(row);
+  h.appendChild(box);
+
+  function onKey(e) {
+    if (e.key === 'Escape') { close(); done(null); }
+    else if (e.key === 'Enter' && opt.enterValue !== undefined) { close(); done(opt.enterValue); }
+  }
+  function close() {
+    h.classList.remove('show');
+    document.removeEventListener('keydown', onKey, true);
+  }
+  document.addEventListener('keydown', onKey, true);
+  h.classList.add('show');
+  setTimeout(() => (row.querySelector('.primary') || first)?.focus(), 0);
+  return promise;
+}

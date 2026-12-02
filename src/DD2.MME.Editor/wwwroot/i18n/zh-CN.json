@@ -280,8 +280,9 @@
     "mmeAsk": "检测到游戏里已加载 {n} 个 MME JSON。\n带着它们重建，导出的“原值”就是被 MOD 改过的值。\n要先把它们停用（改名 .disabled，MME 不再加载）再重建吗？",
     "mmeDisable": "停用并重建",
     "rebuildDoneWithMods": "已停用 {n} 个 MME JSON，并重建：缓存已清、旧数据已删、探针已装。\n请启动游戏跑一次，回来点「重新检测」。玩完想恢复 MOD 时把 .disabled 改回 .json 即可。",
-    "mmeStop": "检测到游戏目录里还有 {n} 个 MME JSON 正在生效：\n{dir}\n\n带着它们重建，导出的“原值”就是被 MOD 改过的值。\n请先把这些 .json 改名（加 .disabled）或移到别处，停用后再点「重建数据库」。",
-    "openDir": "打开目录"
+    "mmeStop": "检测到有 {n} 个 MME JSON 正在生效，需停用后才能「重建数据库」。",
+    "openDir": "打开目录",
+    "retry": "重试"
   },
   "gate": {
     "title": "需要指定游戏目录",
