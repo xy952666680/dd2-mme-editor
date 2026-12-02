@@ -233,8 +233,10 @@ const SCOPES = [
 function filterOf(part) {
   const cat = CAT_PFX[S.cur?.c] || 'ALL';
   const gen = S.cur?.g === 'M' ? 'M' : (S.cur?.g === 'F' ? 'F' : 'ALL');   // 默认跟当前样式同性别
+  // 默认再落到具体部位（上装·手臂 / 下装·腿 …），单部位分类就用分类本身
+  const scope = (part && part !== 'one' && cat !== 'ALL') ? cat + ':' + part : cat;
   let f = S.meshFilter[part];
-  if (!f) f = S.meshFilter[part] = { scope: cat, gen };
+  if (!f) f = S.meshFilter[part] = { scope, gen };
   if (f.scope === 'SELF') f.scope = cat;      // 老数据里存过“本类”，迁移成具体分类
   return f;
 }
