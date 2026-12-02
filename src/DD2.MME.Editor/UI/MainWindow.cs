@@ -6,6 +6,28 @@ namespace DD2.MME.Editor.UI;
 
 public sealed class MainWindow : Form
 {
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int val, int size);
+
+    /// <summary>把原生标题栏刷成暗色，去掉顶上那条白杠。</summary>
+    private void ApplyDarkTitleBar()
+    {
+        try
+        {
+            int on = 1;
+            // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE（Win10 2004+）；19 = 早期预览版编号
+            if (DwmSetWindowAttribute(Handle, 20, ref on, sizeof(int)) != 0)
+                DwmSetWindowAttribute(Handle, 19, ref on, sizeof(int));
+        }
+        catch { /* 老系统不支持就算了，不影响功能 */ }
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        ApplyDarkTitleBar();
+    }
+
     private readonly AppHost _host;
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
 
