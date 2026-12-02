@@ -279,7 +279,9 @@
     "rebuildFail": "再構築に失敗（ゲームフォルダか reframework が無い）",
     "mmeAsk": "ゲームに MME JSON が {n} 個読み込まれています。\\nこのまま再構築すると「元値」が MOD 適用後の値になります。\\n.disabled に改名して停止してから再構築しますか？",
     "mmeDisable": "停止して再構築",
-    "rebuildDoneWithMods": "MME JSON {n} 個を停止して再構築しました：キャッシュ削除・旧データ削除・プローブ導入。\\nゲームを一度起動して「再検出」を押してください。MOD を戻すには .disabled を .json に戻します。"
+    "rebuildDoneWithMods": "MME JSON {n} 個を停止して再構築しました：キャッシュ削除・旧データ削除・プローブ導入。\\nゲームを一度起動して「再検出」を押してください。MOD を戻すには .disabled を .json に戻します。",
+    "mmeStop": "ゲームフォルダに MME JSON が {n} 個有効なままです：\\n{dir}\\n\\nこのまま再構築すると「元値」が MOD 適用後の値になります。\\n.json を .disabled に改名（または移動）してから、もう一度「DB 再構築」を押してください。",
+    "openDir": "フォルダを開く"
   },
   "gate": {
     "title": "ゲームフォルダが必要です",

@@ -131,18 +131,18 @@ export function initSplitters() {
       body: JSON.stringify(body || {}),
     }).then(x => x.json()).catch(() => null);
 
-    let r = await post({});
-    // 游戏里还挂着 MME JSON：dump 出来的会是改后的值，必须先停用
+    const r = await post({});
+    // 游戏里还挂着 MME JSON：只检测、只提示，由用户自己去停用（改名/移走），程序不代办
     if (r && r.reason === 'mme_present') {
-      const ok = await dialogConfirm(T('cache.mmeAsk', { n: r.count }), { danger: true, okText: T('cache.mmeDisable') });
-      if (!ok) return;
-      r = await post({ disableMods: true });
+      const open = await dialogConfirm(T('cache.mmeStop', { n: r.count, dir: r.dir || '' }), { okText: T('cache.openDir') });
+      if (open) fetch('/api/open?what=mmemods');
+      return;
     }
     if (!r || !r.ok) { await dialogAlert(T('cache.rebuildFail')); return; }
 
     S.texCache.clear(); S.mdfCache.clear(); S.matCand.clear(); S.geoCache.clear(); S.deps.clear(); S.meshComp.clear();
     localStorage.removeItem('mmMeshFilter');
-    await dialogAlert(r.disabled ? T('cache.rebuildDoneWithMods', { n: r.disabled }) : T('cache.rebuildDone'));
+    await dialogAlert(T('cache.rebuildDone'));
     location.reload();
   };
 }

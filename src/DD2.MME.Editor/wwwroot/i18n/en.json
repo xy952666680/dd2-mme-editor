@@ -279,7 +279,9 @@
     "rebuildFail": "Rebuild failed (bad game dir or no reframework)",
     "mmeAsk": "{n} MME JSON(s) are loaded in the game.\\nRebuilding now would dump modded values as \"original\".\\nDisable them (rename to .disabled) and rebuild?",
     "mmeDisable": "Disable & rebuild",
-    "rebuildDoneWithMods": "Disabled {n} MME JSON(s) and rebuilt: caches cleared, old data deleted, probe installed.\\nLaunch the game once, then press Recheck. Rename .disabled back to .json to restore the mod."
+    "rebuildDoneWithMods": "Disabled {n} MME JSON(s) and rebuilt: caches cleared, old data deleted, probe installed.\\nLaunch the game once, then press Recheck. Rename .disabled back to .json to restore the mod.",
+    "mmeStop": "{n} MME JSON file(s) are still active in the game folder:\\n{dir}\\n\\nRebuilding now would dump modded values as \"original\".\\nRename them to .disabled (or move them away) first, then press Rebuild DB again.",
+    "openDir": "Open folder"
   },
   "gate": {
     "title": "Game folder required",

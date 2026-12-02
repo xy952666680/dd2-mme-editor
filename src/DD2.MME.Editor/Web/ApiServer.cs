@@ -150,22 +150,22 @@ public sealed class ApiServer
         {
             try
             {
-                var body = await JsonSerializer.DeserializeAsync<RebuildRequest>(req.Body);
+                // 游戏里还挂着 MME JSON → 不重建，也不替用户停用，只报给前端让用户自己处理
                 var mods = MmeDb.Scan(_host.Settings.GameDir);
-                // 游戏里还挂着 MME JSON → 不重建：先让用户停用，否则 dump 出来的是改后的值
-                if (mods.Length > 0 && body?.disableMods != true)
+                if (mods.Length > 0)
                 {
                     return Json(new
                     {
                         ok = false,
                         reason = "mme_present",
                         count = mods.Length,
+                        dir = MmeDb.DirOf(_host.Settings.GameDir),
                         items = mods.Select(m => new { m.style, m.gender, m.relPath }).ToArray(),
                     });
                 }
                 _host.Materials.Reset();
-                var ok = _host.RebuildProbeData(body?.disableMods == true, AppPaths.Log);
-                return Json(new { ok, needRun = ok, disabled = body?.disableMods == true ? mods.Length : 0 });
+                var ok = _host.RebuildProbeData(AppPaths.Log);
+                return Json(new { ok, needRun = ok });
             }
             catch (Exception e)
             {

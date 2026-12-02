@@ -41,10 +41,7 @@ public sealed class AppHost
         var lua = File.Exists(Path.Combine(auto, "mme_edit_probe.lua")) ||
                   File.Exists(Path.Combine(auto, "zz_001_probe.lua")) ||
                   File.Exists(Path.Combine(auto, "zz_001_probe12.lua"));
-        var json = File.Exists(Path.Combine(data, "mme_edit_probe.json")) ||
-                   File.Exists(Path.Combine(data, "001_probe.json")) ||
-                   File.Exists(Path.Combine(data, "001_probe12.json")) ||
-                   File.Exists(Path.Combine(data, "001_probe13.json"));
+        var json = File.Exists(Path.Combine(data, "mme_edit_probe.json"));   // 只认这一个名字
         return (Directory.Exists(refDir), lua, json, false);
     }
 
@@ -105,22 +102,16 @@ public sealed class AppHost
     /// <summary>
     /// 重建数据库：清缓存 + 删旧数据 + 重新装探针。下次进游戏跑一次就能拿到新的完整 dump。
     /// </summary>
-    public bool RebuildProbeData(bool disableMods = false, Action<string>? log = null)
+    public bool RebuildProbeData(Action<string>? log = null)
     {
         var dir = Settings.GameDir;
         if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return false;
-        if (disableMods)
-        {
-            var n = MmeDb.DisableAll(dir, log);
-            if (n > 0) log?.Invoke($"已停用 {n} 个 MME JSON，重建出来的才是原版数据");
-        }
         var data = Path.Combine(dir, "reframework", "data");
-        foreach (var f in new[] { "mme_edit_probe.json", "001_probe.json", "001_probe12.json", "001_probe13.json" })
+        var path = Path.Combine(data, "mme_edit_probe.json");
+        if (File.Exists(path))
         {
-            var path = Path.Combine(data, f);
-            if (!File.Exists(path)) continue;
-            try { File.Delete(path); log?.Invoke($"已删除旧数据 {f}"); }
-            catch (Exception e) { log?.Invoke($"删除 {f} 失败: {e.Message}"); }
+            try { File.Delete(path); log?.Invoke("已删除旧数据 mme_edit_probe.json"); }
+            catch (Exception e) { log?.Invoke($"删除 mme_edit_probe.json 失败: {e.Message}"); }
         }
         EnsureProbe(dir, log);
         return true;
