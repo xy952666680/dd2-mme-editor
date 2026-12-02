@@ -311,6 +311,14 @@ public sealed class ApiServer
             }
         });
 
+        app.MapGet("/api/mdfdump", (string name) =>
+        {
+            var bytes = _host.Files.Read(name, "mdf2");
+            if (bytes == null) return Err("mdf_not_found", name);
+            try { return Json(MdfReader.DumpHeader(name, bytes, _host.Files.PathOf(name, "mdf2")!)); }
+            catch (Exception e) { return Json(new { error = e.Message }); }
+        });
+
         app.MapGet("/api/mdf", (string name) =>
         {
             var bytes = _host.Files.Read(name, "mdf2");

@@ -191,7 +191,7 @@ export async function assemblePreview(opt = {}) {
   }
   // 没有 albedo 的组给中性灰（和编辑器同一口径），别留成调色板色块
   for (const m of group.children) {
-    if (m.material && !m.material.map) {
+    if (m.material && !m.material.map && !m.userData.baseColorSet) {
       m.material.color.setHex(0xb6bac2);
       m.material.metalness = .3;
       m.material.roughness = .55;
@@ -465,6 +465,12 @@ export async function applyTextures(meshData, skinOverride = null, host = null, 
     const m = byName.get(matName);
     if (!m) continue;
 
+    // 改色材质：贴图一样，颜色来自 mdf2 的 BaseColor 参数（不套就等于所有配色长一模一样）
+    if (m.baseColor && mesh.material) {
+      mesh.material.color.setRGB(m.baseColor.r, m.baseColor.g, m.baseColor.b);
+      mesh.userData.baseColorSet = true;      // 兜底灰别再覆盖它
+    }
+
     const albd = (m.textures || []).find(t => t.type === 'BaseDielectricMap');
     const nrmr = (m.textures || []).find(t => t.type === 'NormalRoughnessMap');
     const mskm = (m.textures || []).find(t => t.type === 'MaskMap');
@@ -472,7 +478,7 @@ export async function applyTextures(meshData, skinOverride = null, host = null, 
     if (albd) pending.push(loadTex(albd.path, true).then(t => {
       if (!t || !mesh.material) return;
       mesh.material.map = t;
-      mesh.material.color.set(0xffffff);
+      if (!m.baseColor) mesh.material.color.set(0xffffff);   // 有 BaseColor 就别刷白
       mesh.material.metalness = 0.0;
       mesh.material.roughness = 0.85;
       mesh.material.needsUpdate = true;
@@ -486,7 +492,7 @@ export async function applyTextures(meshData, skinOverride = null, host = null, 
       mesh.material.needsUpdate = true;
     }));
 
-    if (!albd || isNullTexPath(albd.path)) {
+    if ((!albd || isNullTexPath(albd.path)) && !m.baseColor) {
       if (mesh.userData.tag && mesh.userData.tag !== 'body' && mesh.userData.tag !== 'head') {
         // 缺 albedo 的装备件：中性金属灰 + 靠法线/遮罩出细节，别渲染成彩色块
         mesh.material.color.set(0xb6bac2);
