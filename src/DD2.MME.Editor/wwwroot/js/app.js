@@ -168,11 +168,18 @@ async function loadData() {
 function renderList() {
   const list = $('#list');
   list.innerHTML = '';
+  // 假人模式：性别筛选强制跟随假人，界面上的下拉锁住并显示对应值
+  const gsel = $('#gen');
+  if (gsel) {
+    if (mannequinActive() && S.mq.g) { gsel.value = S.mq.g; gsel.disabled = true; gsel.title = T('mq.genderLocked'); }
+    else { gsel.disabled = false; gsel.title = ''; if (gsel.value !== S.gen) gsel.value = S.gen; }
+  }
   const kw = S.q;
   let n = 0;
   for (const s of S.styles) {
     if (S.cat !== 'all' && s.c !== S.cat) continue;
-    if (S.gen !== 'all' && s.g !== S.gen) continue;
+    const effGen = mannequinActive() && S.mq.g ? (S.mq.g === 'M' ? 'M' : 'F') : S.gen;
+    if (effGen !== 'all' && s.g !== effGen) continue;
     if (kw) {
       const hay = (s.s + ' ' + String(s.n).padStart(3, '0') + ' ' + (s.i || '')).toLowerCase();
       if (!hay.includes(kw)) continue;
@@ -225,7 +232,13 @@ function selectStyle(s) {
   S.part = parts[0] || null;
   renderList();
   renderEditor();
+  // 假人模式下：选中什么就穿什么，槽位下拉同步
+  if (mannequinActive()) {
+    S.mq.slots[s.c] = s;
+    syncSlotSelects();
+  }
   loadMesh();
+  updateEditedMarks();
 }
 
 /* ---------------- 中栏 ---------------- */
@@ -864,7 +877,7 @@ function clearScene() {
 }
 
 async function loadMesh() {
-  if (mannequinActive()) { renderMannequin(); return; }
+  if (mannequinActive()) { $('#vmsg').textContent = ''; renderMannequin(); return; }
   const v = S.cur?.p?.[S.part];
   if (!v || S.part === 'other') { clearScene(); $('#vstats').textContent = ''; return; }
   const meshIdx = S.maskMode === 'main' ? 0 : 2;
@@ -1469,7 +1482,20 @@ function initMannequin() {
   const onGender = g => {
     mqM.checked = g === 'M';
     mqF.checked = g === 'F';
+    const changed = S.mq.g !== g;
     S.mq.g = g;
+    if (changed) {
+      // 换性别：清掉不同性别的槽位，重建下拉
+      for (const [cat] of MQ_SLOTS) {
+        const st = S.mq.slots[cat];
+        if (st && g && st.g !== g) S.mq.slots[cat] = null;
+      }
+      for (const sel of document.querySelectorAll('#mqSlots select')) {
+        fillSlotSelect(sel, sel.dataset.cat);
+        sel.value = S.mq.slots[sel.dataset.cat] ? S.mq.slots[sel.dataset.cat].s : '';
+      }
+      renderList();
+    }
     renderMannequin();
   };
   mqM.onchange = () => onGender(mqM.checked ? 'M' : null);
@@ -1483,7 +1509,9 @@ function initMannequin() {
     sel.dataset.cat = cat;
     fillSlotSelect(sel, cat);
     sel.onchange = () => {
-      S.mq.slots[cat] = sel.value ? S.styles.find(st => st.s === sel.value) : null;
+      const st = sel.value ? S.styles.find(x => x.s === sel.value) : null;
+      S.mq.slots[cat] = st;
+      if (st && st !== S.cur) { selectStyle(st); return; }   // 联动左边列表和中间数据
       renderMannequin();
     };
     row.appendChild(sel);
@@ -1495,11 +1523,24 @@ function fillSlotSelect(sel, cat) {
   const cur = sel.value;
   sel.innerHTML = '';
   sel.appendChild(new Option(T('mq.none'), ''));
+  const g = S.mq && S.mq.g;
   for (const st of S.styles) {
     if (st.c !== cat) continue;
-    sel.appendChild(new Option('[' + String(st.n).padStart(3, '0') + '] ' + st.s + ' ' + T('gender.' + st.g), st.s));
+    if (g && st.g !== g) continue;              // 只列同性别
+    sel.appendChild(new Option('[' + String(st.n).padStart(3, '0') + '] ' + st.s, st.s));
   }
   if (cur) sel.value = cur;
+}
+
+// 把当前穿着的样式同步回六个下拉
+function syncSlotSelects() {
+  const host = document.getElementById('mqSlots');
+  if (!host) return;
+  for (const sel of host.querySelectorAll('select')) {
+    const cat = sel.dataset.cat;
+    const st = S.mq.slots[cat];
+    sel.value = st ? st.s : '';
+  }
 }
 
 async function fetchMeshData(name) {

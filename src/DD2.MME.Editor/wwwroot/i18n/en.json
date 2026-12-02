@@ -237,6 +237,7 @@
     "none": "— none —",
     "loading": "Assembling…",
     "tip": "Pick a gender, then choose gear",
-    "stats": "{n} parts · {v} verts"
+    "stats": "{n} parts · {v} verts",
+    "genderLocked": "Filtered by mannequin gender"
   }
 }
