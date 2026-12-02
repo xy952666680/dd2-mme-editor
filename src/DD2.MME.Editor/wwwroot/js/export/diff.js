@@ -102,6 +102,20 @@ export function updateEditedMarks() {
   }
   const pb = document.getElementById('packBtn');
   if (pb) pb.disabled = edited.size === 0;
+
+  // 底栏四个按钮也要跟着当前改动即时启用/禁用：
+  // 以前只在 renderEditor 时算一次，改完掩码/隐藏整件后按钮还是灰的，必须切一下装备才亮
+  const curDiff = S.cur ? diffStyle(S.cur) : null;
+  const bar = document.querySelector('.actionbar');
+  if (bar) {
+    const set = (act, off) => { const b = bar.querySelector(`button[data-act="${act}"]`); if (b) b.disabled = off; };
+    set('exportJson', !curDiff);
+    set('resetOne', !curDiff);
+    set('packMods', edited.size === 0);
+    set('resetAll', edited.size === 0);
+    const ra = bar.querySelector('button[data-act="resetAll"]');
+    if (ra) ra.textContent = T('action.reset') + (edited.size ? ' (' + edited.size + ')' : '');
+  }
   refreshJson();
   return edited.size;
 }

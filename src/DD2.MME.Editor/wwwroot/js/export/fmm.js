@@ -79,6 +79,7 @@ export function renderActionBar() {
   const r1 = el('div', 'arow');
   r1.appendChild(el('span', 'alabel', T('action.local')));
   const expJson = el('button', null, T('action.exportJson'));
+  expJson.dataset.act = 'exportJson';
   expJson.title = T('action.exportJsonTip');
   expJson.disabled = !d;
   expJson.onclick = async () => {
@@ -96,6 +97,7 @@ export function renderActionBar() {
     downloadText(defaultName, text);             // 浏览器里调试：直接下载
   };
   const resetOne = el('button', null, T('action.reset'));
+  resetOne.dataset.act = 'resetOne';
   resetOne.disabled = !d;
   resetOne.onclick = async () => { if (await dialogConfirm(T('action.clearOneAsk', { name: S.cur.s }), { danger: true, okText: T('common.ok') })) clearStyle(S.cur); };
   r1.append(expJson, resetOne);
@@ -105,10 +107,12 @@ export function renderActionBar() {
   const r2 = el('div', 'arow');
   r2.appendChild(el('span', 'alabel', T('action.global')));
   const pack = el('button', 'primary', T('action.exportMod'));
+  pack.dataset.act = 'packMods';
   pack.title = T('action.packTip');
   pack.disabled = n === 0;
   pack.onclick = packFmm;
   const resetAll = el('button', 'danger', T('action.reset') + (n ? ' (' + n + ')' : ''));
+  resetAll.dataset.act = 'resetAll';
   resetAll.disabled = n === 0;
   resetAll.onclick = async () => { if (await dialogConfirm(T('action.clearAllAsk', { n }), { danger: true })) clearAll(); };
   r2.append(pack, resetAll);
